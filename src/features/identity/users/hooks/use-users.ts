@@ -1,12 +1,8 @@
-import { useQuery } from "@tanstack/react-query"
+import { useIdentityDirectory } from "@/features/identity/directory"
 import { getUsers } from "@/features/identity/users/api/user-api"
 
 export const usersQueryKey = ["identity", "users"] as const
 
 export function useUsers() {
-  return useQuery({
-    queryKey: usersQueryKey,
-    queryFn: ({ signal }) => getUsers(signal),
-    retry: false,
-  })
+  return useIdentityDirectory(usersQueryKey, getUsers)
 }

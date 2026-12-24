@@ -3,7 +3,7 @@ import { fireEvent, render, screen } from "@testing-library/react"
 import AppProviders from "@/app/providers/AppProviders"
 import { MemoryRouter } from "react-router-dom"
 import AppRouter from "@/app/router/AppRouter"
-import { signedIn, signedOut, store } from "@/app/store/store"
+import { challenged, signedIn, signedOut, store } from "@/app/store/store"
 
 const session = () => ({ accessToken: crypto.randomUUID(), expiresUtc: new Date(Date.now() + 60000).toISOString() })
 const profile = { username: "STAFF", roles: [], permissions: [] }
@@ -15,23 +15,28 @@ function start(path = "/") {
 
 afterEach(() => {
   vi.unstubAllGlobals()
+  localStorage.removeItem("hris.signedOut")
   store.dispatch(signedOut(""))
 })
 
 it("validates sign-in, loads the profile, and revokes the session on logout", async () => {
   const token = session()
-  const api = vi.fn().mockResolvedValueOnce(Response.json(token))
-    .mockResolvedValueOnce(Response.json({ ...profile, permissions: ["users.read"] }))
+  const api = vi.fn().mockResolvedValueOnce(new Response(null, {status: 401}))
+    .mockResolvedValueOnce(Response.json(token))
+    .mockResolvedValueOnce(Response.json({ ...profile, permissions: ["identity.users.read"] }))
+    .mockResolvedValueOnce(Response.json({ items: [], total: 0 }))
     .mockResolvedValueOnce(new Response(null, {status: 204}))
   vi.stubGlobal("fetch", api)
   start()
   fireEvent.click(await screen.findByRole("button", { name: "Sign in" }))
   expect((await screen.findByRole("alert")).textContent).toContain("username")
-  expect(api).not.toHaveBeenCalled()
+  expect(api).toHaveBeenCalledTimes(1)
+  expect(api.mock.calls[0][0]).toMatch(/users\/refresh$/)
   fireEvent.change(screen.getByLabelText("Username"), {target: {value: "staff"}})
   fireEvent.change(screen.getByLabelText("Password"), {target: {value: crypto.randomUUID()}})
   fireEvent.click(screen.getByRole("button", {name: "Sign in"}))
   expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy()
+  expect(sessionStorage.getItem("hris.session")).toBeNull()
   expect(screen.getByText("Welcome, STAFF")).toBeTruthy()
   expect(screen.getByText("User directory")).toBeTruthy()
   fireEvent.click(screen.getByText("Account settings"))
@@ -39,11 +44,13 @@ it("validates sign-in, loads the profile, and revokes the session on logout", as
   expect(screen.getByText("Users")).toBeTruthy()
   fireEvent.click(screen.getByText("Sign out"))
   expect(await screen.findByText("Signed out.")).toBeTruthy()
-  expect(api.mock.calls[2][1].headers.Authorization).toBe("Bearer " + token.accessToken)
+  expect(new Headers(api.mock.calls.find(([path]) => String(path).endsWith("/logout"))?.[1]?.headers).get("Authorization")).toBe("Bearer " + token.accessToken)
+  for (const [, options] of api.mock.calls)
+    expect(options).toMatchObject({ credentials: "include", headers: { "X-HRIS-CSRF": "1" } })
   expect(store.getState().session).toBeNull()
 })
 
-it("blocks direct navigation without users.read", async () => {
+it("blocks direct navigation without identity.users.read", async () => {
   store.dispatch(signedIn(session()))
   const api = vi.fn().mockResolvedValueOnce(Response.json(profile))
   vi.stubGlobal("fetch", api)
@@ -54,7 +61,8 @@ it("blocks direct navigation without users.read", async () => {
 
 it("returns to sign-in when the local lifetime ends", async () => {
   store.dispatch(signedIn({ ...session(), expiresUtc: new Date(Date.now() + 100).toISOString() }))
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(profile)))
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(profile))
+    .mockResolvedValueOnce(new Response(null, {status: 401})))
   start()
   expect(await screen.findByText(/Session expired/)).toBeTruthy()
   expect(store.getState().session).toBeNull()
@@ -62,7 +70,8 @@ it("returns to sign-in when the local lifetime ends", async () => {
 
 it("clears a rejected session", async () => {
   store.dispatch(signedIn(session()))
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(null, {status: 401})))
+  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(null, {status: 401}))
+    .mockResolvedValueOnce(new Response(null, {status: 401})))
   start()
   expect(await screen.findByText(/Your session ended/)).toBeTruthy()
   expect(sessionStorage.getItem("hris.session")).toBeNull()
@@ -70,7 +79,11 @@ it("clears a rejected session", async () => {
 
 it("checks password confirmation and signs out after changing the password", async () => {
   store.dispatch(signedIn(session()))
-  const api = vi.fn().mockResolvedValueOnce(Response.json(profile)).mockResolvedValueOnce(new Response(null, {status: 204}))
+  const api = vi.fn((input: string) => {
+    if (input.includes("/api/users/me")) return Promise.resolve(Response.json(profile))
+    if (input.includes("/api/users/sessions")) return Promise.resolve(Response.json({ items: [], total: 0 }))
+    return Promise.resolve(new Response(null, {status: 204}))
+  })
   vi.stubGlobal("fetch", api)
   start("/account")
   const next = crypto.randomUUID()
@@ -81,7 +94,7 @@ it("checks password confirmation and signs out after changing the password", asy
   fireEvent.change(screen.getByLabelText("Confirm new password"), {target: {value: next}})
   fireEvent.click(screen.getByText("Save password"))
   expect(await screen.findByText(/Password changed/)).toBeTruthy()
-  expect(api.mock.calls[1][0]).toMatch(/change-password$/)
+  expect(api.mock.calls.some(([url]) => String(url).endsWith("/change-password"))).toBe(true)
 })
 
 it("shows only permitted dashboard links", async () => {
@@ -101,31 +114,47 @@ it("sends users who must change their password to Account", async () => {
 })
 
 const directories = [
-  { path: "/users", permission: "users.read", endpoint: "/api/users", row: { username: "MEMBER", isActive: true }, text: "MEMBER" },
-  { path: "/identity/roles", permission: "roles.read", endpoint: "/api/roles", row: { name: "Manager", permissionIds: [] }, text: "Manager" },
-  { path: "/identity/permissions", permission: "permissions.read", endpoint: "/api/permissions", row: { code: "users.read" }, text: "users.read" },
-  { path: "/organization/employees", permission: "employees.read", endpoint: "/api/organization/employees",
+  { path: "/users", permission: "identity.users.read", endpoint: "/api/users", paged: true, search: "?page=1&pageSize=25",
+    row: { username: "MEMBER", isActive: true }, text: "MEMBER" },
+  { path: "/identity/roles", permission: "identity.roles.read", endpoint: "/api/roles", paged: false, search: "",
+    row: { name: "Manager", permissionIds: [] }, text: "Manager" },
+  { path: "/identity/permissions", permission: "identity.permissions.read", endpoint: "/api/permissions", paged: false, search: "",
+    row: { code: "identity.users.read" }, text: "identity.users.read" },
+  { path: "/identity/service-accounts", permission: "identity.services.manage", endpoint: "/api/service-accounts", paged: true, search: "?page=1&pageSize=25",
+    row: { name: "HR Sync", clientId: "client-1", ownerUserId: "u1", isActive: true, createdAtUtc: new Date().toISOString() }, text: "HR Sync" },
+  { path: "/identity/audit", permission: "identity.audit.read", endpoint: "/api/identity/audit", paged: true, search: "?page=1&pageSize=25",
+    row: { occurredAtUtc: new Date().toISOString(), eventType: "LoginSucceeded", outcome: "Success" }, text: "LoginSucceeded" },
+  { path: "/organization/employees", permission: "employees.read", endpoint: "/api/organization/employees", paged: false, search: "",
     row: { employeeNumber: "E-01", firstName: "Alex", lastName: "Santos" }, text: "Alex Santos" },
-  { path: "/organization/departments", permission: "departments.read", endpoint: "/api/organization/departments",
+  { path: "/organization/departments", permission: "departments.read", endpoint: "/api/organization/departments", paged: false, search: "",
     row: { name: "Human Resources" }, text: "Human Resources" },
-  { path: "/organization/positions", permission: "positions.read", endpoint: "/api/organization/positions",
+  { path: "/organization/positions", permission: "positions.read", endpoint: "/api/organization/positions", paged: false, search: "",
     row: { name: "HR Officer" }, text: "HR Officer" },
 ]
 
-it.each(directories)("loads $path through its authorized API", async ({ path, permission, endpoint, row, text }) => {
+it.each(directories)("loads $path through its authorized API", async ({ path, permission, endpoint, paged, search, row, text }) => {
   const token = session()
   store.dispatch(signedIn(token))
+  const item = { id: crypto.randomUUID(), ...row }
   const api = vi.fn()
     .mockResolvedValueOnce(Response.json({ ...profile, permissions: [permission] }))
-    .mockResolvedValueOnce(Response.json([{ id: crypto.randomUUID(), ...row }]))
+    .mockResolvedValueOnce(Response.json(paged ? { items: [item], total: 1 } : [item]))
+    .mockResolvedValueOnce(Response.json({ items: [], total: 0 }))
   vi.stubGlobal("fetch", api)
   start(path)
   expect(await screen.findByText(text)).toBeTruthy()
   expect(api).toHaveBeenCalledTimes(2)
-  expect(new URL(api.mock.calls[1][0]).pathname).toBe(endpoint)
+  const url = new URL(api.mock.calls[1][0])
+  expect(url.pathname).toBe(endpoint)
+  expect(url.search).toBe(search)
   expect(api.mock.calls[1][1]).toMatchObject({ method: "GET", headers: { Authorization: "Bearer " + token.accessToken } })
-  fireEvent.change(screen.getByRole("searchbox"), { target: { value: "absent" } })
-  expect(screen.getByText("No matching results.")).toBeTruthy()
+  if (!paged || path === "/users" || path === "/identity/roles" || path === "/identity/permissions") {
+    fireEvent.change(screen.getByRole("searchbox"), { target: { value: "absent" } })
+    if (path === "/users") {
+      expect(await screen.findByText(/No (records yet|matching results)\./)).toBeTruthy()
+      expect(new URL(api.mock.calls.at(-1)![0]).searchParams.get("search")).toBe("absent")
+    } else expect(await screen.findByText("No matching results.")).toBeTruthy()
+  }
 })
 
 it.each(directories)("blocks $path before making unauthorized data requests", async ({ path }) => {
@@ -148,4 +177,281 @@ it("recovers from malformed employee data and shows an empty list after retry", 
   expect((await screen.findByRole("alert")).textContent).toContain("invalid employee data")
   fireEvent.click(screen.getByRole("button", { name: "Retry" }))
   expect(await screen.findByText("No records yet.")).toBeTruthy()
+})
+
+it("restores a session from the refresh cookie before loading a protected route", async () => {
+  const token = session()
+  const api = vi.fn<(input: string, init?: RequestInit) => Promise<Response>>((input) => {
+    if (input.includes("/api/users/refresh")) return Promise.resolve(Response.json(token))
+    if (input.includes("/api/users/me")) return Promise.resolve(Response.json(profile))
+    return Promise.resolve(Response.json({ items: [], total: 0 }))
+  })
+  vi.stubGlobal("fetch", api)
+  start("/account")
+  expect(await screen.findByText("My account")).toBeTruthy()
+  expect(api.mock.calls[0]?.[1]).toMatchObject({ method: "POST", body: "{}", credentials: "include" })
+  expect(new Headers(api.mock.calls[0]?.[1]?.headers).get("Authorization")).toBeNull()
+  expect(new Headers(api.mock.calls[1]?.[1]?.headers).get("Authorization")).toBe("Bearer " + token.accessToken)
+})
+
+it("verifies an MFA challenge before loading the account", async () => {
+  const api = vi.fn()
+    .mockResolvedValueOnce(new Response(null, {status: 401}))
+    .mockResolvedValueOnce(Response.json({ challengeToken: "challenge", requiresEnrollment: false }))
+    .mockResolvedValueOnce(Response.json(session()))
+    .mockResolvedValueOnce(Response.json(profile))
+  vi.stubGlobal("fetch", api)
+  start("/login")
+  fireEvent.change(await screen.findByLabelText("Username"), { target: { value: "staff" } })
+  fireEvent.change(screen.getByLabelText("Password"), { target: { value: crypto.randomUUID() } })
+  fireEvent.click(screen.getByRole("button", { name: "Sign in" }))
+  fireEvent.change(await screen.findByLabelText("Authenticator or recovery code"), { target: { value: "012345" } })
+  expect(store.getState().session).toBeNull()
+  fireEvent.click(screen.getByText("Verify code"))
+  expect(await screen.findByText("Welcome, STAFF")).toBeTruthy()
+  expect(api.mock.calls[2][0]).toMatch(/mfa\/verify$/)
+  expect(JSON.parse(api.mock.calls[2][1].body)).toEqual({ challengeToken: "challenge", code: "012345" })
+  expect(new Headers(api.mock.calls[2][1]?.headers).get("Authorization")).toBeNull()
+})
+
+it.each([true, false])("enrolls an authenticator and shows recovery codes, signed in = %s", async signedInAlready => {
+  const token = session()
+  if (signedInAlready) store.dispatch(signedIn(token))
+  else store.dispatch(challenged({ challengeToken: "challenge", requiresEnrollment: true }))
+  const api = vi.fn<(input: string, init?: RequestInit) => Promise<Response>>((input) => {
+    if (input.includes("/api/users/me"))
+      return Promise.resolve(Response.json(signedInAlready ? profile : { challengeToken: "challenge", requiresEnrollment: true }))
+    if (input.includes("/api/users/sessions"))
+      return Promise.resolve(Response.json({ items: [], total: 0 }))
+    if (input.includes("/api/mfa/enroll/start"))
+      return Promise.resolve(Response.json({ secret: "ABCDEF", authenticatorUri: "otpauth://totp/HRIS" }))
+    if (input.includes("/api/mfa/enroll/confirm"))
+      return Promise.resolve(Response.json({ recoveryCodes: ["single-use"] }))
+    return Promise.resolve(new Response(null, { status: 401 }))
+  })
+  vi.stubGlobal("fetch", api)
+  start(signedInAlready ? "/account" : "/login")
+  fireEvent.click(await screen.findByText("Start setup"))
+  expect(await screen.findByText("ABCDEF")).toBeTruthy()
+  fireEvent.change(screen.getByLabelText("Authenticator code"), { target: { value: "123456" } })
+  fireEvent.click(screen.getByText("Confirm setup"))
+  expect(await screen.findByText("single-use")).toBeTruthy()
+  const body = signedInAlready ? {} : { challengeToken: "challenge" }
+  const startCall = api.mock.calls.find(call => String(call[0]).includes("/enroll/start"))!
+  const confirmCall = api.mock.calls.find(call => String(call[0]).includes("/enroll/confirm"))!
+  expect(JSON.parse(startCall[1]?.body as string)).toEqual(body)
+  expect(JSON.parse(confirmCall[1]?.body as string)).toEqual({ ...body, code: "123456" })
+  for (const call of [startCall, confirmCall])
+    expect(new Headers(call[1]?.headers).get("Authorization")).toBe(signedInAlready ? "Bearer " + token.accessToken : null)
+  fireEvent.click(screen.getByText("I saved my codes"))
+  expect(await screen.findByText(/Authenticator enabled/)).toBeTruthy()
+  expect(store.getState().session).toBeNull()
+})
+
+it.each([
+  ["reset-password", "Reset password"], ["accept-invitation", "Accept invitation"],
+])("submits %s with the fragment token and a validated password", async (action, label) => {
+  const api = vi.fn().mockResolvedValueOnce(new Response(null, {status: 204}))
+  vi.stubGlobal("fetch", api)
+  start("/" + action + "#token=a%2Bb")
+  const input = await screen.findByLabelText("New password")
+  fireEvent.change(input, { target: { value: "a".repeat(129) } })
+  fireEvent.click(screen.getByRole("button", { name: label }))
+  expect(await screen.findByText("Use at most 128 characters.")).toBeTruthy()
+  expect(api).not.toHaveBeenCalled()
+  const newPassword = crypto.randomUUID()
+  fireEvent.change(input, { target: { value: newPassword } })
+  fireEvent.change(screen.getByLabelText("Confirm new password"), { target: { value: newPassword } })
+  fireEvent.click(screen.getByRole("button", { name: label }))
+  expect(await screen.findByText(/Password saved/)).toBeTruthy()
+  expect(new URL(api.mock.calls[0][0]).pathname).toBe("/api/users/" + action)
+  expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ token: "a+b", newPassword })
+})
+
+it("verifies email only after confirmation and keeps tokens out of the request URL", async () => {
+  const api = vi.fn().mockResolvedValueOnce(new Response(null, {status: 204}))
+  vi.stubGlobal("fetch", api)
+  start("/verify-email#token=mail-link")
+  const verify = await screen.findByRole("button", { name: "Verify email" })
+  expect(api).not.toHaveBeenCalled()
+  fireEvent.click(verify)
+  expect(await screen.findByText(/Email verified/)).toBeTruthy()
+  expect(api.mock.calls[0][0]).toMatch(/users\/verify-email$/)
+  expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ token: "mail-link" })
+})
+
+it("requests password recovery without disclosing account existence", async () => {
+  const api = vi.fn().mockResolvedValueOnce(new Response(null, {status: 204}))
+  vi.stubGlobal("fetch", api)
+  start("/forgot-password")
+  fireEvent.change(await screen.findByLabelText("Work email"), { target: { value: "user@example.com" } })
+  fireEvent.click(screen.getByText("Send reset link"))
+  expect(await screen.findByText(/If this email is registered/)).toBeTruthy()
+  expect(api.mock.calls[0][0]).toMatch(/users\/forgot-password$/)
+  expect(JSON.parse(api.mock.calls[0][1].body)).toEqual({ email: "user@example.com" })
+})
+
+it("pages through the user directory using PageResult total", async () => {
+  store.dispatch(signedIn(session()))
+  const page = (username: string) => Response.json({ items: [{ id: "id", username, isActive: true }], total: 26 })
+  const api = vi.fn().mockResolvedValueOnce(Response.json({ ...profile, permissions: ["identity.users.read"] }))
+    .mockResolvedValueOnce(page("First")).mockResolvedValueOnce(page("Last"))
+  vi.stubGlobal("fetch", api)
+  start("/users")
+  fireEvent.click(await screen.findByText("Next"))
+  expect(await screen.findByText("Last")).toBeTruthy()
+  expect(screen.getByText("Page 2 · 26 total")).toBeTruthy()
+  expect(screen.getByText("Next").hasAttribute("disabled")).toBe(true)
+  expect(new URL(api.mock.calls[2][0]).search).toBe("?page=2&pageSize=25")
+})
+
+it("creates a user and assigns roles with department scopes", async () => {
+  store.dispatch(signedIn(session()))
+  const deptId = crypto.randomUUID()
+  const roleId = crypto.randomUUID()
+  const userId = crypto.randomUUID()
+  let usersList = [{ id: userId, username: "alice", isActive: true, roleIds: [], assignments: [], rowVersion: "rv1" }]
+
+  const api = vi.fn((input: string, init?: RequestInit) => {
+    const url = new URL(input)
+    if (url.pathname === "/api/users/me")
+      return Promise.resolve(Response.json({
+        ...profile,
+        permissions: ["identity.users.read", "identity.users.manage", "identity.roles.read", "identity.grants.manage", "departments.read"],
+      }))
+    if (url.pathname === "/api/users" && (!init?.method || init.method === "GET"))
+      return Promise.resolve(Response.json({ items: usersList, total: usersList.length }))
+    if (url.pathname === "/api/users" && init?.method === "POST") {
+      const created = { id: crypto.randomUUID(), username: "bob", isActive: true, roleIds: [], assignments: [], rowVersion: "rv2" }
+      usersList = [...usersList, created]
+      return Promise.resolve(Response.json(created))
+    }
+    if (url.pathname === "/api/roles")
+      return Promise.resolve(Response.json([{ id: roleId, name: "DeptReader", permissionIds: [], isActive: true, isSystemRole: false, rowVersion: "r1" }]))
+    if (url.pathname === "/api/organization/departments")
+      return Promise.resolve(Response.json([{ id: deptId, name: "Engineering" }]))
+    if (url.pathname === `/api/users/${userId}/roles` && init?.method === "PUT")
+      return Promise.resolve(new Response(null, { status: 204 }))
+    return Promise.resolve(new Response(null, { status: 404 }))
+  })
+  vi.stubGlobal("fetch", api)
+
+  start("/users")
+  fireEvent.click(await screen.findByRole("button", { name: "New user" }))
+  fireEvent.change(screen.getByLabelText("Username"), { target: { value: "bob" } })
+  fireEvent.change(screen.getByLabelText("Initial password (optional for SSO-only)"), { target: { value: "StrongPassword123!" } })
+  fireEvent.click(screen.getByRole("button", { name: "Create user" }))
+  expect(await screen.findByText("bob")).toBeTruthy()
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Manage" })[0])
+  fireEvent.click(await screen.findByLabelText(/DeptReader/))
+  fireEvent.change(screen.getByLabelText("Scope type"), { target: { value: "3" } })
+  fireEvent.change(await screen.findByLabelText("Department"), { target: { value: deptId } })
+  fireEvent.click(screen.getByRole("button", { name: "Save role assignments" }))
+  expect(await screen.findByText("Roles and scopes saved.")).toBeTruthy()
+
+  const roleCall = api.mock.calls.find(([u, init]) => String(u).includes(`/api/users/${userId}/roles`) && init?.method === "PUT")!
+  expect(JSON.parse(roleCall[1]!.body as string)).toEqual({
+    assignments: [{ roleId, scopes: [{ scopeType: 3, departmentId: deptId }] }],
+    rowVersion: "rv1",
+  })
+})
+
+it("creates a role and assigns permissions", async () => {
+  store.dispatch(signedIn(session()))
+  const roleId = crypto.randomUUID()
+  const permId = crypto.randomUUID()
+  let rolesList = [{ id: roleId, name: "Auditor", permissionIds: [], description: null, isActive: true, isSystemRole: false, rowVersion: "rv1" }]
+
+  const api = vi.fn((input: string, init?: RequestInit) => {
+    const url = new URL(input)
+    if (url.pathname === "/api/users/me")
+      return Promise.resolve(Response.json({
+        ...profile,
+        permissions: ["identity.roles.read", "identity.roles.manage", "identity.permissions.read", "identity.grants.manage"],
+      }))
+    if (url.pathname === "/api/roles" && (!init?.method || init.method === "GET"))
+      return Promise.resolve(Response.json(rolesList))
+    if (url.pathname === "/api/roles" && init?.method === "POST") {
+      const created = { id: crypto.randomUUID(), name: "Reviewer", permissionIds: [], description: null, isActive: true, isSystemRole: false, rowVersion: "rv2" }
+      rolesList = [...rolesList, created]
+      return Promise.resolve(Response.json(created))
+    }
+    if (url.pathname === "/api/permissions")
+      return Promise.resolve(Response.json([{ id: permId, code: "identity.audit.read", name: "read audit", module: "Identity", isActive: true }]))
+    if (url.pathname === `/api/roles/${roleId}/permissions` && init?.method === "PUT")
+      return Promise.resolve(new Response(null, { status: 204 }))
+    return Promise.resolve(new Response(null, { status: 404 }))
+  })
+  vi.stubGlobal("fetch", api)
+
+  start("/identity/roles")
+  fireEvent.click(await screen.findByRole("button", { name: "New role" }))
+  fireEvent.change(screen.getByLabelText("Role name"), { target: { value: "Reviewer" } })
+  fireEvent.click(screen.getByRole("button", { name: "Create role" }))
+  expect(await screen.findByText("Reviewer")).toBeTruthy()
+
+  fireEvent.click(screen.getAllByRole("button", { name: "Manage" })[0])
+  fireEvent.click(await screen.findByLabelText(/identity\.audit\.read/))
+  fireEvent.click(screen.getByRole("button", { name: "Save permissions" }))
+  expect(await screen.findByText("Permissions updated.")).toBeTruthy()
+})
+
+it("creates a service account and displays its one-time secret", async () => {
+  store.dispatch(signedIn(session()))
+  const accountId = crypto.randomUUID()
+  const ownerId = crypto.randomUUID()
+
+  const api = vi.fn((input: string, init?: RequestInit) => {
+    const url = new URL(input)
+    if (url.pathname === "/api/users/me")
+      return Promise.resolve(Response.json({
+        ...profile,
+        permissions: ["identity.services.manage", "identity.users.read", "identity.grants.manage", "identity.permissions.read"],
+      }))
+    if (url.pathname === "/api/service-accounts" && (!init?.method || init.method === "GET"))
+      return Promise.resolve(Response.json({ items: [], total: 0 }))
+    if (url.pathname === "/api/users")
+      return Promise.resolve(Response.json({ items: [{ id: ownerId, username: "owner", isActive: true }], total: 1 }))
+    if (url.pathname === "/api/service-accounts" && init?.method === "POST")
+      return Promise.resolve(Response.json({
+        id: accountId,
+        clientId: "svc_123",
+        credentialId: crypto.randomUUID(),
+        clientSecret: "one-time-secret-value",
+        credentialExpiresAtUtc: new Date(Date.now() + 86400000).toISOString(),
+        rowVersion: "rv1",
+      }))
+    if (url.pathname === `/api/service-accounts/${accountId}`)
+      return Promise.resolve(Response.json({
+        account: { id: accountId, name: "Sync", clientId: "svc_123", ownerUserId: ownerId, isActive: true, createdAtUtc: new Date().toISOString(), rowVersion: "rv1" },
+        credentials: [],
+        grants: [],
+      }))
+    if (url.pathname === "/api/permissions")
+      return Promise.resolve(Response.json([]))
+    return Promise.resolve(new Response(null, { status: 404 }))
+  })
+  vi.stubGlobal("fetch", api)
+
+  start("/identity/service-accounts")
+  fireEvent.click(await screen.findByRole("button", { name: "New service account" }))
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Sync" } })
+  fireEvent.change(await screen.findByLabelText("Owner user"), { target: { value: ownerId } })
+  fireEvent.click(screen.getByRole("button", { name: "Create service account" }))
+  expect(await screen.findByText("one-time-secret-value")).toBeTruthy()
+})
+
+it("completes SSO sign-in on /sso/complete", async () => {
+  const token = session()
+  const api = vi.fn((input: string) => {
+    if (input.includes("/api/sso/complete")) return Promise.resolve(Response.json(token))
+    if (input.includes("/api/users/me")) return Promise.resolve(Response.json(profile))
+    return Promise.resolve(new Response(null, { status: 404 }))
+  })
+  vi.stubGlobal("fetch", api)
+
+  start("/sso/complete")
+  expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy()
+  expect(api.mock.calls.some(([url]) => String(url).includes("/api/sso/complete"))).toBe(true)
 })

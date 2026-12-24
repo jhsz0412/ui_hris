@@ -1,33 +1,30 @@
 import { configureStore, createSlice, type PayloadAction } from "@reduxjs/toolkit"
-import { useSelector } from "react-redux"
+import { shallowEqual, useSelector } from "react-redux"
 
-type Session = { accessToken: string; expiresUtc: string }
-type State = { session: Session | null; notice: string }
-const key = "hris.session"
+export type Session = { accessToken: string; expiresUtc: string; userId?: string }
+export type Challenge = { challengeToken: string; requiresEnrollment: boolean }
+type State = { session: Session | null; challenge: Challenge | null; notice: string; generation: number }
 
-function restore(): Session | null {
-  try {
-    const data = JSON.parse(sessionStorage.getItem(key) ?? "null")
-    if (typeof data?.accessToken === "string" && Date.parse(data.expiresUtc) > Date.now()) return data
-  } catch { return null }
-  return null
-}
+// Never restore bearer tokens from older portal versions.
+try { sessionStorage.removeItem("hris.session") } catch { /* Storage may be disabled. */ }
 
 const auth = createSlice({
   name: "auth",
-  initialState: { session: restore(), notice: "" } as State,
+  initialState: { session: null, challenge: null, notice: "", generation: 0 } as State,
   reducers: {
-    signedIn: (_, { payload }: PayloadAction<Session>) => ({ session: payload, notice: "" }),
-    signedOut: (_, { payload }: PayloadAction<string>) => ({ session: null, notice: payload }),
+    signedIn: (state, { payload }: PayloadAction<Session>) => ({
+      session: payload, challenge: null, notice: "", generation: state.generation + 1,
+    }),
+    renewed: (state, { payload }: PayloadAction<Session>) => { state.session = payload },
+    challenged: (state, { payload }: PayloadAction<Challenge>) => ({
+      session: null, challenge: payload, notice: "", generation: state.generation + 1,
+    }),
+    signedOut: (state, { payload }: PayloadAction<string>) => ({
+      session: null, challenge: null, notice: payload, generation: state.generation + 1,
+    }),
   },
 })
 
-export const { signedIn, signedOut } = auth.actions
+export const { signedIn, signedOut, challenged, renewed } = auth.actions
 export const store = configureStore({ reducer: auth.reducer, devTools: false })
-export const useAuth = () => useSelector((state: State) => state)
-
-store.subscribe(() => {
-  const { session } = store.getState()
-  if (session) sessionStorage.setItem(key, JSON.stringify(session))
-  else sessionStorage.removeItem(key)
-})
+export const useAuth = () => useSelector(({ session, challenge, notice }: State) => ({ session, challenge, notice }), shallowEqual)
