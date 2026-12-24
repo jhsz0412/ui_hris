@@ -7,6 +7,42 @@ import { challenged, signedIn, signedOut, store } from "@/app/store/store"
 
 const session = () => ({ accessToken: crypto.randomUUID(), expiresUtc: new Date(Date.now() + 60000).toISOString() })
 const profile = { username: "STAFF", roles: [], permissions: [] }
+
+const sampleNavigationTree = [
+  {
+    id: "section-workspace", code: "workspace", label: "Workspace", description: null, sortOrder: 10,
+    items: [
+      { id: "nav-dashboard", code: "dashboard", label: "Dashboard", description: null, icon: "LayoutDashboard",
+        route: "/dashboard", externalUrl: null, menuType: 2, permissionMatchMode: 1, sortOrder: 10,
+        isSearchable: true, openInNewTab: false, children: [] },
+    ],
+  },
+  {
+    id: "section-administration", code: "administration", label: "Administration", description: null, sortOrder: 20,
+    items: [
+      ["nav-users", "users", "Users", "/users"],
+      ["nav-roles", "roles", "Roles", "/identity/roles"],
+      ["nav-permissions", "permissions", "Permissions", "/identity/permissions"],
+      ["nav-service-accounts", "service-accounts", "Service accounts", "/identity/service-accounts"],
+      ["nav-audit", "audit", "Audit log", "/identity/audit"],
+      ["nav-employees", "employees", "Employees", "/organization/employees"],
+      ["nav-departments", "departments", "Departments", "/organization/departments"],
+      ["nav-positions", "positions", "Positions", "/organization/positions"],
+      ["nav-menus", "menus", "Menu items", "/navigation/menus"],
+    ].map(([id, code, label, route], index) => ({
+      id, code, label, description: null, icon: "Circle", route, externalUrl: null, menuType: 2,
+      permissionMatchMode: 1, sortOrder: (index + 1) * 10, isSearchable: true, openInNewTab: false, children: [],
+    })),
+  },
+]
+
+function stubApi(api: (input: string, init?: RequestInit) => Promise<Response>) {
+  vi.stubGlobal("fetch", vi.fn((input: string, init?: RequestInit) =>
+    String(input).includes("/api/navigation/tree")
+      ? Promise.resolve(Response.json(sampleNavigationTree))
+      : api(input, init)))
+}
+
 function start(path = "/") {
   render(<AppProviders>
       <MemoryRouter initialEntries={[path]}><AppRouter/></MemoryRouter>
@@ -26,7 +62,7 @@ it("validates sign-in, loads the profile, and revokes the session on logout", as
     .mockResolvedValueOnce(Response.json({ ...profile, permissions: ["identity.users.read"] }))
     .mockResolvedValueOnce(Response.json({ items: [], total: 0 }))
     .mockResolvedValueOnce(new Response(null, {status: 204}))
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start()
   fireEvent.click(await screen.findByRole("button", { name: "Sign in" }))
   expect((await screen.findByRole("alert")).textContent).toContain("username")
@@ -53,7 +89,7 @@ it("validates sign-in, loads the profile, and revokes the session on logout", as
 it("blocks direct navigation without identity.users.read", async () => {
   store.dispatch(signedIn(session()))
   const api = vi.fn().mockResolvedValueOnce(Response.json(profile))
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start("/users")
   expect((await screen.findByRole("alert")).textContent).toContain("do not have access")
   expect(api).toHaveBeenCalledTimes(1)
@@ -61,7 +97,7 @@ it("blocks direct navigation without identity.users.read", async () => {
 
 it("returns to sign-in when the local lifetime ends", async () => {
   store.dispatch(signedIn({ ...session(), expiresUtc: new Date(Date.now() + 100).toISOString() }))
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(profile))
+  stubApi(vi.fn().mockResolvedValueOnce(Response.json(profile))
     .mockResolvedValueOnce(new Response(null, {status: 401})))
   start()
   expect(await screen.findByText(/Session expired/)).toBeTruthy()
@@ -70,7 +106,7 @@ it("returns to sign-in when the local lifetime ends", async () => {
 
 it("clears a rejected session", async () => {
   store.dispatch(signedIn(session()))
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(null, {status: 401}))
+  stubApi(vi.fn().mockResolvedValueOnce(new Response(null, {status: 401}))
     .mockResolvedValueOnce(new Response(null, {status: 401})))
   start()
   expect(await screen.findByText(/Your session ended/)).toBeTruthy()
@@ -84,7 +120,7 @@ it("checks password confirmation and signs out after changing the password", asy
     if (input.includes("/api/users/sessions")) return Promise.resolve(Response.json({ items: [], total: 0 }))
     return Promise.resolve(new Response(null, {status: 204}))
   })
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start("/account")
   const next = crypto.randomUUID()
   fireEvent.change(await screen.findByLabelText("Current password"), {target: {value: crypto.randomUUID()}})
@@ -99,7 +135,7 @@ it("checks password confirmation and signs out after changing the password", asy
 
 it("shows only permitted dashboard links", async () => {
   store.dispatch(signedIn(session()))
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json(profile)))
+  stubApi(vi.fn().mockResolvedValueOnce(Response.json(profile)))
   start("/dashboard")
   expect(await screen.findByText("Account settings")).toBeTruthy()
   expect(screen.queryByText("User directory")).toBeNull()
@@ -107,7 +143,7 @@ it("shows only permitted dashboard links", async () => {
 
 it("sends users who must change their password to Account", async () => {
   store.dispatch(signedIn(session()))
-  vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(Response.json({ ...profile, mustChangePassword: true })))
+  stubApi(vi.fn().mockResolvedValueOnce(Response.json({ ...profile, mustChangePassword: true })))
   start("/dashboard")
   expect(await screen.findByText("My account")).toBeTruthy()
   expect(screen.queryByText("Dashboard")).toBeNull()
@@ -140,7 +176,7 @@ it.each(directories)("loads $path through its authorized API", async ({ path, pe
     .mockResolvedValueOnce(Response.json({ ...profile, permissions: [permission] }))
     .mockResolvedValueOnce(Response.json(paged ? { items: [item], total: 1 } : [item]))
     .mockResolvedValueOnce(Response.json({ items: [], total: 0 }))
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start(path)
   expect(await screen.findByText(text)).toBeTruthy()
   expect(api).toHaveBeenCalledTimes(2)
@@ -160,7 +196,7 @@ it.each(directories)("loads $path through its authorized API", async ({ path, pe
 it.each(directories)("blocks $path before making unauthorized data requests", async ({ path }) => {
   store.dispatch(signedIn(session()))
   const api = vi.fn().mockResolvedValueOnce(Response.json(profile))
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start(path)
   expect((await screen.findByRole("alert")).textContent).toContain("do not have access")
   expect(api).toHaveBeenCalledTimes(1)
@@ -172,7 +208,7 @@ it("recovers from malformed employee data and shows an empty list after retry", 
     .mockResolvedValueOnce(Response.json({ ...profile, permissions: ["employees.read"] }))
     .mockResolvedValueOnce(Response.json([{ id: "incomplete" }]))
     .mockResolvedValueOnce(Response.json([]))
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start("/organization/employees")
   expect((await screen.findByRole("alert")).textContent).toContain("invalid employee data")
   fireEvent.click(screen.getByRole("button", { name: "Retry" }))
@@ -186,7 +222,7 @@ it("restores a session from the refresh cookie before loading a protected route"
     if (input.includes("/api/users/me")) return Promise.resolve(Response.json(profile))
     return Promise.resolve(Response.json({ items: [], total: 0 }))
   })
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start("/account")
   expect(await screen.findByText("My account")).toBeTruthy()
   expect(api.mock.calls[0]?.[1]).toMatchObject({ method: "POST", body: "{}", credentials: "include" })
@@ -200,7 +236,7 @@ it("verifies an MFA challenge before loading the account", async () => {
     .mockResolvedValueOnce(Response.json({ challengeToken: "challenge", requiresEnrollment: false }))
     .mockResolvedValueOnce(Response.json(session()))
     .mockResolvedValueOnce(Response.json(profile))
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start("/login")
   fireEvent.change(await screen.findByLabelText("Username"), { target: { value: "staff" } })
   fireEvent.change(screen.getByLabelText("Password"), { target: { value: crypto.randomUUID() } })
@@ -229,7 +265,7 @@ it.each([true, false])("enrolls an authenticator and shows recovery codes, signe
       return Promise.resolve(Response.json({ recoveryCodes: ["single-use"] }))
     return Promise.resolve(new Response(null, { status: 401 }))
   })
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start(signedInAlready ? "/account" : "/login")
   fireEvent.click(await screen.findByText("Start setup"))
   expect(await screen.findByText("ABCDEF")).toBeTruthy()
@@ -252,7 +288,7 @@ it.each([
   ["reset-password", "Reset password"], ["accept-invitation", "Accept invitation"],
 ])("submits %s with the fragment token and a validated password", async (action, label) => {
   const api = vi.fn().mockResolvedValueOnce(new Response(null, {status: 204}))
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start("/" + action + "#token=a%2Bb")
   const input = await screen.findByLabelText("New password")
   fireEvent.change(input, { target: { value: "a".repeat(129) } })
@@ -270,7 +306,7 @@ it.each([
 
 it("verifies email only after confirmation and keeps tokens out of the request URL", async () => {
   const api = vi.fn().mockResolvedValueOnce(new Response(null, {status: 204}))
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start("/verify-email#token=mail-link")
   const verify = await screen.findByRole("button", { name: "Verify email" })
   expect(api).not.toHaveBeenCalled()
@@ -282,7 +318,7 @@ it("verifies email only after confirmation and keeps tokens out of the request U
 
 it("requests password recovery without disclosing account existence", async () => {
   const api = vi.fn().mockResolvedValueOnce(new Response(null, {status: 204}))
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start("/forgot-password")
   fireEvent.change(await screen.findByLabelText("Work email"), { target: { value: "user@example.com" } })
   fireEvent.click(screen.getByText("Send reset link"))
@@ -296,7 +332,7 @@ it("pages through the user directory using PageResult total", async () => {
   const page = (username: string) => Response.json({ items: [{ id: "id", username, isActive: true }], total: 26 })
   const api = vi.fn().mockResolvedValueOnce(Response.json({ ...profile, permissions: ["identity.users.read"] }))
     .mockResolvedValueOnce(page("First")).mockResolvedValueOnce(page("Last"))
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
   start("/users")
   fireEvent.click(await screen.findByText("Next"))
   expect(await screen.findByText("Last")).toBeTruthy()
@@ -334,7 +370,7 @@ it("creates a user and assigns roles with department scopes", async () => {
       return Promise.resolve(new Response(null, { status: 204 }))
     return Promise.resolve(new Response(null, { status: 404 }))
   })
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
 
   start("/users")
   fireEvent.click(await screen.findByRole("button", { name: "New user" }))
@@ -383,7 +419,7 @@ it("creates a role and assigns permissions", async () => {
       return Promise.resolve(new Response(null, { status: 204 }))
     return Promise.resolve(new Response(null, { status: 404 }))
   })
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
 
   start("/identity/roles")
   fireEvent.click(await screen.findByRole("button", { name: "New role" }))
@@ -432,7 +468,7 @@ it("creates a service account and displays its one-time secret", async () => {
       return Promise.resolve(Response.json([]))
     return Promise.resolve(new Response(null, { status: 404 }))
   })
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
 
   start("/identity/service-accounts")
   fireEvent.click(await screen.findByRole("button", { name: "New service account" }))
@@ -449,7 +485,7 @@ it("completes SSO sign-in on /sso/complete", async () => {
     if (input.includes("/api/users/me")) return Promise.resolve(Response.json(profile))
     return Promise.resolve(new Response(null, { status: 404 }))
   })
-  vi.stubGlobal("fetch", api)
+  stubApi(api)
 
   start("/sso/complete")
   expect(await screen.findByRole("heading", { name: "Dashboard" })).toBeTruthy()
