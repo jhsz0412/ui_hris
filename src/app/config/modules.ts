@@ -1,5 +1,6 @@
 import organization from "@/features/organization/module"
 import identity from "@/features/identity/module"
+import navigation from "@/features/navigation/module"
 import recruitment from "@/features/recruitment/module"
 import timekeeping from "@/features/timekeeping/module"
 import scheduling from "@/features/scheduling/module"
@@ -23,6 +24,7 @@ import type { FeatureModule } from "@/types/module"
 export const modules: FeatureModule[] = [
   organization,
   identity,
+  navigation,
   recruitment,
   timekeeping,
   scheduling,

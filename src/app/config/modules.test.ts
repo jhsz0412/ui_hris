@@ -3,7 +3,7 @@ import { modules, moduleRoutes } from "@/app/config/modules"
 
 it("registers each backend module once and keeps route paths unique", () => {
   const expected = [
-    "Organization", "Identity", "Recruitment", "Timekeeping", "Scheduling",
+    "Organization", "Identity", "Navigation", "Recruitment", "Timekeeping", "Scheduling",
     "Leave", "Overtime", "Payroll", "Statutory", "Benefits",
     "Loans", "Performance", "PersonnelActions", "EmployeeRelations", "Expenses",
     "Offboarding", "Approvals", "Notifications", "Reporting", "Audit",
