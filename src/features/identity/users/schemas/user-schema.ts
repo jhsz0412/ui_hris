@@ -42,8 +42,8 @@ export const createUserSchema = z.object({
   password: z.string().max(128).optional(),
   email: z.string().trim().email("Enter a valid email address.").max(254).optional().or(z.literal("")),
   employeeId: z.string().trim().optional().or(z.literal("")),
-  mustChangePassword: z.boolean().default(false),
-  invite: z.boolean().default(false),
+  mustChangePassword: z.boolean(),
+  invite: z.boolean(),
 }).superRefine((value, context) => {
   if (value.invite) {
     if (!value.email?.trim())
