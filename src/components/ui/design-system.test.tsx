@@ -1,0 +1,111 @@
+import { useState } from "react"
+import { expect, it, vi } from "vitest"
+import { fireEvent, render, screen, within } from "@testing-library/react"
+import { MemoryRouter } from "react-router-dom"
+import Dialog from "@/components/ui/dialog"
+import { FormField } from "@/components/ui/form-field"
+import { Input } from "@/components/ui/input"
+import { Pagination } from "@/components/ui/pagination"
+import { BreadcrumbsNav } from "@/components/ui/page-header"
+import { SearchInput } from "@/components/ui/search-input"
+
+function DialogHarness() {
+  const [open, setOpen] = useState(false)
+  return <>
+    <button type="button" onClick={() => setOpen(true)}>Open dialog</button>
+    {open && <Dialog title="Test dialog" description="Helpful context" onClose={() => setOpen(false)}>
+      <input aria-label="First field"/>
+      <button type="button">Last action</button>
+    </Dialog>}
+  </>
+}
+
+it("opens dialogs in a portal, locks scroll, traps initial focus, and closes on Escape", () => {
+  render(<DialogHarness/>)
+  const trigger = screen.getByRole("button", { name: "Open dialog" })
+  trigger.focus()
+  fireEvent.click(trigger)
+
+  const dialog = screen.getByRole("dialog", { name: "Test dialog" })
+  expect(dialog.getAttribute("aria-modal")).toBe("true")
+  expect(dialog.getAttribute("aria-describedby")).toBeTruthy()
+  expect(document.body.style.overflow).toBe("hidden")
+
+  const firstField = screen.getByLabelText("First field")
+  expect(document.activeElement).toBe(firstField)
+
+  fireEvent.keyDown(document, { key: "Escape" })
+  expect(screen.queryByRole("dialog")).toBeNull()
+  expect(document.body.style.overflow).toBe("")
+  expect(document.activeElement).toBe(trigger)
+})
+
+it("closes dialogs on backdrop mousedown but not on inner clicks", () => {
+  render(<DialogHarness/>)
+  fireEvent.click(screen.getByRole("button", { name: "Open dialog" }))
+
+  const dialog = screen.getByRole("dialog", { name: "Test dialog" })
+  fireEvent.mouseDown(dialog)
+  expect(screen.getByRole("dialog", { name: "Test dialog" })).toBeTruthy()
+
+  const backdrop = dialog.parentElement!
+  fireEvent.mouseDown(backdrop)
+  expect(screen.queryByRole("dialog")).toBeNull()
+  expect(document.body.style.overflow).toBe("")
+})
+
+it("renders a shared search input with an accessible label and icon", () => {
+  const onChange = vi.fn()
+  render(<SearchInput label="Search items" placeholder="Search items..." value="abc" onChange={onChange}/>)
+
+  const input = screen.getByRole("searchbox", { name: "Search items" })
+  expect(input.getAttribute("type")).toBe("search")
+  expect(input.getAttribute("placeholder")).toBe("Search items...")
+  expect(input.getAttribute("value")).toBe("abc")
+  expect(input.parentElement?.querySelector("svg")?.getAttribute("aria-hidden")).toBe("true")
+
+  fireEvent.change(input, { target: { value: "xyz" } })
+  expect(onChange).toHaveBeenCalledWith("xyz")
+})
+
+it("renders breadcrumbs as a valid ordered list with the current page marked", () => {
+  render(<MemoryRouter>
+    <BreadcrumbsNav items={[{ label: "Workspace", to: "/dashboard" }, { label: "Users" }]}/>
+  </MemoryRouter>)
+
+  const nav = screen.getByRole("navigation", { name: "Breadcrumb" })
+  const list = nav.querySelector("ol")
+  expect(list).toBeTruthy()
+  const items = within(list as HTMLElement).getAllByRole("listitem")
+  expect(items).toHaveLength(2)
+  expect(within(items[0]).getByRole("link", { name: "Workspace" }).getAttribute("href")).toBe("/dashboard")
+  expect(within(items[1]).getByText("Users").getAttribute("aria-current")).toBe("page")
+})
+
+it("paginates with safe boundaries and live page status", () => {
+  const onChange = vi.fn()
+  const { rerender } = render(<Pagination page={1} pageSize={25} total={26} onChange={onChange}/>)
+
+  const previous = screen.getByRole("button", { name: "Previous" })
+  const next = screen.getByRole("button", { name: "Next" })
+  expect(previous.hasAttribute("disabled")).toBe(true)
+  expect(next.hasAttribute("disabled")).toBe(false)
+  expect(screen.getByText("Page 1 · 26 total").getAttribute("aria-live")).toBe("polite")
+
+  fireEvent.click(next)
+  expect(onChange).toHaveBeenCalledWith(2)
+
+  rerender(<Pagination page={2} pageSize={25} total={26} onChange={onChange}/>)
+  expect(screen.getByRole("button", { name: "Previous" }).hasAttribute("disabled")).toBe(false)
+  expect(screen.getByRole("button", { name: "Next" }).hasAttribute("disabled")).toBe(true)
+})
+
+it("connects labels, descriptions, and errors through shared form primitives", () => {
+  render(<FormField label="Email" htmlFor="email" description="We never share it." error="Email is required." required>
+    <Input id="email"/>
+  </FormField>)
+
+  expect(screen.getByLabelText(/Email/).id).toBe("email")
+  expect(screen.getByText("We never share it.")).toBeTruthy()
+  expect(screen.getByRole("alert").textContent).toBe("Email is required.")
+})
