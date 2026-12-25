@@ -3,5 +3,5 @@ import { useDepartments } from "@/features/organization/departments/hooks/use-de
 
 export default function DepartmentsPage() {
   const departments = useDepartments()
-  return <DirectoryList title="Departments" query={departments} label={item => item.name}/>
+  return <DirectoryList title="Departments" query={departments} label={item => item.name} />
 }

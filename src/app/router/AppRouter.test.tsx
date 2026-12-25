@@ -474,7 +474,7 @@ it("creates a service account and displays its one-time secret", async () => {
   fireEvent.click(await screen.findByRole("button", { name: "New service account" }))
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Sync" } })
   fireEvent.change(await screen.findByLabelText("Owner user"), { target: { value: ownerId } })
-  fireEvent.click(screen.getByRole("button", { name: "Create service account" }))
+  fireEvent.click(screen.getAllByRole("button", { name: "Create service account" }).find(button => button.getAttribute("type") === "submit")!)
   expect(await screen.findByText("one-time-secret-value")).toBeTruthy()
 })
 
