@@ -1,6 +1,6 @@
 import type { FeatureModule } from "@/types/module"
 import { lazy } from "react"
-import { ContactRound, Building2, BriefcaseBusiness } from "lucide-react"
+import { ContactRound, Building2, BriefcaseBusiness, Tags } from "lucide-react"
 
 export default {
   name: "Organization",
@@ -31,6 +31,15 @@ export default {
       detail: "Browse positions in the organization.",
       icon: BriefcaseBusiness,
       page: lazy(() => import("@/features/organization/positions/pages/PositionsPage")),
+    },
+    {
+      path: "/organization/employment-classifications",
+      permission: "employment.read",
+      label: "Employment classifications",
+      title: "Employment classifications",
+      detail: "Configure employment types, statuses and status transitions.",
+      icon: Tags,
+      page: lazy(() => import("@/features/organization/employment/pages/EmploymentClassificationsPage")),
     },
   ],
 } satisfies FeatureModule
