@@ -1,14 +1,25 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm, useWatch } from "react-hook-form"
+import { Lock, Pencil, Plus, Power, PowerOff, SearchX, Trash2, Users } from "lucide-react"
+import { Alert } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent } from "@/components/ui/card"
+import { Checkbox } from "@/components/ui/checkbox"
+import Dialog from "@/components/ui/dialog"
+import { EmptyState } from "@/components/ui/empty-state"
+import { FormField, Label } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
+import { PageHeader } from "@/components/ui/page-header"
+import { Pagination } from "@/components/ui/pagination"
+import { SearchInput } from "@/components/ui/search-input"
+import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { identityPageSize } from "@/features/identity/directory"
 import { getRoles } from "@/features/identity/roles/api/role-api"
+import CreateUserDialog from "@/features/identity/users/components/CreateUserDialog"
+import DeleteUserDialog from "@/features/identity/users/components/DeleteUserDialog"
 import {
-  createUser,
   getUserSessions,
   getUsers,
   inviteUser,
@@ -21,10 +32,8 @@ import {
   updateUser,
 } from "@/features/identity/users/api/user-api"
 import {
-  createUserSchema,
   updateUserSchema,
   userScopeLabels,
-  type CreateUserInput,
   type RoleGrant,
   type UpdateUserInput,
   type User,
@@ -32,84 +41,34 @@ import {
 } from "@/features/identity/users/schemas/user-schema"
 import { getDepartments } from "@/features/organization/departments/api/department-api"
 import { getEmployees } from "@/features/organization/employees/api/employee-api"
-import { Alert } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
-import { Checkbox } from "@/components/ui/checkbox"
-import { EmptyState } from "@/components/ui/empty-state"
-import { FormField } from "@/components/ui/form-field"
-import { Label } from "@/components/ui/form-field"
-import Dialog from "@/components/ui/dialog"
-import { PageHeader } from "@/components/ui/page-header"
-import { Pagination } from "@/components/ui/pagination"
-import { SearchInput } from "@/components/ui/search-input"
-import { Select } from "@/components/ui/select"
+import { zodResolver } from "@hookform/resolvers/zod"
+import { useForm } from "react-hook-form"
 
-function CreateUserPanel({ onCreated }: { onCreated: () => void }) {
-  const canReadEmployees = usePermission("employees.read")
-  const employees = useQuery({
-    queryKey: ["organization", "employees"],
-    queryFn: ({ signal }) => getEmployees(signal),
-    enabled: canReadEmployees,
-    retry: false,
-  })
-  const { register, control, handleSubmit, reset, formState: { errors } } = useForm({
-    resolver: zodResolver(createUserSchema),
-    defaultValues: { username: "", password: "", email: "", employeeId: "", mustChangePassword: false, invite: false },
-  })
-  const isInvite = useWatch({ control, name: "invite" })
-  const create = useMutation({
-    mutationFn: (values: CreateUserInput) => createUser(values),
-    onSuccess: () => {
-      reset()
-      onCreated()
-    },
-  })
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Create user</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form className="space-y-4" onSubmit={handleSubmit(values => create.mutate(values))}>
-          <div className="grid gap-4 sm:grid-cols-2">
-            <FormField label="Username" htmlFor="new-username" error={errors.username?.message}>
-              <Input id="new-username" {...register("username")}/>
-            </FormField>
-            <FormField label="Email" htmlFor="new-email" error={errors.email?.message}>
-              <Input id="new-email" type="email" {...register("email")}/>
-            </FormField>
-            {!isInvite && <FormField label="Initial password (optional for SSO-only)" htmlFor="new-password"
-              error={errors.password?.message} className="sm:col-span-2">
-              <Input id="new-password" type="password" autoComplete="new-password" {...register("password")}/>
-            </FormField>}
-            <FormField label="Employee link (optional)" htmlFor="new-employee" error={errors.employeeId?.message}>
-              {canReadEmployees && employees.data ? (
-                <Select id="new-employee" {...register("employeeId")}>
-                  <option value="">No linked employee</option>
-                  {employees.data.map(emp => (
-                    <option key={emp.id} value={emp.id}>{emp.employeeNumber} · {emp.firstName} {emp.lastName}</option>
-                  ))}
-                </Select>
-              ) : (
-                <Input id="new-employee" placeholder="Employee GUID" {...register("employeeId")}/>
-              )}
-            </FormField>
-          </div>
-          <div className="flex flex-wrap gap-5">
-            <Label htmlFor="new-invite" className="mb-0 flex items-center gap-2 font-normal">
-              <Checkbox id="new-invite" {...register("invite")}/> Send email invitation instead of password
-            </Label>
-            <Label htmlFor="new-must-change" className="mb-0 flex items-center gap-2 font-normal">
-              <Checkbox id="new-must-change" {...register("mustChangePassword")}/> Require password change on next login
-            </Label>
-          </div>
-          {create.error && <Alert variant="destructive">{create.error.message}</Alert>}
-          <Button type="submit" disabled={create.isPending}>{create.isPending ? "Creating…" : "Create user"}</Button>
-        </form>
-      </CardContent>
-    </Card>
-  )
+type StatusFilter = "all" | "active" | "inactive" | "locked"
+
+const statusOptions: { value: StatusFilter; label: string }[] = [
+  { value: "all", label: "All statuses" },
+  { value: "active", label: "Active" },
+  { value: "inactive", label: "Inactive" },
+  { value: "locked", label: "Locked" },
+]
+
+function StatCard({ label, value, icon }: {
+  label: string
+  value: number
+  icon: React.ReactNode
+}) {
+  return <Card>
+    <CardContent className="flex items-center justify-between gap-4 p-5">
+      <div>
+        <p className="text-sm font-medium text-muted-foreground">{label}</p>
+        <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">{value}</p>
+      </div>
+      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground" aria-hidden="true">
+        {icon}
+      </span>
+    </CardContent>
+  </Card>
 }
 
 function UserDetailPanel({ user, onChanged, onClose }: { user: User; onChanged: () => void; onClose: () => void }) {
@@ -360,8 +319,11 @@ export default function UsersPage() {
   const queryClient = useQueryClient()
   const [page, setPage] = useState(1)
   const [search, setSearch] = useState("")
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all")
+  const [notice, setNotice] = useState("")
   const [showCreate, setShowCreate] = useState(false)
   const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [deleteTarget, setDeleteTarget] = useState<User | null>(null)
 
   const users = useQuery({
     queryKey: ["identity", "users", page, identityPageSize, search],
@@ -369,27 +331,73 @@ export default function UsersPage() {
     retry: false,
   })
 
+  const items = users.data?.items ?? []
+  const total = users.data?.total ?? 0
+  const active = items.filter(user => user.isActive).length
+  const inactive = items.length - active
+  const locked = items.filter(user => !!user.lockoutEndAtUtc).length
+
   const term = search.trim().toLowerCase()
-  const rows = users.data?.items.filter(u =>
-    [u.username, u.email ?? "", u.isActive ? "active" : "inactive"].some(v => v.toLowerCase().includes(term))
-  ) ?? []
-  const selectedUser = users.data?.items.find(u => u.id === selectedId) ?? null
+  const rows = items.filter(user => {
+    if (statusFilter === "active" && !user.isActive) return false
+    if (statusFilter === "inactive" && user.isActive) return false
+    if (statusFilter === "locked" && !user.lockoutEndAtUtc) return false
+    if (!term) return true
+    return [user.username, user.email ?? "", user.isActive ? "active" : "inactive"]
+      .some(value => value.toLowerCase().includes(term))
+  })
+  const hasFilters = term !== "" || statusFilter !== "all"
+  const filteredCountLabel = `Showing ${rows.length} of ${total} ${total === 1 ? "user" : "users"}`
+  const selectedUser = items.find(user => user.id === selectedId) ?? null
   const refresh = () => void queryClient.invalidateQueries({ queryKey: ["identity", "users"] })
+
+  function changeSearch(value: string) {
+    setSearch(value)
+    setPage(1)
+  }
+
+  function clearFilters() {
+    setSearch("")
+    setPage(1)
+    setStatusFilter("all")
+  }
 
   return <div className="space-y-6">
     <PageHeader
       title="Users"
+      description="Manage user accounts, status, role scopes, and sessions."
       actions={canManage && (
-        <Button variant={showCreate ? "outline" : "default"} onClick={() => setShowCreate(v => !v)}>
-          {showCreate ? "Hide create form" : "New user"}
+        <Button onClick={() => setShowCreate(true)}>
+          <Plus size={15} aria-hidden="true"/> New user
         </Button>
       )}
     />
 
-    {canManage && showCreate && <CreateUserPanel onCreated={() => { setShowCreate(false); refresh() }}/>}
+    {notice && <Alert variant="success" role="status">{notice}</Alert>}
+    {!canManage && <Alert variant="info" role="status">
+      You have read-only access to users. Contact an administrator to make changes.
+    </Alert>}
+
+    {showCreate && <CreateUserDialog
+      onClose={() => setShowCreate(false)}
+      onCreated={message => {
+        setShowCreate(false)
+        setNotice(message)
+      }}
+    />}
 
     {selectedUser && <UserDetailPanel key={selectedUser.id + selectedUser.rowVersion}
       user={selectedUser} onChanged={refresh} onClose={() => setSelectedId(null)}/>}
+
+    {deleteTarget && <DeleteUserDialog
+      key={deleteTarget.id}
+      user={deleteTarget}
+      onClose={() => setDeleteTarget(null)}
+      onDeleted={() => {
+        setDeleteTarget(null)
+        setNotice("User deleted.")
+      }}
+    />}
 
     {users.isPending ? <p role="status">Loading users…</p> :
       users.isError ? <div className="space-y-3">
@@ -397,29 +405,109 @@ export default function UsersPage() {
         <Button type="button" variant="outline" onClick={() => users.refetch()} disabled={users.isFetching}>Retry</Button>
       </div> :
       <>
-        <SearchInput label="Search users" placeholder="Search this page" value={search} onChange={setSearch}/>
-        <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
-          {rows.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-4">
-            <div className="min-w-0">
-              <p className="font-medium text-foreground">{item.username}</p>
-              {item.email && <p className="text-sm text-muted-foreground">{item.email}</p>}
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <StatCard label="Total users" value={total} icon={<Users size={18}/>}/>
+          <StatCard label="Active on this page" value={active} icon={<Power size={18}/>}/>
+          <StatCard label="Inactive on this page" value={inactive} icon={<PowerOff size={18}/>}/>
+          <StatCard label="Locked on this page" value={locked} icon={<Lock size={18}/>}/>
+        </div>
+
+        <Card>
+          <CardContent className="p-4">
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_12rem_auto] lg:items-end">
+              <div className="space-y-1">
+                <Label htmlFor="user-search">Search users</Label>
+                <SearchInput
+                  id="user-search"
+                  label="Search users"
+                  placeholder="Search this page or server by username"
+                  value={search}
+                  onChange={changeSearch}
+                  inputClassName="h-8"
+                />
+              </div>
+              <FormField label="Status" htmlFor="user-status-filter">
+                <Select
+                  id="user-status-filter"
+                  value={statusFilter}
+                  onChange={event => setStatusFilter(event.target.value as StatusFilter)}
+                >
+                  {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+                </Select>
+              </FormField>
+              <Button
+                type="button"
+                variant="ghost"
+                onClick={clearFilters}
+                disabled={!hasFilters}
+                className="justify-self-start lg:justify-self-end"
+              >
+                Clear filters
+              </Button>
             </div>
-            <div className="flex items-center gap-3">
-              <Badge variant={item.isActive ? "success" : "destructive"}>
-                {item.isActive ? "Active" : "Inactive"}
-              </Badge>
-              {(canManage || item.roleIds.length > 0) && (
-                <Button variant="outline" size="sm" onClick={() => setSelectedId(item.id)}>Manage</Button>
-              )}
+          </CardContent>
+        </Card>
+
+        <div className="flex flex-wrap items-end justify-between gap-2">
+          <div>
+            <h2 className="text-lg font-semibold tracking-tight text-foreground">User directory</h2>
+            <p className="text-sm text-muted-foreground" aria-live="polite">{filteredCountLabel}</p>
+          </div>
+        </div>
+
+        {rows.length > 0 ? <ul className="space-y-3" aria-label="Users">
+          {rows.map(item => <li key={item.id} className="rounded-xl border border-border bg-card p-4 shadow-sm">
+            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
+              <div className="min-w-0 space-y-2">
+                <div className="flex flex-wrap items-center gap-2">
+                  <p className="break-words font-semibold text-foreground">{item.username}</p>
+                  <Badge variant={item.isActive ? "success" : "destructive"}>
+                    {item.isActive ? "Active" : "Inactive"}
+                  </Badge>
+                  {item.lockoutEndAtUtc && <Badge variant="warning">Locked</Badge>}
+                  {item.mustChangePassword && <Badge variant="outline">Password change required</Badge>}
+                </div>
+                {item.email && <p className="break-words text-sm text-muted-foreground">{item.email}</p>}
+                <p className="text-xs text-muted-foreground">
+                  {item.roleIds.length} {item.roleIds.length === 1 ? "role" : "roles"}
+                </p>
+              </div>
+              {(canManage || item.roleIds.length > 0) && <div className="flex shrink-0 flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  aria-label={`Manage user ${item.username}`}
+                  onClick={() => setSelectedId(item.id)}
+                >
+                  <Pencil size={14} aria-hidden="true"/> Manage
+                </Button>
+                {canManage && <Button
+                  type="button"
+                  variant="destructive"
+                  size="sm"
+                  aria-label={`Delete user ${item.username}`}
+                  onClick={() => setDeleteTarget(item)}
+                >
+                  <Trash2 size={14} aria-hidden="true"/> Delete
+                </Button>}
+              </div>}
             </div>
           </li>)}
-        </ul>
-        {!rows.length && <EmptyState
-          title={term ? "No matching results." : "No records yet."}
-          description={term ? "Try adjusting your search terms." : "Create a user to get started."}
-          action={canManage && <Button onClick={() => setShowCreate(true)}>Create user</Button>}
+        </ul> : <EmptyState
+          icon={hasFilters ? <SearchX size={22} aria-hidden="true"/> : <Users size={22} aria-hidden="true"/>}
+          title={hasFilters ? "No matching results." : "No records yet."}
+          description={hasFilters
+            ? "Try adjusting your search or filters."
+            : "Create a user to give someone access to the portal."}
+          action={hasFilters
+            ? <Button variant="outline" onClick={clearFilters}>Reset filters</Button>
+            : canManage
+              ? <Button onClick={() => setShowCreate(true)}><Plus size={15} aria-hidden="true"/> Create user</Button>
+              : undefined}
         />}
-        <Pagination page={page} pageSize={identityPageSize} total={users.data.total} onChange={setPage} />
-      </>}
+        <Pagination page={page} pageSize={identityPageSize} total={total} onChange={setPage} />
+      </>
+    }
   </div>
 }

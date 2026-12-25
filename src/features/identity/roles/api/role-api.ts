@@ -27,3 +27,7 @@ export async function updateRole(id: string, values: {
 export function setRolePermissions(id: string, ids: string[], rowVersion: string) {
   return apiRequest<void>(`/api/roles/${id}/permissions`, { method: "PUT", body: { ids, rowVersion } })
 }
+
+export function deleteRole(id: string): Promise<void> {
+  return apiRequest<void>(`/api/roles/${id}`, { method: "DELETE" })
+}

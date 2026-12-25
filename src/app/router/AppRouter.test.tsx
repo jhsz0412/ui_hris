@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest"
-import { fireEvent, render, screen } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import AppProviders from "@/app/providers/AppProviders"
 import { MemoryRouter } from "react-router-dom"
 import AppRouter from "@/app/router/AppRouter"
@@ -7,6 +7,25 @@ import { challenged, signedIn, signedOut, store } from "@/app/store/store"
 
 const session = () => ({ accessToken: crypto.randomUUID(), expiresUtc: new Date(Date.now() + 60000).toISOString() })
 const profile = { username: "STAFF", roles: [], permissions: [] }
+
+type TestRoleRow = {
+  id: string
+  name: string
+  permissionIds: string[]
+  description: string | null
+  isActive: boolean
+  isSystemRole: boolean
+  rowVersion: string
+}
+
+type TestUserRow = {
+  id: string
+  username: string
+  isActive: boolean
+  roleIds: string[]
+  assignments: never[]
+  rowVersion: string
+}
 
 const sampleNavigationTree = [
   {
@@ -341,12 +360,13 @@ it("pages through the user directory using PageResult total", async () => {
   expect(new URL(api.mock.calls[2][0]).search).toBe("?page=2&pageSize=25")
 })
 
-it("creates a user and assigns roles with department scopes", async () => {
+it("creates a user, assigns roles with department scopes, and deletes the user", async () => {
   store.dispatch(signedIn(session()))
   const deptId = crypto.randomUUID()
   const roleId = crypto.randomUUID()
   const userId = crypto.randomUUID()
-  let usersList = [{ id: userId, username: "alice", isActive: true, roleIds: [], assignments: [], rowVersion: "rv1" }]
+  let bobId = ""
+  let usersList: TestUserRow[] = [{ id: userId, username: "alice", isActive: true, roleIds: [], assignments: [], rowVersion: "rv1" }]
 
   const api = vi.fn((input: string, init?: RequestInit) => {
     const url = new URL(input)
@@ -358,9 +378,14 @@ it("creates a user and assigns roles with department scopes", async () => {
     if (url.pathname === "/api/users" && (!init?.method || init.method === "GET"))
       return Promise.resolve(Response.json({ items: usersList, total: usersList.length }))
     if (url.pathname === "/api/users" && init?.method === "POST") {
-      const created = { id: crypto.randomUUID(), username: "bob", isActive: true, roleIds: [], assignments: [], rowVersion: "rv2" }
+      bobId = crypto.randomUUID()
+      const created = { id: bobId, username: "bob", isActive: true, roleIds: [], assignments: [], rowVersion: "rv2" }
       usersList = [...usersList, created]
       return Promise.resolve(Response.json(created))
+    }
+    if (url.pathname === `/api/users/${bobId}` && init?.method === "DELETE") {
+      usersList = usersList.filter(user => user.id !== bobId)
+      return Promise.resolve(new Response(null, { status: 204 }))
     }
     if (url.pathname === "/api/roles")
       return Promise.resolve(Response.json([{ id: roleId, name: "DeptReader", permissionIds: [], isActive: true, isSystemRole: false, rowVersion: "r1" }]))
@@ -378,8 +403,9 @@ it("creates a user and assigns roles with department scopes", async () => {
   fireEvent.change(screen.getByLabelText("Initial password (optional for SSO-only)"), { target: { value: "StrongPassword123!" } })
   fireEvent.click(screen.getByRole("button", { name: "Create user" }))
   expect(await screen.findByText("bob")).toBeTruthy()
+  expect(await screen.findByText("User created.")).toBeTruthy()
 
-  fireEvent.click(screen.getAllByRole("button", { name: "Manage" })[0])
+  fireEvent.click(screen.getByRole("button", { name: "Manage user alice" }))
   fireEvent.click(await screen.findByLabelText(/DeptReader/))
   fireEvent.change(screen.getByLabelText("Scope type"), { target: { value: "3" } })
   fireEvent.change(await screen.findByLabelText("Department"), { target: { value: deptId } })
@@ -391,13 +417,21 @@ it("creates a user and assigns roles with department scopes", async () => {
     assignments: [{ roleId, scopes: [{ scopeType: 3, departmentId: deptId }] }],
     rowVersion: "rv1",
   })
+
+  fireEvent.click(screen.getByRole("button", { name: "Close" }))
+  fireEvent.click(await screen.findByRole("button", { name: "Delete user bob" }))
+  const dialog = within(await screen.findByRole("dialog", { name: "Delete user" }))
+  fireEvent.click(dialog.getByRole("button", { name: "Delete user" }))
+  expect(await screen.findByText("User deleted.")).toBeTruthy()
+  await waitFor(() => expect(screen.queryByText("bob")).toBeNull())
 })
 
-it("creates a role and assigns permissions", async () => {
+it("creates, edits, assigns permissions to, and deletes a role", async () => {
   store.dispatch(signedIn(session()))
   const roleId = crypto.randomUUID()
   const permId = crypto.randomUUID()
-  let rolesList = [{ id: roleId, name: "Auditor", permissionIds: [], description: null, isActive: true, isSystemRole: false, rowVersion: "rv1" }]
+  let rolesList: TestRoleRow[] = [{ id: roleId, name: "Auditor", permissionIds: [], description: null, isActive: true, isSystemRole: false, rowVersion: "rv1" }]
+  let reviewerId = ""
 
   const api = vi.fn((input: string, init?: RequestInit) => {
     const url = new URL(input)
@@ -409,14 +443,27 @@ it("creates a role and assigns permissions", async () => {
     if (url.pathname === "/api/roles" && (!init?.method || init.method === "GET"))
       return Promise.resolve(Response.json(rolesList))
     if (url.pathname === "/api/roles" && init?.method === "POST") {
-      const created = { id: crypto.randomUUID(), name: "Reviewer", permissionIds: [], description: null, isActive: true, isSystemRole: false, rowVersion: "rv2" }
+      reviewerId = crypto.randomUUID()
+      const created = { id: reviewerId, name: "Reviewer", permissionIds: [], description: null, isActive: true, isSystemRole: false, rowVersion: "rv2" }
       rolesList = [...rolesList, created]
       return Promise.resolve(Response.json(created))
     }
+    if (url.pathname === `/api/roles/${reviewerId}` && init?.method === "PUT") {
+      const body = JSON.parse(String(init.body)) as { name: string; description: string | null; isActive: boolean }
+      const updated = { id: reviewerId, name: body.name, permissionIds: [], description: body.description, isActive: body.isActive, isSystemRole: false, rowVersion: "rv3" }
+      rolesList = rolesList.map(role => role.id === reviewerId ? updated : role)
+      return Promise.resolve(Response.json(updated))
+    }
+    if (url.pathname === `/api/roles/${reviewerId}` && init?.method === "DELETE") {
+      rolesList = rolesList.filter(role => role.id !== reviewerId)
+      return Promise.resolve(new Response(null, { status: 204 }))
+    }
     if (url.pathname === "/api/permissions")
       return Promise.resolve(Response.json([{ id: permId, code: "identity.audit.read", name: "read audit", module: "Identity", isActive: true }]))
-    if (url.pathname === `/api/roles/${roleId}/permissions` && init?.method === "PUT")
+    if (url.pathname === `/api/roles/${reviewerId}/permissions` && init?.method === "PUT") {
+      rolesList = rolesList.map(role => role.id === reviewerId ? { ...role, permissionIds: [permId], rowVersion: "rv4" } : role)
       return Promise.resolve(new Response(null, { status: 204 }))
+    }
     return Promise.resolve(new Response(null, { status: 404 }))
   })
   stubApi(api)
@@ -426,11 +473,21 @@ it("creates a role and assigns permissions", async () => {
   fireEvent.change(screen.getByLabelText("Role name"), { target: { value: "Reviewer" } })
   fireEvent.click(screen.getByRole("button", { name: "Create role" }))
   expect(await screen.findByText("Reviewer")).toBeTruthy()
+  expect(await screen.findByText("Role created.")).toBeTruthy()
 
-  fireEvent.click(screen.getAllByRole("button", { name: "Manage" })[0])
+  fireEvent.click(screen.getByRole("button", { name: "Edit role Reviewer" }))
   fireEvent.click(await screen.findByLabelText(/identity\.audit\.read/))
-  fireEvent.click(screen.getByRole("button", { name: "Save permissions" }))
-  expect(await screen.findByText("Permissions updated.")).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "Save role" }))
+  expect(await screen.findByText("Role updated.")).toBeTruthy()
+  const permissionsCall = api.mock.calls.find(([u, init]) =>
+    String(u).includes(`/api/roles/${reviewerId}/permissions`) && init?.method === "PUT")!
+  expect(JSON.parse(permissionsCall[1]!.body as string)).toEqual({ ids: [permId], rowVersion: "rv3" })
+
+  fireEvent.click(await screen.findByRole("button", { name: "Delete role Reviewer" }))
+  const dialog = within(await screen.findByRole("dialog", { name: "Delete role" }))
+  fireEvent.click(dialog.getByRole("button", { name: "Delete role" }))
+  expect(await screen.findByText("Role deleted.")).toBeTruthy()
+  await waitFor(() => expect(screen.queryByText("Reviewer")).toBeNull())
 })
 
 it("creates a service account and displays its one-time secret", async () => {

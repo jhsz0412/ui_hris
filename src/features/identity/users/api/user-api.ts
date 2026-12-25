@@ -56,6 +56,10 @@ export function setUserRoles(id: string, assignments: RoleGrant[], rowVersion: s
   return apiRequest<void>(`/api/users/${id}/roles`, { method: "PUT", body: { assignments, rowVersion } })
 }
 
+export function deleteUser(id: string): Promise<void> {
+  return apiRequest<void>(`/api/users/${id}`, { method: "DELETE" })
+}
+
 export function resetUserMfa(id: string) {
   return apiRequest<void>(`/api/mfa/admin/${id}/reset`, { method: "POST", body: {} })
 }
