@@ -5,11 +5,19 @@ import { useForm } from "react-hook-form"
 import { changePasswordSchema } from "@/features/auth/schemas/change-password-schema"
 import { endSession } from "@/features/auth/api/session"
 import { Enrollment } from "@/features/auth/components/Mfa"
+import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
+import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
+import { PageHeader } from "@/components/ui/page-header"
+import { Pagination } from "@/components/ui/pagination"
+import { Section } from "@/components/ui/section"
 import { accounts } from "@/features/auth/api/accounts"
 import { PasswordField } from "@/features/auth/components/PasswordField"
 import { useAccount } from "@/features/auth/hooks/use-account"
+
+const sessionPageSize = 25
 
 function SessionsSection() {
   const [page, setPage] = useState(1)
@@ -28,38 +36,37 @@ function SessionsSection() {
     onSuccess: () => endSession("Signed out from all devices."),
   })
 
-  return <section className="mt-8 space-y-4 border-t pt-6">
+  return <section className="space-y-4 border-t border-border pt-6">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-xl font-semibold">Active sessions</h2>
+      <h2 className="text-xl font-semibold text-foreground">Active sessions</h2>
       <Button variant="destructive" size="sm" disabled={logoutAll.isPending} onClick={() => logoutAll.mutate()}>
         {logoutAll.isPending ? "Signing out…" : "Sign out all devices"}
       </Button>
     </div>
-    {logoutAll.error && <p role="alert">{logoutAll.error.message}</p>}
-    {revoke.error && <p role="alert">{revoke.error.message}</p>}
+    {logoutAll.error && <Alert variant="destructive">{logoutAll.error.message}</Alert>}
+    {revoke.error && <Alert variant="destructive">{revoke.error.message}</Alert>}
     {sessions.isPending ? <p role="status">Loading sessions…</p> :
-      sessions.isError ? <p role="alert">{sessions.error.message}</p> :
+      sessions.isError ? <div className="space-y-3">
+        <Alert variant="destructive">{sessions.error.message}</Alert>
+        <Button type="button" variant="outline" onClick={() => sessions.refetch()} disabled={sessions.isFetching}>Retry</Button>
+      </div> :
       <>
-        <ul className="divide-y divide-slate-200">
+        {sessions.data.items.length > 0 && <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
           {sessions.data.items.map(s => <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-            <div>
-              <p className="font-medium">{s.deviceLabel || s.authenticationMethod}{s.mfaSatisfiedAtUtc ? " · MFA" : ""}</p>
-              <p className="text-slate-600">
+            <div className="min-w-0">
+              <p className="font-medium text-foreground">{s.deviceLabel || s.authenticationMethod}{s.mfaSatisfiedAtUtc ? " · MFA" : ""}</p>
+              <p className="text-xs text-muted-foreground sm:text-sm">
                 Started {new Date(s.authenticatedAtUtc).toLocaleString()} · Last active {new Date(s.lastActivityAtUtc).toLocaleString()}
               </p>
             </div>
-            {s.revokedAtUtc ? <span className="text-slate-500">Revoked</span> :
+            {s.revokedAtUtc ? <span className="text-muted-foreground">Revoked</span> :
               <Button variant="outline" size="sm" disabled={revoke.isPending} onClick={() => revoke.mutate(s.id)}>
                 Revoke
               </Button>}
           </li>)}
-        </ul>
+        </ul>}
         {!sessions.data.items.length && <p role="status">No sessions recorded.</p>}
-        <div className="flex items-center justify-between text-sm">
-          <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => setPage(p => p - 1)}>Previous</Button>
-          <span>Page {page} · {sessions.data.total} total</span>
-          <Button variant="outline" size="sm" disabled={page * 25 >= sessions.data.total} onClick={() => setPage(p => p + 1)}>Next</Button>
-        </div>
+        <Pagination page={page} pageSize={sessionPageSize} total={sessions.data.total} onChange={setPage} />
       </>}
   </section>
 }
@@ -72,25 +79,26 @@ function SecurityActionsSection() {
     onSuccess: ({ url }) => { window.location.assign(url) },
   })
 
-  return <section className="mt-8 space-y-5 border-t pt-6">
-    <h2 className="text-xl font-semibold">Verification &amp; external sign-in</h2>
-    <div className="flex flex-wrap items-center gap-3">
-      <Button variant="outline" disabled={resend.isPending} onClick={() => resend.mutate()}>
-        {resend.isPending ? "Sending…" : "Resend verification email"}
-      </Button>
-      {resend.isSuccess && <span role="status" className="text-sm text-teal-700">Verification link sent if eligible.</span>}
-      {resend.error && <span role="alert" className="text-sm">{resend.error.message}</span>}
+  return <section className="space-y-5 border-t border-border pt-6">
+    <h2 className="text-xl font-semibold text-foreground">Verification &amp; external sign-in</h2>
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center gap-3">
+        <Button variant="outline" disabled={resend.isPending} onClick={() => resend.mutate()}>
+          {resend.isPending ? "Sending…" : "Resend verification email"}
+        </Button>
+        {resend.error && <Alert variant="destructive" className="py-2">{resend.error.message}</Alert>}
+      </div>
+      {resend.isSuccess && <Alert variant="success" role="status">Verification link sent if eligible.</Alert>}
     </div>
     <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); if (provider.trim()) linkSso.mutate() }}>
-      <div className="min-w-48 flex-1">
-        <label htmlFor="sso-link-provider" className="text-sm">Link SSO provider key</label>
+      <FormField label="Link SSO provider key" htmlFor="sso-link-provider" className="min-w-48 flex-1">
         <Input id="sso-link-provider" placeholder="e.g. entra" value={provider} onChange={e => setProvider(e.target.value)}/>
-      </div>
+      </FormField>
       <Button variant="outline" type="submit" disabled={linkSso.isPending || !provider.trim()}>
         {linkSso.isPending ? "Redirecting…" : "Link external account"}
       </Button>
     </form>
-    {linkSso.error && <p role="alert">{linkSso.error.message}</p>}
+    {linkSso.error && <Alert variant="destructive">{linkSso.error.message}</Alert>}
   </section>
 }
 
@@ -102,23 +110,33 @@ export default function AccountPage() {
     onSuccess: () => { endSession("Password changed. Sign in with your new password.") },
   })
   const error = errors.currentPassword?.message || errors.newPassword?.message || errors.confirm?.message || change.error?.message
-  return <>
-    <h1>My account</h1>
-    <p className="mt-2 mb-7 text-slate-600">{data?.username} · {data?.roles.join(", ") || "No roles assigned"}</p>
-    {data?.mustChangePassword && <p role="status">Change your password to unlock application access.</p>}
-    <form className="space-y-5" onSubmit={handleSubmit(({ currentPassword, newPassword }) => change.mutate({currentPassword, newPassword}))}>
-      <h2 className="text-xl font-semibold">Change password</h2>
-      <PasswordField label="Current password" autoComplete="current-password" {...register("currentPassword")} />
-      <PasswordField label="New password" autoComplete="new-password" {...register("newPassword")} />
-      <PasswordField label="Confirm new password" autoComplete="new-password" {...register("confirm")} />
-      <p className="text-sm text-slate-600">Use 12 to 128 characters. Saving signs you out on all devices.</p>
-      {error && <p role="alert">{error}</p>}
-      <Button type="submit" disabled={change.isPending}>{change.isPending ? "Saving…" : "Save password"}</Button>
-    </form>
+  return <div className="space-y-6">
+    <PageHeader
+      title="My account"
+      description={data ? `${data.username} · ${data.roles.join(", ") || "No roles assigned"}` : undefined}
+    />
+    {data?.mustChangePassword && <Alert variant="warning" role="status">Change your password to unlock application access.</Alert>}
+    <Card>
+      <CardHeader>
+        <CardTitle>Change password</CardTitle>
+      </CardHeader>
+      <CardContent>
+        <form className="space-y-5" onSubmit={handleSubmit(({ currentPassword, newPassword }) => change.mutate({ currentPassword, newPassword }))}>
+          <PasswordField label="Current password" autoComplete="current-password" {...register("currentPassword")} />
+          <PasswordField label="New password" autoComplete="new-password" {...register("newPassword")} />
+          <PasswordField label="Confirm new password" autoComplete="new-password" {...register("confirm")} />
+          <p className="text-sm text-muted-foreground">Use 12 to 128 characters. Saving signs you out on all devices.</p>
+          {error && <Alert variant="destructive">{error}</Alert>}
+          <Button type="submit" disabled={change.isPending}>{change.isPending ? "Saving…" : "Save password"}</Button>
+        </form>
+      </CardContent>
+    </Card>
     {!data?.mustChangePassword && <>
-      <div className="mt-8 border-t pt-6"><Enrollment/></div>
+      <Section title="Authenticator" description="Set up two-step verification for your account.">
+        <Enrollment/>
+      </Section>
       <SecurityActionsSection/>
       <SessionsSection/>
     </>}
-  </>
+  </div>
 }

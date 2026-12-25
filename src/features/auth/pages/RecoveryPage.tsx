@@ -4,7 +4,10 @@ import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { Link, useLocation, useNavigate } from "react-router-dom"
 import { z } from "zod"
+import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { accounts } from "@/features/auth/api/accounts"
 import { PasswordField } from "@/features/auth/components/PasswordField"
@@ -24,11 +27,10 @@ function ForgotPassword() {
   const error = errors.email?.message || send.error?.message
   if (send.isSuccess) return <p role="status">If this email is registered, check your inbox for a reset link.</p>
   return <form noValidate className="space-y-5" onSubmit={handleSubmit(({ email }) => send.mutate(email))}>
-    <div>
-      <label htmlFor="email">Work email</label>
+    <FormField label="Work email" htmlFor="email">
       <Input id="email" type="email" autoComplete="email" {...register("email")}/>
-    </div>
-    {error && <p role="alert">{error}</p>}
+    </FormField>
+    {error && <Alert variant="destructive">{error}</Alert>}
     <Button type="submit" disabled={send.isPending}>Send reset link</Button>
   </form>
 }
@@ -36,11 +38,11 @@ function ForgotPassword() {
 function VerifyEmail({ token }: { token: string }) {
   const verify = useMutation({ mutationFn: () => accounts.verifyEmail(token) })
   if (verify.isSuccess) return <p role="status">Email verified. You can now sign in.</p>
-  return <>
-    <p>Confirm that this email address belongs to you.</p>
-    {verify.error && <p role="alert">{verify.error.message}</p>}
+  return <div className="space-y-4">
+    <p className="text-sm text-muted-foreground">Confirm that this email address belongs to you.</p>
+    {verify.error && <Alert variant="destructive">{verify.error.message}</Alert>}
     <Button disabled={verify.isPending} onClick={() => verify.mutate()}>Verify email</Button>
-  </>
+  </div>
 }
 
 function SetPassword({ action, token }: { action: "reset-password" | "accept-invitation"; token: string }) {
@@ -49,10 +51,10 @@ function SetPassword({ action, token }: { action: "reset-password" | "accept-inv
   const error = errors.newPassword?.message || errors.confirm?.message || save.error?.message
   if (save.isSuccess) return <p role="status">Password saved. Sign in with your new password.</p>
   return <form className="space-y-5" onSubmit={handleSubmit(({ newPassword }) => save.mutate(newPassword))}>
-    <p>Use 12 to 128 characters.</p>
+    <p className="text-sm text-muted-foreground">Use 12 to 128 characters.</p>
     <PasswordField label="New password" autoComplete="new-password" {...register("newPassword")}/>
     <PasswordField label="Confirm new password" autoComplete="new-password" {...register("confirm")}/>
-    {error && <p role="alert">{error}</p>}
+    {error && <Alert variant="destructive">{error}</Alert>}
     <Button disabled={save.isPending} type="submit">{titles[action]}</Button>
   </form>
 }
@@ -65,11 +67,13 @@ export default function RecoveryPage({ action }: { action: keyof typeof titles }
     if (hash) void navigate(pathname, { replace: true })
   }, [hash, pathname, navigate])
 
-  return <main className="mx-auto mt-16 max-w-md space-y-5 rounded-2xl border bg-white p-8 shadow-sm">
-    <h1>{titles[action]}</h1>
-    {action === "forgot-password" ? <ForgotPassword/> :
-      !token ? <p role="alert">This link is missing its token. Open the original link from your email.</p> :
-      action === "verify-email" ? <VerifyEmail token={token}/> : <SetPassword action={action} token={token}/>}
-    <Link className="block text-sm text-primary underline" to="/login">Back to sign in</Link>
+  return <main className="mx-auto mt-16 max-w-md px-4">
+    <Card className="space-y-5 p-6 sm:p-8">
+      <h1 className="text-2xl font-semibold text-foreground">{titles[action]}</h1>
+      {action === "forgot-password" ? <ForgotPassword/> :
+        !token ? <Alert variant="destructive">This link is missing its token. Open the original link from your email.</Alert> :
+        action === "verify-email" ? <VerifyEmail token={token}/> : <SetPassword action={action} token={token}/>}
+      <Link className="block text-sm text-primary underline" to="/login">Back to sign in</Link>
+    </Card>
   </main>
 }

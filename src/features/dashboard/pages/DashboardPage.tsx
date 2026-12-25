@@ -1,6 +1,8 @@
 import { ArrowRight, KeyRound } from "lucide-react"
 import { moduleRoutes } from "@/app/config/modules"
 import { Link } from "react-router-dom"
+import { Card } from "@/components/ui/card"
+import { PageHeader } from "@/components/ui/page-header"
 import { useAccount } from "@/features/auth/hooks/use-account"
 
 export default function DashboardPage() {
@@ -14,29 +16,35 @@ export default function DashboardPage() {
       .map(({ path, title, detail, icon }) => ({ to: path, title, detail, icon })),
   ]
 
-  return <>
-    <h1>Dashboard</h1>
-    <section className="my-6 flex items-center gap-4 rounded-xl bg-teal-50 p-5 text-teal-950">
-      <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-teal-800 text-lg font-semibold text-white">
+  return <div className="space-y-6">
+    <PageHeader title="Dashboard" />
+    <section className="flex items-center gap-4 rounded-xl border border-primary/20 bg-accent p-5">
+      <span aria-hidden className="grid size-12 shrink-0 place-items-center rounded-full bg-primary text-lg font-semibold text-primary-foreground">
         {account.username.slice(0, 2).toUpperCase()}
       </span>
       <div className="min-w-0">
-        <h2 className="break-words text-lg font-semibold">Welcome, {account.username}</h2>
-        <p className="text-sm text-teal-800">{account.roles.join(", ") || "No roles assigned"}</p>
+        <h2 className="break-words text-lg font-semibold text-foreground">Welcome, {account.username}</h2>
+        <p className="text-sm text-muted-foreground">{account.roles.join(", ") || "No roles assigned"}</p>
       </div>
     </section>
-    <h2 className="mb-3 font-semibold">Quick links</h2>
-    <div className="grid gap-3 sm:grid-cols-2">
-      {actions.map(({ to, title, detail, icon: Icon }) =>
-        <Link key={to} to={to} className="flex items-center gap-4 rounded-xl border border-slate-200 p-4 hover:border-teal-600 focus-visible:outline-teal-600">
-          <Icon className="shrink-0 text-teal-700" size={20}/>
-          <div>
-            <p className="font-medium">{title}</p>
-            <p className="text-sm text-slate-600">{detail}</p>
-          </div>
-          <ArrowRight className="ml-auto shrink-0 text-slate-500" size={18}/>
-        </Link>
-      )}
-    </div>
-  </>
+    <section className="space-y-3">
+      <h2 className="text-xl font-semibold text-foreground">Quick links</h2>
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+        {actions.map(({ to, title, detail, icon: Icon }) => (
+          <Card key={to} className="group transition-shadow hover:shadow-md">
+            <Link to={to} className="block">
+              <div className="flex items-center gap-4 p-4">
+                <Icon className="shrink-0 text-primary" size={20} aria-hidden="true"/>
+                <div className="min-w-0">
+                  <p className="font-medium text-foreground">{title}</p>
+                  <p className="text-sm text-muted-foreground">{detail}</p>
+                </div>
+                <ArrowRight className="ml-auto shrink-0 text-muted-foreground transition-colors group-hover:text-primary" size={18} aria-hidden="true"/>
+              </div>
+            </Link>
+          </Card>
+        ))}
+      </div>
+    </section>
+  </div>
 }
