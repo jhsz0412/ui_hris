@@ -3,5 +3,5 @@ import { usePositions } from "@/features/organization/positions/hooks/use-positi
 
 export default function PositionsPage() {
   const positions = usePositions()
-  return <DirectoryList title="Positions" query={positions} label={item => item.name}/>
+  return <DirectoryList title="Positions" query={positions} label={item => item.name} />
 }

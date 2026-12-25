@@ -4,5 +4,6 @@ import { useEmployees } from "@/features/organization/employees/hooks/use-employ
 export default function EmployeesPage() {
   const employees = useEmployees()
   return <DirectoryList title="Employees" query={employees} label={item => item.firstName + " " + item.lastName}
-    detail={item => item.employeeNumber}/>
+    detail={item => item.employeeNumber}
+  />
 }

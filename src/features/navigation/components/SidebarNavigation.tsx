@@ -1,6 +1,7 @@
 import { useState, type CSSProperties } from "react"
 import { NavLink, useLocation } from "react-router-dom"
 import { ChevronDown, ExternalLink as ExternalLinkIcon } from "lucide-react"
+import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { cn } from "@/lib/utils"
 import { useNavigationTree } from "@/features/navigation/hooks/use-navigation"
@@ -21,7 +22,7 @@ type SidebarItemProps = {
   depth: number
   pathname: string
   expanded: Record<string, boolean>
-  onToggle: (id: string) => void
+  onToggle: (id: string, currentlyOpen: boolean) => void
   onNavigate?: () => void
   collapsed: boolean
 }
@@ -32,8 +33,8 @@ function SidebarItem({ item, depth, pathname, expanded, onToggle, onNavigate, co
   const linkClass = (isActive: boolean) => cn(
     "flex items-center gap-2.5 rounded-lg py-2 pr-3 text-sm font-medium transition-colors",
     isActive || active
-      ? "bg-teal-500/15 text-teal-200"
-      : "text-slate-300 hover:bg-slate-800/80 hover:text-white",
+      ? "bg-accent text-accent-foreground"
+      : "text-muted-foreground hover:bg-surface-hover hover:text-foreground",
     collapsed && "md:justify-center md:pr-0 md:group-hover/sidebar:justify-start md:group-hover/sidebar:pr-3",
   )
   const itemStyle: CSSProperties = collapsed
@@ -53,23 +54,23 @@ function SidebarItem({ item, depth, pathname, expanded, onToggle, onNavigate, co
         type="button"
         aria-expanded={open}
         disabled={!hasChildren}
-        onClick={() => onToggle(item.id)}
+        onClick={() => onToggle(item.id, open)}
         style={itemStyle}
         className={cn(linkClass(false), indentClass,
           "w-full text-left disabled:cursor-default disabled:opacity-100")}
       >
-        <DynamicIcon name={item.icon} className="shrink-0"/>
+        <DynamicIcon name={item.icon} className="shrink-0" />
         <span className={labelClass}>{item.label}</span>
         {hasChildren && <ChevronDown size={15} aria-hidden="true"
-          className={cn("shrink-0 transition-transform", open && "rotate-180", hiddenUntilHover)}/>}
+          className={cn("shrink-0 transition-transform", open && "rotate-180", hiddenUntilHover)} />}
       </button>
       {open && hasChildren && <ul className={cn(
-        "mt-0.5 space-y-0.5 border-l border-slate-800 pl-2",
+        "mt-0.5 space-y-0.5 border-l border-border pl-2",
         collapsed && "md:border-l-0 md:pl-0 md:group-hover/sidebar:border-l md:group-hover/sidebar:pl-2",
       )}>
         {item.children.map(child => <SidebarItem key={child.id} item={child} depth={depth + 1}
           pathname={pathname} expanded={expanded} onToggle={onToggle} onNavigate={onNavigate}
-          collapsed={collapsed}/>)}
+          collapsed={collapsed} />)}
       </ul>}
     </li>
   }
@@ -79,9 +80,9 @@ function SidebarItem({ item, depth, pathname, expanded, onToggle, onNavigate, co
       <a href={item.externalUrl} target={item.openInNewTab ? "_blank" : undefined}
         rel={item.openInNewTab ? "noopener noreferrer" : undefined}
         style={itemStyle} className={cn(linkClass(false), indentClass)} onClick={onNavigate}>
-        <DynamicIcon name={item.icon} className="shrink-0"/>
+        <DynamicIcon name={item.icon} className="shrink-0" />
         <span className={labelClass}>{item.label}</span>
-        <ExternalLinkIcon size={13} aria-hidden="true" className={cn("shrink-0 opacity-70", hiddenUntilHover)}/>
+        <ExternalLinkIcon size={13} aria-hidden="true" className={cn("shrink-0 opacity-70", hiddenUntilHover)} />
       </a>
     </li>
   }
@@ -90,7 +91,7 @@ function SidebarItem({ item, depth, pathname, expanded, onToggle, onNavigate, co
   return <li>
     <NavLink to={item.route} onClick={onNavigate} style={itemStyle}
       className={({ isActive }) => cn(linkClass(isActive), indentClass)}>
-      <DynamicIcon name={item.icon} className="shrink-0"/>
+      <DynamicIcon name={item.icon} className="shrink-0" />
       <span className={labelClass}>{item.label}</span>
     </NavLink>
   </li>
@@ -107,15 +108,16 @@ export default function SidebarNavigation({ enabled, collapsed = false, onNaviga
 
   if (!enabled) return null
 
-  const toggle = (id: string) => setExpanded(current => ({ ...current, [id]: !(current[id] ?? false) }))
+  const toggle = (id: string, currentlyOpen: boolean) =>
+    setExpanded(current => ({ ...current, [id]: !currentlyOpen }))
 
-  if (tree.isPending) return <div className="px-3 py-4"><p role="status" className="bg-slate-800 text-slate-200">Loading navigation…</p></div>
-  if (tree.isError) return <div className="space-y-2 px-3 py-4">
-    <p role="alert">{tree.error.message}</p>
+  if (tree.isPending) return <div className="px-3 py-4"><p role="status" className="border-border bg-muted text-muted-foreground">Loading navigation…</p></div>
+  if (tree.isError) return <div className="space-y-3 px-3 py-4">
+    <Alert variant="destructive">{tree.error.message}</Alert>
     <Button type="button" variant="outline" size="xs" onClick={() => tree.refetch()}>Retry</Button>
   </div>
   if (!tree.data?.length) return <div className="px-3 py-4">
-    <p role="status" className="bg-slate-800 text-slate-200">No navigation items available.</p>
+    <p role="status" className="border-border bg-muted text-muted-foreground">No navigation items available.</p>
   </div>
 
   return <nav aria-label="Main" className={cn(
@@ -124,18 +126,18 @@ export default function SidebarNavigation({ enabled, collapsed = false, onNaviga
   )}>
     {tree.data.map(section => <div key={section.id}>
       <p className={cn(
-        "mb-1.5 flex items-center gap-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-slate-400",
+        "mb-1.5 flex items-center gap-2 px-3 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground",
         collapsed && "md:justify-center md:px-0 md:group-hover/sidebar:justify-start md:group-hover/sidebar:px-3",
       )}>
         {collapsed && <span aria-hidden="true"
-          className="hidden h-1 w-1 shrink-0 rounded-full bg-slate-500 md:inline-block md:group-hover/sidebar:hidden"/>}
+          className="hidden h-1 w-1 shrink-0 rounded-full bg-muted-foreground md:inline-block md:group-hover/sidebar:hidden" />}
         <span className={cn("whitespace-nowrap", collapsed && "md:hidden md:group-hover/sidebar:inline")}>
           {section.label}
         </span>
       </p>
       <ul className="space-y-0.5">
         {section.items.map(item => <SidebarItem key={item.id} item={item} depth={0} pathname={pathname}
-          expanded={expanded} onToggle={toggle} onNavigate={onNavigate} collapsed={collapsed}/>)}
+          expanded={expanded} onToggle={toggle} onNavigate={onNavigate} collapsed={collapsed} />)}
       </ul>
     </div>)}
   </nav>

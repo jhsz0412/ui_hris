@@ -1,25 +1,213 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where(.dark, .dark *));
+
 @theme {
+  /* Colors */
   --color-primary: #08675f;
-  --color-primary-foreground: white;
-  --color-background: white;
-  --color-foreground: #14253a;
-  --color-muted: #eff4f6;
-  --color-muted-foreground: #526276;
-  --color-border: #d5dee5;
-  --color-input: #bbc8d2;
-  --color-ring: #178b80;
-  --color-destructive: #b21f39;
+  --color-primary-foreground: #ffffff;
+  --color-primary-hover: #075350;
+
+  --color-background: #ffffff;
+  --color-foreground: #0f172a;
+  --color-muted: #f1f5f9;
+  --color-muted-foreground: #64748b;
+
+  --color-border: #e2e8f0;
+  --color-input: #cbd5e1;
+  --color-ring: #08675f;
+
+  --color-destructive: #dc2626;
+  --color-destructive-foreground: #ffffff;
+  --color-destructive-hover: #b91c1c;
+
+  --color-success: #15803d;
+  --color-success-foreground: #ffffff;
+  --color-warning: #d97706;
+  --color-warning-foreground: #ffffff;
+  --color-info: #0ea5e9;
+  --color-info-foreground: #ffffff;
+
+  /* Semantic state surfaces */
+  --color-destructive-subtle: #fff1f2;
+  --color-destructive-border: #fecdd3;
+  --color-destructive-subtle-foreground: #9f1239;
+  --color-success-subtle: #f0fdfa;
+  --color-success-border: #99f6e4;
+  --color-success-subtle-foreground: #115e59;
+  --color-warning-subtle: #fffbeb;
+  --color-warning-border: #fde68a;
+  --color-warning-subtle-foreground: #92400e;
+  --color-info-subtle: #f0f9ff;
+  --color-info-border: #bae6fd;
+  --color-info-subtle-foreground: #075985;
+  --color-brand-accent: #99f6e4;
+
+  /* Semantic surface colors */
+  --color-card: #ffffff;
+  --color-card-foreground: #0f172a;
+  --color-canvas: #f8fafc;
+  --color-popover: #ffffff;
+  --color-popover-foreground: #0f172a;
+  --color-surface: #ffffff;
+  --color-surface-hover: #f8fafc;
+  --color-surface-active: #f1f5f9;
+  --color-overlay: rgb(2 6 23 / 0.6);
+
+  /* Supporting action colors */
+  --color-secondary: #f1f5f9;
+  --color-secondary-foreground: #0f172a;
+  --color-accent: #e6f4f2;
+  --color-accent-foreground: #08675f;
+
+  /* Typography */
+  --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  --text-xs: 0.75rem;
+  --text-xs--line-height: 1rem;
+  --text-sm: 0.875rem;
+  --text-sm--line-height: 1.25rem;
+  --text-base: 1rem;
+  --text-base--line-height: 1.5rem;
+  --text-lg: 1.125rem;
+  --text-lg--line-height: 1.75rem;
+  --text-xl: 1.25rem;
+  --text-xl--line-height: 1.75rem;
+  --text-2xl: 1.5rem;
+  --text-2xl--line-height: 2rem;
+  --text-3xl: 1.875rem;
+  --text-3xl--line-height: 2.25rem;
+
+  /* Spacing scale additions */
+  --spacing-1: 0.25rem;
+  --spacing-1.5: 0.375rem;
+  --spacing-2.5: 0.625rem;
+  --spacing-3.5: 0.875rem;
+  --spacing-7: 1.75rem;
+
+  /* Borders */
+  --radius-sm: 0.375rem;
+  --radius-md: 0.5rem;
+  --radius-lg: 0.75rem;
+  --radius-xl: 1rem;
+  --radius-full: 9999px;
+
+  --border-width: 1px;
+
+  /* Shadows */
+  --shadow-sm: 0 1px 2px 0 rgb(0 0 0 / 0.05);
+  --shadow-md: 0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1);
+  --shadow-xl: 0 20px 25px -5px rgb(0 0 0 / 0.1), 0 8px 10px -6px rgb(0 0 0 / 0.1);
+
+  /* Transitions */
+  --transition-default: 150ms cubic-bezier(0.4, 0, 0.2, 1);
+  --transition-fast: 75ms cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+:root {
+  color-scheme: light;
+}
+
+.dark {
+  color-scheme: dark;
+
+  --color-primary: #2dd4bf;
+  --color-primary-foreground: #042f2e;
+  --color-primary-hover: #5eead4;
+
+  --color-background: #0b1220;
+  --color-foreground: #e2e8f0;
+  --color-muted: #172235;
+  --color-muted-foreground: #94a3b8;
+
+  --color-border: #263449;
+  --color-input: #3b4b63;
+  --color-ring: #2dd4bf;
+
+  --color-destructive: #f87171;
+  --color-destructive-foreground: #450a0a;
+  --color-destructive-hover: #fca5a5;
+
+  --color-success: #4ade80;
+  --color-success-foreground: #052e16;
+  --color-warning: #fbbf24;
+  --color-warning-foreground: #451a03;
+  --color-info: #38bdf8;
+  --color-info-foreground: #082f49;
+
+  --color-destructive-subtle: #2a1218;
+  --color-destructive-border: #7f1d2d;
+  --color-destructive-subtle-foreground: #fecdd3;
+  --color-success-subtle: #0c2c28;
+  --color-success-border: #115e59;
+  --color-success-subtle-foreground: #99f6e4;
+  --color-warning-subtle: #2c2109;
+  --color-warning-border: #78350f;
+  --color-warning-subtle-foreground: #fde68a;
+  --color-info-subtle: #0c2436;
+  --color-info-border: #075985;
+  --color-info-subtle-foreground: #bae6fd;
+  --color-brand-accent: #99f6e4;
+
+  --color-card: #111a2c;
+  --color-card-foreground: #f1f5f9;
+  --color-canvas: #080f1c;
+  --color-popover: #131d30;
+  --color-popover-foreground: #f1f5f9;
+  --color-surface: #111a2c;
+  --color-surface-hover: #18243a;
+  --color-surface-active: #1f2f47;
+  --color-overlay: rgb(2 6 23 / 0.75);
+
+  --color-secondary: #1a273b;
+  --color-secondary-foreground: #e2e8f0;
+  --color-accent: #0f3d3a;
+  --color-accent-foreground: #99f6e4;
 }
 
 @layer base {
-  body { @apply bg-slate-50 text-foreground antialiased; }
-  h1 { @apply text-3xl font-semibold tracking-tight; }
-  label { @apply mb-2 block text-sm font-medium; }
-  button { cursor: pointer; }
-  [role=alert] { @apply rounded-lg bg-rose-50 p-3 text-sm text-destructive; }
-  [role=status] { @apply rounded-lg bg-teal-50 p-3 text-sm text-teal-900; }
+  body {
+    @apply bg-canvas text-foreground antialiased;
+  }
+  html {
+    font-family: var(--font-sans);
+  }
+  label {
+    @apply text-sm font-medium text-foreground;
+  }
+  button,
+  [role="button"],
+  a,
+  input,
+  select,
+  textarea {
+    outline-color: var(--color-ring);
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+  [role=alert] {
+    @apply rounded-lg border border-destructive-border bg-destructive-subtle p-3 text-sm text-destructive-subtle-foreground;
+  }
+  [role=status] {
+    @apply rounded-lg border border-success-border bg-success-subtle p-3 text-sm text-success-subtle-foreground;
+  }
+  h1 { @apply text-3xl font-semibold tracking-tight text-foreground; }
+  h2 { @apply text-2xl font-semibold tracking-tight text-foreground; }
+  h3 { @apply text-xl font-semibold tracking-tight text-foreground; }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      scroll-behavior: auto !important;
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
 }
 
 .brand {

@@ -320,6 +320,24 @@ it("auto-expands active groups and builds breadcrumbs from the tree", async () =
   expect(await screen.findByText("No records yet.")).toBeTruthy()
 })
 
+it("toggles auto-expanded active groups closed and open again", async () => {
+  store.dispatch(signedIn(session()))
+  installBackend({ permissions: ["identity.users.read"] })
+  start("/users")
+
+  const sidebar = within(await screen.findByRole("navigation", { name: "Main" }))
+  const group = sidebar.getByRole("button", { name: "Identity" })
+  expect(group.getAttribute("aria-expanded")).toBe("true")
+
+  fireEvent.click(group)
+  expect(group.getAttribute("aria-expanded")).toBe("false")
+  expect(sidebar.queryByRole("link", { name: "Users" })).toBeNull()
+
+  fireEvent.click(group)
+  expect(group.getAttribute("aria-expanded")).toBe("true")
+  expect(sidebar.getByRole("link", { name: "Users" })).toBeTruthy()
+})
+
 it("creates a section and a menu item with icon search and permission selection", async () => {
   store.dispatch(signedIn(session()))
   const { api } = installBackend({ permissions: managePermissions })
