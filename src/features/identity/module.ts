@@ -28,7 +28,7 @@ export default {
       permission: "identity.permissions.read",
       label: "Permissions",
       title: "Permissions",
-      detail: "Browse registered permission codes.",
+      detail: "Create and manage permission codes and module metadata.",
       icon: KeyRound,
       page: lazy(() => import("@/features/identity/permissions/pages/PermissionsPage")),
     },
