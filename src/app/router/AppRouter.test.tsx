@@ -184,7 +184,7 @@ const directories = [
   { path: "/organization/departments", permission: "departments.read", endpoint: "/api/organization/departments", paged: false, search: "",
     row: { name: "Human Resources" }, text: "Human Resources" },
   { path: "/organization/positions", permission: "positions.read", endpoint: "/api/organization/positions", paged: false, search: "",
-    row: { name: "HR Officer" }, text: "HR Officer" },
+    row: { code: "HR-OFFICER", title: "HR Officer", isActive: true }, text: "HR Officer" },
 ]
 
 it.each(directories)("loads $path through its authorized API", async ({ path, permission, endpoint, paged, search, row, text }) => {
