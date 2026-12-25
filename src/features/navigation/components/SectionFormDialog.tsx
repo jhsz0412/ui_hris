@@ -1,8 +1,11 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
+import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
-import Modal from "@/features/navigation/components/Modal"
+import { FormField, Label } from "@/components/ui/form-field"
+import Dialog from "@/components/ui/dialog"
 import { createMenuSection, updateMenuSection } from "@/features/navigation/api/navigation-api"
 import { navigationKeys } from "@/features/navigation/hooks/use-navigation"
 import type { MenuSection } from "@/features/navigation/schemas/navigation-schema"
@@ -50,57 +53,53 @@ export default function SectionFormDialog({ section, onClose, onSaved }: {
   }
   const error = validation || save.error?.message
 
-  return <Modal title={title} onClose={onClose} size="lg">
+  return <Dialog title={title} description={section ? "Update section details and ordering." : "Create a new sidebar section."} onClose={onClose} size="lg">
     <form className="space-y-4" onSubmit={submit}>
-      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="space-y-3 rounded-lg border border-border bg-card p-4">
         <div>
-          <h3 className="text-sm font-semibold text-slate-800">Details</h3>
-          <p className="text-xs text-slate-500">Group a set of sidebar items under one heading.</p>
+          <h3 className="text-sm font-semibold text-foreground">Details</h3>
+          <p className="text-xs text-muted-foreground">Group a set of sidebar items under one heading.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <label htmlFor="section-code">Section code</label>
+          <FormField label="Section code" htmlFor="section-code">
             <Input id="section-code" value={code} onChange={event => setCode(event.target.value)}
               placeholder="e.g. workspace" disabled={save.isPending}/>
-          </div>
-          <div>
-            <label htmlFor="section-label">Section label</label>
+          </FormField>
+          <FormField label="Section label" htmlFor="section-label">
             <Input id="section-label" value={label} onChange={event => setLabel(event.target.value)}
               disabled={save.isPending}/>
-          </div>
+          </FormField>
         </div>
-        <div>
-          <label htmlFor="section-description">Description</label>
+        <FormField label="Description" htmlFor="section-description">
           <Input id="section-description" value={description} onChange={event => setDescription(event.target.value)}
             disabled={save.isPending}/>
-        </div>
+        </FormField>
       </section>
 
-      <section className="space-y-3 rounded-xl border border-slate-200 bg-white p-4">
+      <section className="space-y-3 rounded-lg border border-border bg-card p-4">
         <div>
-          <h3 className="text-sm font-semibold text-slate-800">Ordering</h3>
-          <p className="text-xs text-slate-500">Lower numbers appear first in the sidebar.</p>
+          <h3 className="text-sm font-semibold text-foreground">Ordering</h3>
+          <p className="text-xs text-muted-foreground">Lower numbers appear first in the sidebar.</p>
         </div>
         <div className="grid gap-4 sm:grid-cols-2 sm:items-end">
-          <div>
-            <label htmlFor="section-sort">Sort order</label>
+          <FormField label="Sort order" htmlFor="section-sort">
             <Input id="section-sort" type="number" min={0} value={sortOrder}
               onChange={event => setSortOrder(event.target.value)} disabled={save.isPending}/>
-          </div>
-          <label className="mb-0 flex h-8 items-center gap-2 text-sm font-normal">
-            <input type="checkbox" checked={isActive} onChange={event => setIsActive(event.target.checked)}
+          </FormField>
+          <Label htmlFor="section-active" className="mb-0 flex h-8 items-center gap-2 font-normal">
+            <Checkbox id="section-active" checked={isActive} onChange={event => setIsActive(event.target.checked)}
               disabled={save.isPending}/> Active
-          </label>
+          </Label>
         </div>
       </section>
 
-      {error && <p role="alert">{error}</p>}
-      <div className="flex flex-wrap justify-end gap-2 border-t border-slate-100 pt-4">
+      {error && <Alert variant="destructive">{error}</Alert>}
+      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
         <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
         <Button type="submit" disabled={save.isPending}>
           {save.isPending ? "Saving…" : section ? "Save section" : "Create section"}
         </Button>
       </div>
     </form>
-  </Modal>
+  </Dialog>
 }

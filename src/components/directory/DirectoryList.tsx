@@ -1,8 +1,12 @@
 import { useState } from "react"
 import type { UseQueryResult } from "@tanstack/react-query"
-import { Search } from "lucide-react"
+import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
-import { Input } from "@/components/ui/input"
+import { EmptyState } from "@/components/ui/empty-state"
+import { Badge } from "@/components/ui/badge"
+import { PageHeader } from "@/components/ui/page-header"
+import { Pagination } from "@/components/ui/pagination"
+import { SearchInput } from "@/components/ui/search-input"
 
 export type DirectoryPage<T> = { items: T[]; total: number }
 
@@ -12,9 +16,11 @@ type Props<T> = {
   pagination?: { page: number; pageSize: number; onChange: (page: number) => void }
   label: (item: T) => string
   detail?: (item: T) => string
+  badge?: (item: T) => { variant: string; label: string } | null
+  actions?: (item: T) => React.ReactNode
 }
 
-export default function DirectoryList<T extends { id: string }>({ title, query, label, detail, pagination }: Props<T>) {
+export default function DirectoryList<T extends { id: string }>({ title, query, label, detail, badge, actions, pagination }: Props<T>) {
   const [search, setSearch] = useState("")
   const term = search.trim().toLowerCase()
   const items = Array.isArray(query.data) ? query.data : query.data?.items
@@ -28,32 +34,47 @@ export default function DirectoryList<T extends { id: string }>({ title, query, 
     pagination?.onChange(page)
   }
 
-  return <>
-    <h1>{title}</h1>
-    {query.isPending ? <p className="mt-5" role="status">Loading {title.toLowerCase()}…</p> :
-      query.isError ? <div className="mt-5 space-y-3">
-        <p role="alert">{query.error.message}</p>
-        <Button onClick={() => query.refetch()} disabled={query.isFetching}>Retry</Button>
+  return <div className="space-y-6">
+    <PageHeader title={title} />
+
+    {query.isPending ? <p role="status">Loading {title.toLowerCase()}…</p> :
+      query.isError ? <div className="space-y-3">
+        <Alert variant="destructive">{query.error.message}</Alert>
+        <Button type="button" variant="outline" onClick={() => query.refetch()} disabled={query.isFetching}>Retry</Button>
       </div> :
       <>
-        <div className="relative mt-5">
-          <Search size={17} className="absolute left-3 top-3 text-slate-500" aria-hidden/>
-          <Input className="h-10 pl-10" type="search" aria-label={"Search " + title.toLowerCase()}
-            placeholder={pagination ? "Search this page" : "Search " + title.toLowerCase()} value={search} onChange={event => setSearch(event.target.value)}/>
-        </div>
-        <ul className="mt-3 divide-y divide-slate-200">
-          {rows.map(item => <li key={item.id} className="flex flex-wrap justify-between gap-2 py-4">
-            <span className="break-words font-medium">{label(item)}</span>
-            {detail && <span className="text-slate-600">{detail(item)}</span>}
-          </li>)}
+        <SearchInput
+          label={"Search " + title.toLowerCase()}
+          placeholder={pagination ? "Search this page" : "Search " + title.toLowerCase()}
+          value={search}
+          onChange={setSearch}
+        />
+        <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
+          {rows.map(item => {
+            const itemBadge = badge?.(item)
+            return <li key={item.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
+              <div className="min-w-0">
+                <p className="break-words font-medium text-foreground">{label(item)}</p>
+                {detail && <p className="break-words text-sm text-muted-foreground">{detail(item)}</p>}
+              </div>
+              <div className="flex items-center gap-3">
+                {itemBadge && (
+                  <Badge
+                    variant={itemBadge.variant as "default" | "secondary" | "destructive" | "outline" | "success" | "warning" | "info" | "muted"}
+                  >
+                    {itemBadge.label}
+                  </Badge>
+                )}
+                {actions && <>{actions(item)}</>}
+              </div>
+            </li>
+          })}
         </ul>
-        {!rows.length && <p role="status">{term ? "No matching results." : "No records yet."}</p>}
-        {pagination && <nav aria-label={title + " pages"} className="mt-5 flex flex-wrap items-center justify-between gap-3 text-sm">
-          <Button variant="outline" disabled={pagination.page <= 1} onClick={() => changePage(pagination.page - 1)}>Previous</Button>
-          <span>Page {pagination.page} · {total} total</span>
-          <Button variant="outline" disabled={pagination.page * pagination.pageSize >= total}
-            onClick={() => changePage(pagination.page + 1)}>Next</Button>
-        </nav>}
+        {!rows.length && <EmptyState
+          title={term ? "No matching results." : "No records yet."}
+          description={term ? "Try adjusting your search terms." : `No ${title.toLowerCase()} yet.`}
+        />}
+        {pagination && <Pagination page={pagination.page} pageSize={pagination.pageSize} total={total} onChange={changePage} />}
       </>}
-  </>
+  </div>
 }
