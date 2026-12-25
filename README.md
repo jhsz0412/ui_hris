@@ -1,6 +1,6 @@
 # HRIS staff portal
 
-The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out and six searchable, read-only directories. Identity and Organization have working pages. The other 18 business modules have entry points for future development.
+The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, Identity and Organization administration pages, and database-driven Navigation with a Menu Items Management page. Identity, Organization and Navigation have working pages. The other 18 business modules have entry points for future development.
 
 [Local setup](#local-setup) · [Configuration](#configuration) · [Verification](#verification) · [Deployment](#deployment) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
 
@@ -67,7 +67,7 @@ npm run build
 | `npm run preview -- --port 5174 --strictPort` | Serve the last build locally after stopping the dev server. The default backend already allows this origin. |
 | `npm audit` | Check dependencies against the configured npm registry. Review findings before upgrading. |
 
-For an end-to-end check, sign in, refresh a permitted directory URL, search the list, then sign out. Reopening the protected page should return to login. Use an account without the relevant permission to verify that direct navigation is denied.
+For an end-to-end check, sign in and confirm the sidebar and breadcrumbs match the seeded navigation. Refresh a permitted URL, search a list, then sign out; reopening the protected page should return to login. Open `/navigation/menus` with `navigation.menus.read` to inspect Structure, Preview and Audit history. Use an account without the page permission to verify that the route is denied and its menu item is hidden, and a read-only account to verify that management controls are hidden.
 
 ## Deployment
 
@@ -81,7 +81,7 @@ For an end-to-end check, sign in, refresh a permitted directory URL, search the 
 
 2. Publish only `dist/` to an HTTPS static host at the origin root. Vite embeds the API origin during compilation. Changing the server environment after deployment requires a new build to change that URL.
 3. Configure the host to serve existing assets directly and return `index.html` for browser routes such as `/organization/employees`. Exclude missing static files and API paths from this fallback. If the API shares the origin, route `/api/*` to ASP.NET Core first.
-4. Set the backend's `Cors__Origin` to the exact public portal origin. Use same-site HTTPS origins for the portal and API so the browser can send the HttpOnly refresh cookie. Allow credentialed CORS requests, `Authorization`, `Content-Type` and `X-HRIS-CSRF`, and expose `X-Total-Count` to the portal. Restrict the site's Content Security Policy to trusted sources and permit requests to the API in `connect-src`.
+4. Set the backend's `Cors__Origin` to the exact public portal origin. Use same-site HTTPS origins for the portal and API so the browser can send the HttpOnly refresh cookie. Allow credentialed CORS requests and the `Authorization`, `Content-Type` and `X-HRIS-CSRF` headers. Restrict the site's Content Security Policy to trusted sources and permit requests to the API in `connect-src`.
 5. Revalidate `index.html` on each visit. Cache fingerprinted assets with long immutable lifetimes. Deploy assets and HTML together and retain the previous build for rollback. Test login, deep links, authorization and logout after deployment.
 
 Keep employee exports, private documents and credentials outside `public/` and the build workspace. Git ignore rules do not prevent Vite from copying files in `public/` into a release.
@@ -92,31 +92,52 @@ Keep employee exports, private documents and credentials outside `public/` and t
 | --- | --- |
 | `src/app` | Module registry, providers, React Router guards and Redux Toolkit session state |
 | `src/features` | Business modules plus shared authentication and dashboard features |
-| `src/components` | Shared layout, directory view and shadcn/ui controls using Base UI and Tailwind CSS |
+| `src/components` | Shared layout with database-driven sidebar and breadcrumbs, directory view and shadcn/ui controls using Base UI and Tailwind CSS |
 | `src/services` | HTTP transport and session rejection handling |
 | `src/types`, `src/lib` | Shared TypeScript contracts and utilities |
 | `src/test` | Vitest and React Testing Library setup |
 
-The 20 business modules live under `src/features`. Folder names use lowercase and hyphens, so PersonnelActions maps to `personnel-actions` and EmployeeRelations maps to `employee-relations`. Each module exports one typed definition from `module.ts`. The shared `auth` and `dashboard` features support all modules.
+The 21 business modules live under `src/features`. Folder names use lowercase and hyphens, so PersonnelActions maps to `personnel-actions` and EmployeeRelations maps to `employee-relations`. Each module exports one typed definition from `module.ts`. The shared `auth` and `dashboard` features support all modules.
 
-- [Module registry](src/app/config/modules.ts) collects the definitions. A route declares its URL, permission, labels, icon and lazy page import. Empty route arrays keep the 18 future modules out of navigation.
-- [AppRouter](src/app/router/AppRouter.tsx) composes protected routes. [AppLayout](src/components/layout/AppLayout.tsx) and the dashboard use the same metadata for navigation. Login leads to the dashboard. A required password change takes priority.
+- [Module registry](src/app/config/modules.ts) collects the definitions. A route declares its URL, permission, labels, icon and lazy page import. Empty route arrays keep the 18 future modules out of the router and dashboard quick links. The sidebar itself is not generated from this list; it comes from the backend Navigation module.
+- [AppRouter](src/app/router/AppRouter.tsx) composes protected routes and permission guards. [AppLayout](src/components/layout/AppLayout.tsx) renders the shared shell and database-driven sidebar and breadcrumbs; the dashboard uses module metadata for quick links. Login leads to the dashboard. A required password change takes priority and hides the database navigation until the password is changed.
 - [AppProviders](src/app/providers/AppProviders.tsx) provides the Redux store for local session state and TanStack Query for server data. Scope query keys by module and resource. Sign-out clears cached data.
 - [API client](src/services/api-client.ts) centralizes the base URL, JSON requests, bearer token, cancellation and error handling. Every request includes credentials and `X-HRIS-CSRF: 1`. The server enforces every permission. The portal gets effective permissions from `/api/users/me`.
 - [Session handling](src/features/auth/api/session.ts) uses `POST /api/users/refresh` on startup and near access-token expiry. The browser manages the HttpOnly cookie. Concurrent requests in a tab share a refresh, and Web Locks serialize cookie changes across tabs in supported browsers. Other browsers serialize within each tab. A protected request can retry once after a 401. Failed renewal or a rejected retry ends the local session. Login, verification and refresh can each return an MFA challenge instead of a session.
 
-### Available read-only directories
+### Database-driven navigation
 
-Identity requests 25 records per page with `page` and `pageSize`. The response array contains one page, and `X-Total-Count` determines whether another page is available. Search filters the current page and clears when you switch pages. Organization continues to search the entire returned list.
+- [SidebarNavigation](src/features/navigation/components/SidebarNavigation.tsx) loads sections, groups and items from `GET /api/navigation/tree` through [use-navigation.ts](src/features/navigation/hooks/use-navigation.ts). The request is enabled only after the account loads and no mandatory password change is pending. The API returns only active, visible items allowed by the user's effective permissions; groups with no visible children are omitted.
+- The sidebar highlights the active route (including prefix matches), expands groups containing the active route, supports nested items, and renders external links with `noopener noreferrer` when requested. It collapses to an icon rail on desktop, persists that preference in `localStorage` under `hris.sidebar.collapsed`, opens as a drawer on small screens, and shows loading, empty and error states with Retry.
+- [Breadcrumbs](src/components/layout/Breadcrumbs.tsx) derives the section and item trail from the same navigation tree, starting with `Home`. `/account` and `/sso/link/complete` fall back to `Home / Account`.
 
-| Module | Route | Backend GET | Permission |
+### Menu Items Management
+
+`/navigation/menus` requires `navigation.menus.read` and renders `NavigationMenusPage`. The page has three tabs: **Structure**, **Preview** (with `navigation.preview.read`) and **Audit history** (with `navigation.audit.read`).
+
+- **Structure** lists sections and nested items with search, counts and inactive/hidden badges. With `navigation.sections.manage` and `navigation.menus.manage`, users can create, edit and delete sections and items through dialogs. Without either management permission the page displays a read-only notice and hides edit controls.
+- Section and item dialogs validate inputs. The item dialog includes a searchable PascalCase Lucide icon picker, menu type selection (group, internal link or external link), a registered-route selector for internal links, external HTTPS URL input, active/visible/searchable/new-tab flags and a searchable permission selector with All/Any match mode. Seeded system items protect their code, type, route, visibility and active state, and hide deletion.
+- Drag-and-drop reorders sections and items and lets items be nested under groups in the same section. Drops send the complete ordered positions to `POST /api/navigation/items/reorder` or all section IDs to `POST /api/navigation/sections/reorder`, update grouped subtrees together and reject self-containment or cyclic drops client-side. The API revalidates hierarchy, system-menu rules and row concurrency.
+- **Preview** shows the live signed-in navigation tree. With `navigation.preview.read`, selecting one or more active roles calls `POST /api/navigation/preview` and shows the combined permission codes and the menu tree those roles would receive.
+- **Audit history** loads the append-only navigation log with entity type, action and search filters plus pagination. Section and item create, update, delete and reorder mutations invalidate the shared Navigation query keys so the structure, sidebar and previews refresh.
+
+### Available pages
+
+The table lists the primary read request and page permission for each working route. Identity pages expose write actions only when the account also has the matching management permissions; the API always rechecks every permission. The sidebar and breadcrumbs are driven by Navigation, not this table.
+
+Paginated lists (Users, Service accounts and Identity audit) request `page` and `pageSize` (25) and expect `{ items, total }`. Array-based lists (Roles, Permissions, all Organization pages) are filtered on the client.
+
+| Module | Route | Primary backend GET | Permission |
 | --- | --- | --- | --- |
 | Identity | /users | /api/users | identity.users.read |
 | Identity | /identity/roles | /api/roles | identity.roles.read |
 | Identity | /identity/permissions | /api/permissions | identity.permissions.read |
+| Identity | /identity/service-accounts | /api/service-accounts | identity.services.manage |
+| Identity | /identity/audit | /api/identity/audit | identity.audit.read |
 | Organization | /organization/employees | /api/organization/employees | employees.read |
 | Organization | /organization/departments | /api/organization/departments | departments.read |
 | Organization | /organization/positions | /api/organization/positions | positions.read |
+| Navigation | /navigation/menus | /api/navigation/sections, /items and /options | navigation.menus.read |
 
 ### Adding a feature
 
@@ -136,7 +157,7 @@ src/features/organization/
 2. Call `apiRequest` from the feature API file. Use an explicit method and body for writes. Pass the query's abort signal for reads. Validate responses before caching them.
 3. Expose the request through a query hook. For writes, invalidate the affected query keys after success.
 4. Render the hook result in the page. Keep feature-specific UI inside the feature and reusable components under `src/components`.
-5. Add the route in the module definition. Test both authorized and forbidden access, request mapping and relevant validation. No extra router or dashboard registration is needed.
+5. Add the route in the module definition for routing, permission guarding and dashboard quick links. To show the page in the database-driven sidebar, add its path to the backend Navigation route allowlist, configure a menu item under `/navigation/menus`, and grant its permission. Test authorized and forbidden access, request mapping, validation and navigation visibility.
 
 Use React Hook Form and Zod for forms. Keep server data in TanStack Query. Store only local application state in Redux. Access tokens and pending MFA challenges exist only in memory. Startup removes the legacy `hris.session` entry from session storage. Permission checks in the browser control visibility. The API must authorize every operation.
 
