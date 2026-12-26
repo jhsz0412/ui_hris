@@ -214,6 +214,7 @@ function installBackend(config: {
     separationReasonName: separationReasons.find(item => item.id === employee.separationReasonId)?.name ?? null,
   })
 
+  const movements = new Map<string, object[]>()
   const api = vi.fn((input: string, init?: RequestInit): Promise<Response> => {
     const url = new URL(input)
     const path = url.pathname
@@ -276,6 +277,35 @@ function installBackend(config: {
       })
       state.employees.push(created)
       return json(describeEmployee(created))
+    }
+
+    const movementMatch = path.match(/^\/api\/organization\/employees\/([^/]+)\/(assignments|employment-history)$/)
+    if (movementMatch) {
+      if (method === "GET") return json(movements.get(path) ?? [])
+      const employee = state.employees.find(item => item.id === movementMatch[1])
+      if (!employee) return json({ message: "Employee not found." }, 404)
+      const body = parseBody<{
+        rowVersion: string; reason: string; effectiveFrom: string; effectiveDate: string;
+        employmentStatusId: string; employmentTypeId: string; departmentId: string; positionId: string;
+        supervisorEmployeeId: string | null;
+      }>(init)
+      if (body.rowVersion !== employee.rowVersion)
+        return json({ message: "The employee was changed by another user." }, 409)
+      const common = { id: crypto.randomUUID(), employeeId: employee.id, reason: body.reason,
+        changedByUserId: ACTOR_ID, createdAtUtc: "2026-12-26T01:00:00Z", rowVersion: "history-rv" }
+      if (movementMatch[2] === "assignments") {
+        movements.set(path, [{ ...common, departmentId: body.departmentId, positionId: body.positionId,
+          supervisorEmployeeId: body.supervisorEmployeeId, employmentTypeId: body.employmentTypeId,
+          effectiveFrom: body.effectiveFrom, effectiveTo: null, isCurrent: true }])
+        Object.assign(employee, { departmentId: body.departmentId, positionId: body.positionId,
+          employmentTypeId: body.employmentTypeId, reportsToEmployeeId: body.supervisorEmployeeId })
+      } else {
+        movements.set(path, [{ ...common, previousStatusId: employee.employmentStatusId,
+          newStatusId: body.employmentStatusId, newStatusName: "On Leave", effectiveDate: body.effectiveDate }])
+        employee.employmentStatusId = body.employmentStatusId
+      }
+      employee.rowVersion += "-moved"
+      return json(describeEmployee(employee))
     }
 
     const archiveMatch = path.match(/^\/api\/organization\/employees\/([^/]+)\/archive$/)
@@ -392,6 +422,7 @@ afterEach(() => {
 it("lists, searches, filters, and shows employee master details from the server directory", async () => {
   store.dispatch(signedIn(session()))
   const { api } = installBackend()
+  store.dispatch(signedIn(session()))
   start()
 
   expect(await screen.findByRole("heading", { name: "Employees", level: 1 })).toBeTruthy()
@@ -559,6 +590,7 @@ it("pages through the employee directory with server-side query parameters", asy
 it("validates and creates employees, then edits while preserving legacy personal fields", async () => {
   store.dispatch(signedIn(session()))
   const { api } = installBackend()
+  store.dispatch(signedIn(session()))
   start()
   expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
 
@@ -771,7 +803,9 @@ it.each([
   expect(dialog.queryByText("PHL")).toBeNull()
   expect(dialog.getByText(
     "Private personal fields (date of birth, sex, civil status and nationality) require employees.private.")).toBeTruthy()
-  expect(dialog.getByRole("status").textContent).toContain("You have read-only access to employees.")
+  expect(dialog.getByText(/You have read-only access to employees/)).toBeTruthy()
+  expect(dialog.queryByRole("button", { name: "Change assignment" })).toBeNull()
+  expect(dialog.queryByRole("button", { name: "Change employment status" })).toBeNull()
   expect(dialog.queryByRole("button", { name: "Edit employee" })).toBeNull()
   expect(dialog.queryByRole("button", { name: "Archive employee" })).toBeNull()
   expect(api.mock.calls.every(([, init]) =>
@@ -928,4 +962,47 @@ it("validates employee form rules and normalizes optional payload fields", () =>
   })
   expect(toEmployeePayload(parsed, "rv-1")).toMatchObject({ rowVersion: "rv-1" })
   expect(toEmployeePayload(parsed)).not.toHaveProperty("rowVersion")
+})
+
+it("records an assignment and shows it on the refreshed employee timeline", async () => {
+  const { api } = installBackend()
+  store.dispatch(signedIn(session()))
+  start()
+  fireEvent.click(await screen.findByRole("button", { name: `View details for ${ALEX_NAME}` }))
+  fireEvent.click(await screen.findByRole("button", { name: "Change assignment" }))
+  const form = await screen.findByRole("dialog", { name: "Change assignment" })
+  await within(form).findByRole("option", { name: /Contractual/ })
+  fill(form, "Employment type", TYPE_CONTRACT)
+  fill(form, "Assignment effective date", "2026-02-01")
+  fill(form, "Reason", "Change to fixed-term employment.")
+  fireEvent.click(within(form).getByRole("button", { name: "Save assignment" }))
+  expect(await screen.findByText(/Reason: Change to fixed-term employment/)).toBeTruthy()
+  const calls = callsTo(api, `/api/organization/employees/${ALEX_ID}/assignments`, "POST")
+  expect(calls).toHaveLength(1)
+  expect(bodyOf(calls[0])).toMatchObject({
+    rowVersion: "alex-rv", employmentTypeId: TYPE_CONTRACT, effectiveFrom: "2026-02-01",
+    reason: "Change to fixed-term employment.",
+  })
+})
+
+it("records an allowed employment status transition and refreshes the status timeline", async () => {
+  const { api } = installBackend()
+  store.dispatch(signedIn(session()))
+  start()
+  fireEvent.click(await screen.findByRole("button", { name: `View details for ${ALEX_NAME}` }))
+  fireEvent.click(await screen.findByRole("button", { name: "Change employment status" }))
+  const form = await screen.findByRole("dialog", { name: "Change employment status" })
+  await within(form).findByRole("option", { name: /On Leave/ })
+  expect(within(form).queryByRole("option", { name: /^ACTIVE/ })).toBeNull()
+  fill(form, "Employment status", STATUS_ONLEAVE)
+  fill(form, "Status effective date", "2026-02-02")
+  fill(form, "Reason", "Approved leave recorded.")
+  fireEvent.click(within(form).getByRole("button", { name: "Save employment status" }))
+  expect(await screen.findByText(/Reason: Approved leave recorded/)).toBeTruthy()
+  const calls = callsTo(api, `/api/organization/employees/${ALEX_ID}/employment-history`, "POST")
+  expect(calls).toHaveLength(1)
+  expect(bodyOf(calls[0])).toMatchObject({
+    rowVersion: "alex-rv", employmentStatusId: STATUS_ONLEAVE, effectiveDate: "2026-02-02",
+    reason: "Approved leave recorded.",
+  })
 })

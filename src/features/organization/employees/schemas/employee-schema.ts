@@ -51,6 +51,44 @@ export const employeePageSchema = z.object({
 })
 export type EmployeePage = z.infer<typeof employeePageSchema>
 
+export const employeeAssignmentSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  departmentId: z.string(),
+  departmentName: z.string().nullable().optional(),
+  positionId: z.string(),
+  positionName: z.string().nullable().optional(),
+  supervisorEmployeeId: z.string().nullable().optional(),
+  supervisorName: z.string().nullable().optional(),
+  employmentTypeId: z.string(),
+  employmentTypeName: z.string().nullable().optional(),
+  effectiveFrom: z.string(),
+  effectiveTo: z.string().nullable().optional(),
+  isCurrent: z.boolean().default(false),
+  reason: z.string(),
+  changedByUserId: z.string().nullable().optional(),
+  personnelActionId: z.string().nullable().optional(),
+  createdAtUtc: z.string(),
+  rowVersion: z.string().default(""),
+})
+export type EmployeeAssignment = z.infer<typeof employeeAssignmentSchema>
+
+export const employeeEmploymentHistorySchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  previousStatusId: z.string().nullable().optional(),
+  previousStatusName: z.string().nullable().optional(),
+  newStatusId: z.string(),
+  newStatusName: z.string().nullable().optional(),
+  effectiveDate: z.string(),
+  reason: z.string(),
+  changedByUserId: z.string().nullable().optional(),
+  personnelActionId: z.string().nullable().optional(),
+  createdAtUtc: z.string(),
+  rowVersion: z.string().default(""),
+})
+export type EmployeeEmploymentHistory = z.infer<typeof employeeEmploymentHistorySchema>
+
 export const directoryItemSchema = z.object({
   id: z.string(),
   name: z.string(),
@@ -227,5 +265,80 @@ export function toEmployeePayload(values: EmployeeFormInput, rowVersion?: string
     separationDate: optionalText(values.separationDate),
     separationReasonId: optionalText(values.separationReasonId),
     ...(rowVersion !== undefined ? { rowVersion } : {}),
+  }
+}
+
+function todayDateOnly(): string {
+  return new Date().toISOString().slice(0, 10)
+}
+
+const movementReasonField = z.string().trim()
+  .min(1, "Enter a reason.")
+  .max(500, "Use 500 characters or fewer.")
+
+const movementDateField = z.string().trim()
+  .min(1, "Enter an effective date.")
+  .refine(value => value.length === 0 || isValidDateOnly(value), "Enter a valid date.")
+  .refine(value => !isValidDateOnly(value) || value <= todayDateOnly(),
+    "Effective date cannot be in the future.")
+
+export const employeeAssignmentChangeSchema = z.object({
+  departmentId: z.string().trim().min(1, "Select a department."),
+  positionId: z.string().trim().min(1, "Select a position."),
+  supervisorEmployeeId: z.string().trim(),
+  employmentTypeId: z.string().trim().min(1, "Select an employment type."),
+  effectiveFrom: movementDateField,
+  reason: movementReasonField,
+})
+export type EmployeeAssignmentChangeInput = z.infer<typeof employeeAssignmentChangeSchema>
+
+export type EmployeeAssignmentPayload = {
+  departmentId: string
+  positionId: string
+  supervisorEmployeeId: string | null
+  employmentTypeId: string
+  effectiveFrom: string
+  reason: string
+  rowVersion: string
+}
+
+export function toEmployeeAssignmentPayload(
+  values: EmployeeAssignmentChangeInput,
+  rowVersion: string,
+): EmployeeAssignmentPayload {
+  return {
+    departmentId: values.departmentId.trim(),
+    positionId: values.positionId.trim(),
+    supervisorEmployeeId: values.supervisorEmployeeId.trim() || null,
+    employmentTypeId: values.employmentTypeId.trim(),
+    effectiveFrom: values.effectiveFrom.trim(),
+    reason: values.reason.trim(),
+    rowVersion,
+  }
+}
+
+export const employeeEmploymentStatusChangeSchema = z.object({
+  employmentStatusId: z.string().trim().min(1, "Select an employment status."),
+  effectiveDate: movementDateField,
+  reason: movementReasonField,
+})
+export type EmployeeEmploymentStatusChangeInput = z.infer<typeof employeeEmploymentStatusChangeSchema>
+
+export type EmploymentStatusChangePayload = {
+  employmentStatusId: string
+  effectiveDate: string
+  reason: string
+  rowVersion: string
+}
+
+export function toEmploymentStatusChangePayload(
+  values: EmployeeEmploymentStatusChangeInput,
+  rowVersion: string,
+): EmploymentStatusChangePayload {
+  return {
+    employmentStatusId: values.employmentStatusId.trim(),
+    effectiveDate: values.effectiveDate.trim(),
+    reason: values.reason.trim(),
+    rowVersion,
   }
 }

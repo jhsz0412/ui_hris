@@ -1,17 +1,23 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   archiveEmployee,
+  changeEmployeeAssignment,
+  changeEmployeeEmploymentStatus,
   createEmployee,
   getEmployee,
+  getEmployeeAssignments,
   getEmployeeDirectory,
+  getEmployeeEmploymentHistory,
   getEmployees,
   getSeparationReasons,
   getWorkLocations,
   updateEmployee,
 } from "@/features/organization/employees/api/employee-api"
 import type {
+  EmployeeAssignmentPayload,
   EmployeeDirectoryQuery,
   EmployeePayload,
+  EmploymentStatusChangePayload,
 } from "@/features/organization/employees/schemas/employee-schema"
 
 export const employeesQueryKey = ["organization", "employees"] as const
@@ -41,6 +47,32 @@ export function useEmployee(id: string | null) {
     queryKey: ["organization", "employees", "detail", id],
     queryFn: ({ signal }) => getEmployee(id!, signal),
     enabled: Boolean(id),
+    retry: false,
+  })
+}
+
+export function employeeAssignmentsQueryKey(id: string) {
+  return ["organization", "employees", "detail", id, "assignments"] as const
+}
+
+export function employeeEmploymentHistoryQueryKey(id: string) {
+  return ["organization", "employees", "detail", id, "employment-history"] as const
+}
+
+export function useEmployeeAssignments(id: string | null, enabled = true) {
+  return useQuery({
+    queryKey: employeeAssignmentsQueryKey(id ?? ""),
+    queryFn: ({ signal }) => getEmployeeAssignments(id!, signal),
+    enabled: Boolean(id) && enabled,
+    retry: false,
+  })
+}
+
+export function useEmployeeEmploymentHistory(id: string | null, enabled = true) {
+  return useQuery({
+    queryKey: employeeEmploymentHistoryQueryKey(id ?? ""),
+    queryFn: ({ signal }) => getEmployeeEmploymentHistory(id!, signal),
+    enabled: Boolean(id) && enabled,
     retry: false,
   })
 }
@@ -79,6 +111,28 @@ export function useArchiveEmployee() {
   return useMutation({
     mutationFn: (values: { id: string; rowVersion: string }) =>
       archiveEmployee(values.id, values.rowVersion),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: employeesQueryKey })
+    },
+  })
+}
+
+export function useChangeEmployeeAssignment() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (values: { id: string; payload: EmployeeAssignmentPayload }) =>
+      changeEmployeeAssignment(values.id, values.payload),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: employeesQueryKey })
+    },
+  })
+}
+
+export function useChangeEmployeeEmploymentStatus() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (values: { id: string; payload: EmploymentStatusChangePayload }) =>
+      changeEmployeeEmploymentStatus(values.id, values.payload),
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: employeesQueryKey })
     },

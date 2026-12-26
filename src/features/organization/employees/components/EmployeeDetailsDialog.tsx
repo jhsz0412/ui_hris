@@ -1,10 +1,14 @@
-import { Archive, Pencil } from "lucide-react"
+import { Archive, ArrowRightLeft, History, Pencil } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { usePermission } from "@/features/auth/hooks/use-account"
-import { useEmployee } from "@/features/organization/employees/hooks/use-employees"
+import {
+  useEmployee,
+  useEmployeeAssignments,
+  useEmployeeEmploymentHistory,
+} from "@/features/organization/employees/hooks/use-employees"
 import {
   formatEmployeeName,
   type Employee,
@@ -39,16 +43,24 @@ export default function EmployeeDetailsDialog({
   onClose,
   onEdit,
   onRequestArchive,
+  onChangeAssignment,
+  onChangeEmploymentStatus,
 }: {
   employeeId: string
   canManage: boolean
   onClose: () => void
   onEdit: (employee: Employee) => void
   onRequestArchive: (employee: Employee) => void
+  onChangeAssignment: (employee: Employee) => void
+  onChangeEmploymentStatus: (employee: Employee) => void
 }) {
   const canViewPrivate = usePermission("employees.private")
   const employeeQuery = useEmployee(employeeId)
   const employee = employeeQuery.data
+  const assignmentsQuery = useEmployeeAssignments(employeeId, Boolean(employee))
+  const employmentHistoryQuery = useEmployeeEmploymentHistory(employeeId, Boolean(employee))
+  const assignments = assignmentsQuery.data ?? []
+  const employmentHistory = employmentHistoryQuery.data ?? []
 
   return <Dialog
     title={employee ? formatEmployeeName(employee) : "Employee details"}
@@ -132,6 +144,91 @@ export default function EmployeeDetailsDialog({
               </dl>
             </section>
 
+            <section aria-labelledby="employee-assignment-history-heading" className="space-y-3">
+              <div>
+                <h3 id="employee-assignment-history-heading" className="text-sm font-semibold text-foreground">
+                  Assignment history
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Effective-dated department, position, supervisor and employment type records.
+                </p>
+              </div>
+              {assignmentsQuery.isPending ? <p role="status">Loading assignment history…</p> :
+                assignmentsQuery.isError ? <div className="space-y-3">
+                  <Alert variant="destructive">{assignmentsQuery.error.message}</Alert>
+                  <Button type="button" variant="outline" onClick={() => assignmentsQuery.refetch()}
+                    disabled={assignmentsQuery.isFetching}>Retry</Button>
+                </div> :
+                  assignments.length === 0
+                    ? <p className="text-sm text-muted-foreground">No assignment history is recorded.</p>
+                    : <ol className="space-y-3">
+                      {assignments.map(item => <li key={item.id}
+                        className="space-y-2 rounded-lg border border-border bg-card p-3">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <p className="text-sm font-medium text-foreground">
+                            {`${item.departmentName ?? item.departmentId} · ${item.positionName ?? item.positionId} · ${item.employmentTypeName ?? item.employmentTypeId}`}
+                          </p>
+                          <Badge variant={item.isCurrent ? "success" : "muted"}>
+                            {item.isCurrent ? "Current" : "Closed"}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {`Effective ${item.effectiveFrom} to ${item.effectiveTo ?? "present"}`}
+                        </p>
+                        <p className="text-sm text-foreground">
+                          {`Supervisor: ${item.supervisorName ?? item.supervisorEmployeeId ?? "None"}`}
+                        </p>
+                        <p className="text-sm text-foreground">{`Reason: ${item.reason}`}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {`Changed by ${item.changedByUserId ?? "system"} · Recorded ${formatDate(item.createdAtUtc)}`}
+                          {item.personnelActionId ? ` · Personnel action ${item.personnelActionId}` : ""}
+                        </p>
+                      </li>)}
+                    </ol>}
+            </section>
+
+            <section aria-labelledby="employee-status-history-heading" className="space-y-3">
+              <div>
+                <h3 id="employee-status-history-heading" className="text-sm font-semibold text-foreground">
+                  Employment status history
+                </h3>
+                <p className="text-xs text-muted-foreground">
+                  Effective-dated employment status transitions with reasons and audit details.
+                </p>
+              </div>
+              {employmentHistoryQuery.isPending ? <p role="status">Loading employment status history…</p> :
+                employmentHistoryQuery.isError ? <div className="space-y-3">
+                  <Alert variant="destructive">{employmentHistoryQuery.error.message}</Alert>
+                  <Button type="button" variant="outline" onClick={() => employmentHistoryQuery.refetch()}
+                    disabled={employmentHistoryQuery.isFetching}>Retry</Button>
+                </div> :
+                  employmentHistory.length === 0
+                    ? <p className="text-sm text-muted-foreground">No employment status history is recorded.</p>
+                    : <ol className="space-y-3">
+                      {employmentHistory.map((item, index) => <li key={item.id}
+                        className="space-y-2 rounded-lg border border-border bg-card p-3">
+                        <div className="flex flex-wrap items-start justify-between gap-2">
+                          <p className="text-sm font-medium text-foreground">
+                            {item.previousStatusName ?? item.previousStatusId
+                              ? `${item.previousStatusName ?? item.previousStatusId} → ${item.newStatusName ?? item.newStatusId}`
+                              : `Set to ${item.newStatusName ?? item.newStatusId}`}
+                          </p>
+                          <Badge variant={index === 0 ? "success" : "muted"}>
+                            {index === 0 ? "Current" : "Historical"}
+                          </Badge>
+                        </div>
+                        <p className="text-xs text-muted-foreground">
+                          {`Effective ${item.effectiveDate}`}
+                        </p>
+                        <p className="text-sm text-foreground">{`Reason: ${item.reason}`}</p>
+                        <p className="text-xs text-muted-foreground">
+                          {`Changed by ${item.changedByUserId ?? "system"} · Recorded ${formatDate(item.createdAtUtc)}`}
+                          {item.personnelActionId ? ` · Personnel action ${item.personnelActionId}` : ""}
+                        </p>
+                      </li>)}
+                    </ol>}
+            </section>
+
             <section className="space-y-3">
               <h3 className="text-sm font-semibold text-foreground">Personal information</h3>
               {canViewPrivate ? (
@@ -162,6 +259,12 @@ export default function EmployeeDetailsDialog({
 
             {canManage && !employee.isArchived && (
               <div className="flex flex-wrap items-center gap-2 border-t border-border pt-4">
+                <Button type="button" onClick={() => onChangeAssignment(employee)}>
+                  <ArrowRightLeft size={14} aria-hidden="true"/> Change assignment
+                </Button>
+                <Button type="button" onClick={() => onChangeEmploymentStatus(employee)}>
+                  <History size={14} aria-hidden="true"/> Change employment status
+                </Button>
                 <Button type="button" onClick={() => onEdit(employee)}>
                   <Pencil size={14} aria-hidden="true"/> Edit employee
                 </Button>

@@ -1,13 +1,19 @@
 import { apiRequest } from "@/services/api-client"
 import {
   directoryItemSchema,
+  employeeAssignmentSchema,
+  employeeEmploymentHistorySchema,
   employeePageSchema,
   employeeSchema,
   type DirectoryItem,
   type Employee,
+  type EmployeeAssignment,
+  type EmployeeAssignmentPayload,
   type EmployeeDirectoryQuery,
+  type EmployeeEmploymentHistory,
   type EmployeePage,
   type EmployeePayload,
+  type EmploymentStatusChangePayload,
 } from "@/features/organization/employees/schemas/employee-schema"
 
 function parseEmployee(response: unknown): Employee {
@@ -71,6 +77,52 @@ export async function archiveEmployee(id: string, rowVersion: string): Promise<E
     method: "POST",
     body: { rowVersion },
   }))
+}
+
+export async function getEmployeeAssignments(
+  id: string,
+  signal?: AbortSignal,
+): Promise<EmployeeAssignment[]> {
+  const response = await apiRequest<unknown>(
+    `/api/organization/employees/${id}/assignments`,
+    { signal },
+  )
+  const result = employeeAssignmentSchema.array().safeParse(response)
+  if (!result.success) throw new Error("The server returned invalid employee assignment data.")
+  return result.data
+}
+
+export async function getEmployeeEmploymentHistory(
+  id: string,
+  signal?: AbortSignal,
+): Promise<EmployeeEmploymentHistory[]> {
+  const response = await apiRequest<unknown>(
+    `/api/organization/employees/${id}/employment-history`,
+    { signal },
+  )
+  const result = employeeEmploymentHistorySchema.array().safeParse(response)
+  if (!result.success) throw new Error("The server returned invalid employment history data.")
+  return result.data
+}
+
+export async function changeEmployeeAssignment(
+  id: string,
+  values: EmployeeAssignmentPayload,
+): Promise<Employee> {
+  return parseEmployee(await apiRequest<unknown>(
+    `/api/organization/employees/${id}/assignments`,
+    { method: "POST", body: values },
+  ))
+}
+
+export async function changeEmployeeEmploymentStatus(
+  id: string,
+  values: EmploymentStatusChangePayload,
+): Promise<Employee> {
+  return parseEmployee(await apiRequest<unknown>(
+    `/api/organization/employees/${id}/employment-history`,
+    { method: "POST", body: values },
+  ))
 }
 
 export async function getWorkLocations(signal?: AbortSignal): Promise<DirectoryItem[]> {

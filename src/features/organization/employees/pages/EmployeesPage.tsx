@@ -11,6 +11,8 @@ import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useDepartments } from "@/features/organization/departments/hooks/use-departments"
 import { useEmploymentReferences } from "@/features/organization/employment/hooks/use-employment"
+import EmployeeAssignmentChangeDialog from "@/features/organization/employees/components/EmployeeAssignmentChangeDialog"
+import EmployeeEmploymentStatusChangeDialog from "@/features/organization/employees/components/EmployeeEmploymentStatusChangeDialog"
 import EmployeeArchiveDialog from "@/features/organization/employees/components/EmployeeArchiveDialog"
 import EmployeeDetailsDialog from "@/features/organization/employees/components/EmployeeDetailsDialog"
 import EmployeeFormDialog from "@/features/organization/employees/components/EmployeeFormDialog"
@@ -70,6 +72,7 @@ export default function EmployeesPage() {
 
   const [formDialog, setFormDialog] = useState<{ employee?: Employee } | null>(null)
   const [detailsId, setDetailsId] = useState<string | null>(null)
+  const [movement, setMovement] = useState<{ employee: Employee; kind: "assignment" | "status" } | null>(null)
   const [pendingArchive, setPendingArchive] = useState<Employee | null>(null)
 
   const [notice, setNotice] = useState("")
@@ -332,13 +335,24 @@ export default function EmployeesPage() {
       onSaved={message => { clearFeedback(); setNotice(message) }}
     />}
 
-    {detailsId && <EmployeeDetailsDialog
+    {detailsId && !movement && <EmployeeDetailsDialog
       key={detailsId}
       employeeId={detailsId}
       canManage={canManage}
       onClose={() => setDetailsId(null)}
       onEdit={openEdit}
       onRequestArchive={requestArchive}
+      onChangeAssignment={employee => setMovement({ employee, kind: "assignment" })}
+      onChangeEmploymentStatus={employee => setMovement({ employee, kind: "status" })}
+    />}
+
+    {movement?.kind === "assignment" && <EmployeeAssignmentChangeDialog
+      employee={movement.employee} onClose={() => setMovement(null)}
+      onSaved={message => { clearFeedback(); setNotice(message) }}
+    />}
+    {movement?.kind === "status" && <EmployeeEmploymentStatusChangeDialog
+      employee={movement.employee} onClose={() => setMovement(null)}
+      onSaved={message => { clearFeedback(); setNotice(message) }}
     />}
 
     {pendingArchive && <EmployeeArchiveDialog
