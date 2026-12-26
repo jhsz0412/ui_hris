@@ -9,10 +9,11 @@ import {
   positionsQueryKey,
 } from "@/features/organization/positions/hooks/query-keys"
 
-export function usePositions() {
+export function usePositions(enabled = true) {
   return useQuery({
     queryKey: positionsQueryKey,
     queryFn: ({ signal }) => getPositions(signal),
+    enabled,
     retry: false,
   })
 }

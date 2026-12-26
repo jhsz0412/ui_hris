@@ -101,12 +101,15 @@ function installBackend(config: { permissions?: string[] } = {}) {
     if (path === "/api/navigation/tree")
       return Promise.resolve(Response.json([]))
 
-    if (path === "/api/organization/employees" && method === "GET")
-      return Promise.resolve(Response.json([{
-        id: "emp-1", employeeNumber: "ADM-1", firstName: "System", lastName: "Administrator",
-        employmentTypeId: "type-perm", employmentStatusId: "status-active",
-        employmentTypeName: "Permanent", employmentStatusName: "Active",
-      }]))
+    if (path === "/api/organization/employees/directory" && method === "GET")
+      return Promise.resolve(Response.json({
+        items: [{
+          id: "emp-1", employeeNumber: "ADM-1", firstName: "System", lastName: "Administrator",
+          employmentTypeId: "type-perm", employmentStatusId: "status-active",
+          employmentTypeName: "Permanent", employmentStatusName: "Active",
+        }],
+        total: 1,
+      }))
 
     if (path === "/api/organization/employment-types" && method === "GET")
       return Promise.resolve(Response.json(state.types))

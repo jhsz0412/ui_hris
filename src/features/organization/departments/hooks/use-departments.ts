@@ -7,10 +7,11 @@ import {
 
 export const departmentsQueryKey = ["organization", "departments"] as const
 
-export function useDepartments() {
+export function useDepartments(enabled = true) {
   return useQuery({
     queryKey: departmentsQueryKey,
     queryFn: ({ signal }) => getDepartments(signal),
+    enabled,
     retry: false,
   })
 }
