@@ -179,12 +179,12 @@ const directories = [
     row: { name: "HR Sync", clientId: "client-1", ownerUserId: "u1", isActive: true, createdAtUtc: new Date().toISOString() }, text: "HR Sync" },
   { path: "/identity/audit", permission: "identity.audit.read", endpoint: "/api/identity/audit", paged: true, search: "?page=1&pageSize=25",
     row: { occurredAtUtc: new Date().toISOString(), eventType: "LoginSucceeded", outcome: "Success" }, text: "LoginSucceeded" },
-  { path: "/organization/employees", permission: "employees.read", endpoint: "/api/organization/employees", paged: false, search: "",
+  { path: "/organization/employees", permission: "employees.read", endpoint: "/api/organization/employees/directory", paged: true, search: "?page=1&pageSize=20",
     row: { employeeNumber: "E-01", firstName: "Alex", lastName: "Santos" }, text: "Alex Santos" },
   { path: "/organization/departments", permission: "departments.read", endpoint: "/api/organization/departments", paged: false, search: "",
     row: { name: "Human Resources" }, text: "Human Resources" },
   { path: "/organization/positions", permission: "positions.read", endpoint: "/api/organization/positions", paged: false, search: "",
-    row: { name: "HR Officer" }, text: "HR Officer" },
+    row: { code: "HR-OFFICER", title: "HR Officer", isActive: true }, text: "HR Officer" },
 ]
 
 it.each(directories)("loads $path through its authorized API", async ({ path, permission, endpoint, paged, search, row, text }) => {
@@ -225,13 +225,13 @@ it("recovers from malformed employee data and shows an empty list after retry", 
   store.dispatch(signedIn(session()))
   const api = vi.fn()
     .mockResolvedValueOnce(Response.json({ ...profile, permissions: ["employees.read"] }))
-    .mockResolvedValueOnce(Response.json([{ id: "incomplete" }]))
-    .mockResolvedValueOnce(Response.json([]))
+    .mockResolvedValueOnce(Response.json({ items: [{ id: "incomplete" }], total: 1 }))
+    .mockResolvedValueOnce(Response.json({ items: [], total: 0 }))
   stubApi(api)
   start("/organization/employees")
   expect((await screen.findByRole("alert")).textContent).toContain("invalid employee data")
   fireEvent.click(screen.getByRole("button", { name: "Retry" }))
-  expect(await screen.findByText("No records yet.")).toBeTruthy()
+  expect(await screen.findByText("No employees yet.")).toBeTruthy()
 })
 
 it("restores a session from the refresh cookie before loading a protected route", async () => {

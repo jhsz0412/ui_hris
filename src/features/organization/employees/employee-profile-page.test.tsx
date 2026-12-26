@@ -1,0 +1,282 @@
+import { afterEach, expect, it, vi } from "vitest"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { MemoryRouter } from "react-router-dom"
+import AppProviders from "@/app/providers/AppProviders"
+import AppRouter from "@/app/router/AppRouter"
+import { signedIn, signedOut, store } from "@/app/store/store"
+import type { Employee, EmployeeCompleteness } from "@/features/organization/employees/schemas/employee-schema"
+import type { EmployeeProfile } from "@/features/organization/employees/schemas/employee-profile-schema"
+
+const session = () => ({ accessToken: crypto.randomUUID(), expiresUtc: new Date(Date.now() + 60000).toISOString() })
+
+const EMP_ID = "00000000-0000-0000-0000-000000000010"
+const DEPT_IT = "10000000-0000-0000-0000-000000000010"
+const POS_DEV = "20000000-0000-0000-0000-000000000010"
+const TYPE_PERM = "30000000-0000-0000-0000-000000000010"
+const STATUS_ACTIVE = "40000000-0000-0000-0000-000000000010"
+
+function makeEmployee(overrides: Partial<Employee> = {}): Employee {
+  return {
+    id: EMP_ID,
+    employeeNumber: "EMP-2026-0001",
+    firstName: "Juan",
+    middleName: null,
+    lastName: "Dela Cruz",
+    nameSuffix: null,
+    preferredName: null,
+    dateOfBirth: "1995-01-15",
+    sexCode: "M",
+    civilStatusCode: "S",
+    nationalityCode: "PHL",
+    workEmail: "juan@example.com",
+    workPhone: null,
+    workPhoneExtension: null,
+    profilePhoto: null,
+    departmentId: DEPT_IT,
+    departmentName: "IT Department",
+    positionId: POS_DEV,
+    positionName: "Software Developer",
+    reportsToEmployeeId: null,
+    supervisorName: null,
+    workLocationId: null,
+    workLocationName: null,
+    employmentTypeId: TYPE_PERM,
+    employmentTypeName: "Permanent",
+    employmentStatusId: STATUS_ACTIVE,
+    employmentStatusName: "Active",
+    originalHireDate: "2026-01-15",
+    currentEmploymentStartDate: "2026-01-15",
+    regularizationDate: null,
+    separationDate: null,
+    separationReasonId: null,
+    separationReasonName: null,
+    isArchived: false,
+    archivedAtUtc: null,
+    archivedByUserId: null,
+    createdAtUtc: "2026-01-15T00:00:00Z",
+    updatedAtUtc: null,
+    createdByUserId: null,
+    updatedByUserId: null,
+    rowVersion: "AQ==",
+    ...overrides,
+  }
+}
+
+function makeCompleteness(overrides: Partial<EmployeeCompleteness> = {}): EmployeeCompleteness {
+  return {
+    employeeId: EMP_ID,
+    percentage: 75,
+    privateAccess: true,
+    historyAccess: true,
+    documentsAccess: true,
+    sections: [
+      { key: "personal", label: "Personal information", isComplete: true, completedCount: 5, requiredCount: 5, missingItems: [] },
+      { key: "employment", label: "Employment information", isComplete: true, completedCount: 2, requiredCount: 2, missingItems: [] },
+      { key: "documents", label: "Supporting documents", isComplete: false, completedCount: 0, requiredCount: 1, missingItems: ["NBI Clearance"] },
+    ],
+    ...overrides,
+  }
+}
+
+function makeProfile(): EmployeeProfile {
+  return {
+    employeeId: EMP_ID,
+    isArchived: false,
+    identifiersMasked: false,
+    personalInformation: {
+      birthDate: "1995-01-15",
+      birthPlace: "Manila",
+      sexCode: "M",
+      civilStatusCode: "S",
+      citizenship: "Filipino",
+      bloodType: "O+",
+      createdAtUtc: "2026-01-15T00:00:00Z",
+      rowVersion: "AQ==",
+    },
+    contactInformation: {
+      personalEmail: "juan.personal@example.com",
+      mobileNumber: "+639171234567",
+      telephoneNumber: null,
+      createdAtUtc: "2026-01-15T00:00:00Z",
+      rowVersion: "Ag==",
+    },
+    addresses: [],
+    emergencyContacts: [],
+    familyMembers: [
+      {
+        id: "fam-1",
+        employeeId: EMP_ID,
+        fullName: "Maria Dela Cruz",
+        relationship: "Spouse",
+        dateOfBirth: "1996-03-10",
+        sexCode: "F",
+        occupation: "Teacher",
+        employer: "DepEd",
+        contactNumber: "+639170000000",
+        isDependent: true,
+        createdAtUtc: "2026-01-15T00:00:00Z",
+        rowVersion: "Aw==",
+      },
+    ],
+    governmentIdentifications: [],
+    education: [],
+    workExperiences: [],
+    eligibilities: [],
+    licenses: [],
+    trainings: [],
+    skills: [],
+    references: [],
+  }
+}
+
+function jsonResponse(body: unknown, status = 200) {
+  return new Response(JSON.stringify(body), {
+    status,
+    headers: { "Content-Type": "application/json" },
+  })
+}
+
+function makeAccount(permissions: string[]) {
+  return {
+    id: "user-1",
+    username: "hr.admin",
+    email: "hr@example.com",
+    roles: ["HR"],
+    permissions,
+    mustChangePassword: false,
+    employeeId: null,
+    departmentId: null,
+    authenticatorEnabled: false,
+  }
+}
+
+function signInWithPermissions() {
+  store.dispatch(signedIn(session()))
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+  store.dispatch(signedOut(""))
+})
+
+it("renders dedicated employee profile header, completeness overview, and lazy-loads tabs", async () => {
+  const calls: string[] = []
+  const employee = makeEmployee()
+  const completeness = makeCompleteness()
+  const profile = makeProfile()
+  const perms = [
+    "employees.read",
+    "employees.private",
+    "employees.manage",
+    "employees.history.read",
+    "employees.documents.read",
+    "employees.documents.manage",
+  ]
+
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    calls.push(url)
+    if (url.endsWith("/api/users/me")) return jsonResponse(makeAccount(perms))
+    if (url.endsWith("/api/navigation/tree")) return jsonResponse([])
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}`)) return jsonResponse(employee)
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}/completeness`)) return jsonResponse(completeness)
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}/assignments`)) return jsonResponse([])
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}/employment-history`)) return jsonResponse([])
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}/profile`)) return jsonResponse(profile)
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}/documents`)) return jsonResponse([])
+    if (url.endsWith("/api/organization/document-types")) return jsonResponse([])
+    return jsonResponse({}, 404)
+  }))
+
+  signInWithPermissions()
+  render(
+    <MemoryRouter initialEntries={[`/organization/employees/${EMP_ID}`]}>
+      <AppProviders><AppRouter/></AppProviders>
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByRole("heading", { name: "Juan Dela Cruz" }, { timeout: 3000 })).toBeTruthy()
+  expect(screen.getByText("EMP-2026-0001")).toBeTruthy()
+  expect(screen.getByText("Software Developer · IT Department")).toBeTruthy()
+  expect(screen.getByText("Active")).toBeTruthy()
+
+  // Overview tab shows employment type, date hired, completeness bar, and breakdown.
+  expect(await screen.findByText("Permanent")).toBeTruthy()
+  expect(screen.getByText("January 15, 2026")).toBeTruthy()
+  expect(screen.getByText("75%")).toBeTruthy()
+  expect(screen.getByRole("progressbar", { name: "201 Records completeness" }).getAttribute("aria-valuenow")).toBe("75")
+  expect(screen.getByText("Missing: NBI Clearance")).toBeTruthy()
+
+  // Lazy-loading check: Overview must NOT fetch profile, assignments, history, or documents.
+  expect(calls.some(u => u.includes("/profile"))).toBe(false)
+  expect(calls.some(u => u.includes("/assignments"))).toBe(false)
+  expect(calls.some(u => u.includes("/employment-history"))).toBe(false)
+  expect(calls.some(u => u.includes("/documents"))).toBe(false)
+
+  // Switch to Employment tab -> lazy-loads assignments and employment-history.
+  fireEvent.click(screen.getByRole("tab", { name: "Employment" }))
+  await waitFor(() => {
+    expect(calls.some(u => u.includes("/assignments"))).toBe(true)
+    expect(calls.some(u => u.includes("/employment-history"))).toBe(true)
+  })
+  expect(calls.some(u => u.includes("/profile"))).toBe(false)
+
+  // Switch to Personal tab -> lazy-loads profile.
+  fireEvent.click(screen.getByRole("tab", { name: "Personal" }))
+  expect(await screen.findByText("juan.personal@example.com")).toBeTruthy()
+  expect(calls.some(u => u.includes("/profile"))).toBe(true)
+
+  // Switch to Family tab -> displays family member without duplicate profile fetch.
+  fireEvent.click(screen.getByRole("tab", { name: "Family" }))
+  expect(await screen.findByText("Maria Dela Cruz")).toBeTruthy()
+
+  // Switch to Documents tab -> lazy-loads documents.
+  fireEvent.click(screen.getByRole("tab", { name: "Documents" }))
+  await waitFor(() => {
+    expect(calls.some(u => u.endsWith("/documents"))).toBe(true)
+  })
+})
+
+it("hides private 201 tabs and blocks private requests when employees.private is missing", async () => {
+  const calls: string[] = []
+  const employee = makeEmployee({ dateOfBirth: null, sexCode: null, civilStatusCode: null, nationalityCode: null })
+  const completeness = makeCompleteness({
+    percentage: 100,
+    privateAccess: false,
+    sections: [
+      { key: "employment", label: "Employment information", isComplete: true, completedCount: 2, requiredCount: 2, missingItems: [] },
+    ],
+  })
+
+  const perms = ["employees.read"]
+  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    calls.push(url)
+    if (url.endsWith("/api/users/me")) return jsonResponse(makeAccount(perms))
+    if (url.endsWith("/api/navigation/tree")) return jsonResponse([])
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}`)) return jsonResponse(employee)
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}/completeness`)) return jsonResponse(completeness)
+    return jsonResponse({}, 404)
+  }))
+
+  signInWithPermissions()
+  render(
+    <MemoryRouter initialEntries={[`/organization/employees/${EMP_ID}?tab=personal`]}>
+      <AppProviders><AppRouter/></AppProviders>
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByRole("heading", { name: "Juan Dela Cruz" }, { timeout: 3000 })).toBeTruthy()
+  const tablist = screen.getByRole("tablist", { name: "Employee 201 sections" })
+  expect(within(tablist).getByRole("tab", { name: "Overview" })).toBeTruthy()
+  expect(within(tablist).getByRole("tab", { name: "Employment" })).toBeTruthy()
+  expect(within(tablist).queryByRole("tab", { name: "Personal" })).toBeNull()
+  expect(within(tablist).queryByRole("tab", { name: "Family" })).toBeNull()
+  expect(within(tablist).queryByRole("tab", { name: "Qualifications" })).toBeNull()
+  expect(within(tablist).queryByRole("tab", { name: "Documents" })).toBeNull()
+
+  // Falls back to Overview and never fires forbidden /profile or /documents requests.
+  expect(await screen.findByText(/require employees\.private/i)).toBeTruthy()
+  expect(calls.some(u => u.includes("/profile"))).toBe(false)
+  expect(calls.some(u => u.includes("/documents"))).toBe(false)
+})

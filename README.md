@@ -125,7 +125,7 @@ The 21 business modules live under `src/features`. Folder names use lowercase an
 
 The table lists the primary read request and page permission for each working route. Identity pages expose write actions only when the account also has the matching management permissions; the API always rechecks every permission. The sidebar and breadcrumbs are driven by Navigation, not this table.
 
-Paginated lists (Users, Service accounts and Identity audit) request `page` and `pageSize` (25) and expect `{ items, total }`. Array-based lists (Roles, Permissions, all Organization pages) are filtered on the client.
+Paginated lists (Users, Service accounts and Identity audit) request `page` and `pageSize` (25) and expect `{ items, total }`. Array-based lists (Roles, Permissions, all Organization pages) are filtered on the client. Employment types and statuses expose `employment.manage` write controls, allowed status transitions, and shared `useEmploymentReferences` helpers for employee forms. The employee directory displays employment type and status names returned by the API.
 
 | Module | Route | Primary backend GET | Permission |
 | --- | --- | --- | --- |
@@ -137,6 +137,7 @@ Paginated lists (Users, Service accounts and Identity audit) request `page` and 
 | Organization | /organization/employees | /api/organization/employees | employees.read |
 | Organization | /organization/departments | /api/organization/departments | departments.read |
 | Organization | /organization/positions | /api/organization/positions | positions.read |
+| Organization | /organization/employment-classifications | /api/organization/employment-types and /employment-statuses | employment.read |
 | Navigation | /navigation/menus | /api/navigation/sections, /items and /options | navigation.menus.read |
 
 ### Adding a feature

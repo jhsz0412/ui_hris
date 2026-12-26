@@ -1,0 +1,433 @@
+import { useMemo, useState } from "react"
+import { Archive, ArrowLeft, Pencil, UserRound } from "lucide-react"
+import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
+import { Alert } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { Card } from "@/components/ui/card"
+import { Skeleton } from "@/components/ui/skeleton"
+import { usePermission } from "@/features/auth/hooks/use-account"
+import {
+  deleteEmployeeAddress,
+  deleteEmployeeEducation,
+  deleteEmployeeEligibility,
+  deleteEmployeeEmergencyContact,
+  deleteEmployeeFamilyMember,
+  deleteEmployeeGovernmentIdentification,
+  deleteEmployeeLicense,
+  deleteEmployeeReference,
+  deleteEmployeeSkill,
+  deleteEmployeeTraining,
+  deleteEmployeeWorkExperience,
+} from "@/features/organization/employees/api/employee-profile-api"
+import EmployeeArchiveDialog from "@/features/organization/employees/components/EmployeeArchiveDialog"
+import EmployeeAssignmentChangeDialog from "@/features/organization/employees/components/EmployeeAssignmentChangeDialog"
+import EmployeeDocumentsSection from "@/features/organization/employees/components/EmployeeDocumentsSection"
+import EmployeeEmploymentStatusChangeDialog from "@/features/organization/employees/components/EmployeeEmploymentStatusChangeDialog"
+import EmployeeFormDialog from "@/features/organization/employees/components/EmployeeFormDialog"
+import EmploymentTab from "@/features/organization/employees/components/profile/EmploymentTab"
+import FamilyTab from "@/features/organization/employees/components/profile/FamilyTab"
+import OverviewTab from "@/features/organization/employees/components/profile/OverviewTab"
+import PersonalTab from "@/features/organization/employees/components/profile/PersonalTab"
+import {
+  ProfileDeleteDialog,
+  ProfileEditorDialog,
+} from "@/features/organization/employees/components/profile/ProfileShared"
+import type {
+  ProfileDeleteTarget,
+  ProfileEditor,
+  ProfileTab,
+} from "@/features/organization/employees/components/profile/profile-utils"
+import QualificationsTab from "@/features/organization/employees/components/profile/QualificationsTab"
+import {
+  useEmployeeProfile,
+  useEmployeeProfileMutation,
+} from "@/features/organization/employees/hooks/use-employee-profile"
+import {
+  useArchiveEmployee,
+  useEmployee,
+  useEmployeeCompleteness,
+} from "@/features/organization/employees/hooks/use-employees"
+import { formatEmployeeName } from "@/features/organization/employees/schemas/employee-schema"
+
+const ALL_TABS: { id: ProfileTab; label: string; gate?: "private" | "documents" }[] = [
+  { id: "overview", label: "Overview" },
+  { id: "personal", label: "Personal", gate: "private" },
+  { id: "employment", label: "Employment" },
+  { id: "family", label: "Family", gate: "private" },
+  { id: "qualifications", label: "Qualifications", gate: "private" },
+  { id: "documents", label: "Documents", gate: "documents" },
+]
+
+export default function EmployeeProfilePage() {
+  const { employeeId = "" } = useParams<{ employeeId: string }>()
+  const navigate = useNavigate()
+  const [searchParams, setSearchParams] = useSearchParams()
+
+  const canManageEmployees = usePermission("employees.manage")
+  const canReadPrivate = usePermission("employees.private")
+  const canReadHistory = usePermission("employees.history.read")
+  const canReadDocuments = usePermission("employees.documents.read")
+  const canManageDocuments = usePermission("employees.documents.manage")
+  const canManage = canManageEmployees && canReadPrivate
+
+  const employeeQuery = useEmployee(employeeId || null)
+  const employee = employeeQuery.data
+  const completenessQuery = useEmployeeCompleteness(employeeId || null, Boolean(employee))
+  const completeness = completenessQuery.data
+
+  const effectivePrivate = canReadPrivate && (completeness ? completeness.privateAccess : true)
+  const effectiveDocuments = canReadDocuments && (completeness ? completeness.documentsAccess : true)
+  const effectiveHistory = canReadHistory && (completeness ? completeness.historyAccess : true)
+
+  const visibleTabs = useMemo(
+    () => ALL_TABS.filter(tab => {
+      if (tab.gate === "private") return effectivePrivate
+      if (tab.gate === "documents") return effectiveDocuments
+      return true
+    }),
+    [effectivePrivate, effectiveDocuments],
+  )
+
+  const requestedTab = searchParams.get("tab") as ProfileTab | null
+  const activeTab: ProfileTab = visibleTabs.some(tab => tab.id === requestedTab)
+    ? (requestedTab as ProfileTab)
+    : "overview"
+
+  function selectTab(next: ProfileTab) {
+    setNotice("")
+    if (next === "overview") {
+      setSearchParams({}, { replace: true })
+    } else {
+      setSearchParams({ tab: next }, { replace: true })
+    }
+  }
+
+  const needsProfile = effectivePrivate && (
+    activeTab === "personal" || activeTab === "family" || activeTab === "qualifications"
+  )
+  const profileQuery = useEmployeeProfile(employeeId || null, Boolean(employee) && needsProfile)
+
+  const [notice, setNotice] = useState("")
+  const [editMasterOpen, setEditMasterOpen] = useState(false)
+  const [movement, setMovement] = useState<"assignment" | "status" | null>(null)
+  const [archiveOpen, setArchiveOpen] = useState(false)
+  const [archiveError, setArchiveError] = useState("")
+  const [editor, setEditor] = useState<ProfileEditor | null>(null)
+  const [deleting, setDeleting] = useState<ProfileDeleteTarget | null>(null)
+
+  const archiveMutation = useArchiveEmployee()
+
+  const deleteMutation = useEmployeeProfileMutation(employeeId,
+    (variables: ProfileDeleteTarget) => {
+      switch (variables.kind) {
+        case "address": return deleteEmployeeAddress(employeeId, variables.id, variables.rowVersion)
+        case "emergency": return deleteEmployeeEmergencyContact(employeeId, variables.id, variables.rowVersion)
+        case "family": return deleteEmployeeFamilyMember(employeeId, variables.id, variables.rowVersion)
+        case "government": return deleteEmployeeGovernmentIdentification(employeeId, variables.id, variables.rowVersion)
+        case "education": return deleteEmployeeEducation(employeeId, variables.id, variables.rowVersion)
+        case "work": return deleteEmployeeWorkExperience(employeeId, variables.id, variables.rowVersion)
+        case "eligibility": return deleteEmployeeEligibility(employeeId, variables.id, variables.rowVersion)
+        case "license": return deleteEmployeeLicense(employeeId, variables.id, variables.rowVersion)
+        case "training": return deleteEmployeeTraining(employeeId, variables.id, variables.rowVersion)
+        case "skill": return deleteEmployeeSkill(employeeId, variables.id, variables.rowVersion)
+        case "reference": return deleteEmployeeReference(employeeId, variables.id, variables.rowVersion)
+      }
+    })
+
+  function openEditor(next: ProfileEditor) {
+    setNotice("")
+    setDeleting(null)
+    deleteMutation.reset()
+    setEditor(next)
+  }
+
+  function requestDelete(target: ProfileDeleteTarget) {
+    setNotice("")
+    setEditor(null)
+    deleteMutation.reset()
+    setDeleting(target)
+  }
+
+  async function confirmDelete() {
+    if (!deleting) return
+    const target = deleting
+    try {
+      await deleteMutation.mutateAsync(target)
+      setDeleting(null)
+      setNotice(`${target.label} removed.`)
+    } catch {
+      // Error surfaced inside ProfileDeleteDialog.
+    }
+  }
+
+  function confirmArchive() {
+    if (!employee) return
+    setArchiveError("")
+    archiveMutation.mutate(
+      { id: employee.id, rowVersion: employee.rowVersion },
+      {
+        onSuccess: archived => {
+          setArchiveOpen(false)
+          setNotice(`Employee "${formatEmployeeName(archived)}" archived.`)
+        },
+        onError: error => setArchiveError(error.message),
+      },
+    )
+  }
+
+  if (employeeQuery.isPending) {
+    return <div className="space-y-6" role="status" aria-label="Loading employee profile">
+      <Skeleton className="h-5 w-64"/>
+      <Card className="p-5">
+        <div className="flex items-center gap-4">
+          <Skeleton className="size-14 rounded-full"/>
+          <div className="space-y-2">
+            <Skeleton className="h-5 w-48"/>
+            <Skeleton className="h-4 w-32"/>
+            <Skeleton className="h-4 w-64"/>
+          </div>
+        </div>
+      </Card>
+      <Skeleton className="h-48 w-full rounded-xl"/>
+    </div>
+  }
+
+  if (employeeQuery.isError || !employee) {
+    return <div className="space-y-4">
+      <Link to="/organization/employees"
+        className="inline-flex items-center gap-1.5 text-sm font-medium text-muted-foreground hover:text-foreground">
+        <ArrowLeft size={16} aria-hidden="true"/> Back to employees
+      </Link>
+      <Alert variant="destructive">
+        {employeeQuery.error?.message ?? "Employee record could not be loaded."}
+      </Alert>
+      <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" onClick={() => employeeQuery.refetch()}
+          disabled={employeeQuery.isFetching}>
+          Retry
+        </Button>
+        <Button type="button" variant="ghost" onClick={() => navigate("/organization/employees")}>
+          Return to directory
+        </Button>
+      </div>
+    </div>
+  }
+
+  const fullName = formatEmployeeName(employee)
+  const identity = `${fullName} · ${employee.employeeNumber}`
+  const canManageInScope = canManage && effectivePrivate
+  const canEditProfile = canManageInScope && !employee.isArchived
+  const subtitle = [employee.positionName, employee.departmentName].filter(Boolean).join(" · ")
+
+  return <div className="space-y-6">
+    <div className="flex flex-wrap items-center justify-between gap-3">
+      <Link to="/organization/employees"
+        className="inline-flex items-center gap-2 text-sm text-muted-foreground transition-colors hover:text-foreground">
+        <ArrowLeft size={16} aria-hidden="true"/>
+        <span>Organization / Employees / <span className="font-medium text-foreground">Employee Profile</span></span>
+      </Link>
+    </div>
+
+    <Card className="p-5">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="flex min-w-0 items-center gap-4">
+          {employee.profilePhoto ? (
+            <img src={employee.profilePhoto} alt={`${fullName} profile photo`}
+              className="size-14 shrink-0 rounded-full border border-border object-cover"/>
+          ) : (
+            <span aria-hidden="true"
+              className="flex size-14 shrink-0 items-center justify-center rounded-full border border-border bg-muted text-muted-foreground">
+              <UserRound size={24}/>
+            </span>
+          )}
+          <div className="min-w-0 space-y-0.5">
+            <h1 className="break-words text-xl font-semibold text-foreground">{fullName}</h1>
+            <p className="font-mono text-sm text-muted-foreground">{employee.employeeNumber}</p>
+            {subtitle && (
+              <p className="break-words text-sm text-muted-foreground">{subtitle}</p>
+            )}
+          </div>
+        </div>
+
+        <div className="flex flex-wrap items-center gap-2">
+          {employee.employmentStatusName && (
+            <Badge variant={employee.isArchived ? "muted" : "success"}>
+              {employee.employmentStatusName}
+            </Badge>
+          )}
+          {employee.isArchived && <Badge variant="muted">Archived</Badge>}
+          {canEditProfile && (
+            <>
+              <Button type="button" variant="outline" size="sm" onClick={() => setEditMasterOpen(true)}>
+                <Pencil size={14} aria-hidden="true"/> Edit
+              </Button>
+              <Button type="button" variant="destructive" size="sm" onClick={() => {
+                setArchiveError("")
+                setArchiveOpen(true)
+              }}>
+                <Archive size={14} aria-hidden="true"/> Archive
+              </Button>
+            </>
+          )}
+        </div>
+      </div>
+    </Card>
+
+    {employee.isArchived && (
+      <Alert variant="info" role="status">
+        This employee record is archived and read-only.
+      </Alert>
+    )}
+    {notice && <Alert variant="success" role="status">{notice}</Alert>}
+
+    <div className="border-b border-border">
+      <nav aria-label="Employee 201 sections" role="tablist"
+        className="-mb-px flex gap-1 overflow-x-auto">
+        {visibleTabs.map(tab => {
+          const selected = activeTab === tab.id
+          return (
+            <button
+              key={tab.id}
+              type="button"
+              role="tab"
+              aria-selected={selected}
+              onClick={() => selectTab(tab.id)}
+              className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
+                selected
+                  ? "border-primary text-foreground"
+                  : "border-transparent text-muted-foreground hover:border-border hover:text-foreground"
+              }`}
+            >
+              {tab.label}
+            </button>
+          )
+        })}
+      </nav>
+    </div>
+
+    <div role="tabpanel" aria-label={visibleTabs.find(t => t.id === activeTab)?.label}>
+      {activeTab === "overview" && (
+        <OverviewTab
+          employee={employee}
+          canReadPrivate={effectivePrivate}
+          canReadDocuments={effectiveDocuments}
+          onNavigateTab={selectTab}
+        />
+      )}
+
+      {activeTab === "employment" && (
+        <EmploymentTab
+          employee={employee}
+          canManage={canManageInScope}
+          canReadHistory={effectiveHistory}
+          onEditEmployee={() => setEditMasterOpen(true)}
+          onChangeAssignment={() => setMovement("assignment")}
+          onChangeEmploymentStatus={() => setMovement("status")}
+        />
+      )}
+
+      {(activeTab === "personal" || activeTab === "family" || activeTab === "qualifications") && (
+        profileQuery.isPending ? (
+          <p role="status" className="text-sm text-muted-foreground">Loading 201 profile records…</p>
+        ) : profileQuery.isError ? (
+          <div className="space-y-3">
+            <Alert variant="destructive">{profileQuery.error.message}</Alert>
+            <Button type="button" variant="outline" size="sm"
+              onClick={() => profileQuery.refetch()}
+              disabled={profileQuery.isFetching}>
+              Retry
+            </Button>
+          </div>
+        ) : profileQuery.data ? (
+          activeTab === "personal" ? (
+            <PersonalTab
+              profile={profileQuery.data}
+              canEdit={canEditProfile}
+              onEdit={openEditor}
+              onDelete={requestDelete}
+            />
+          ) : activeTab === "family" ? (
+            <FamilyTab
+              profile={profileQuery.data}
+              canEdit={canEditProfile}
+              onEdit={openEditor}
+              onDelete={requestDelete}
+            />
+          ) : (
+            <QualificationsTab
+              profile={profileQuery.data}
+              canEdit={canEditProfile}
+              onEdit={openEditor}
+              onDelete={requestDelete}
+            />
+          )
+        ) : null
+      )}
+
+      {activeTab === "documents" && effectiveDocuments && (
+        <EmployeeDocumentsSection
+          employeeId={employee.id}
+          canManage={canManageDocuments}
+          isArchived={employee.isArchived}
+        />
+      )}
+    </div>
+
+    {editMasterOpen && (
+      <EmployeeFormDialog
+        key={employee.id}
+        employee={employee}
+        onClose={() => setEditMasterOpen(false)}
+        onSaved={message => setNotice(message)}
+      />
+    )}
+
+    {movement === "assignment" && (
+      <EmployeeAssignmentChangeDialog
+        employee={employee}
+        onClose={() => setMovement(null)}
+        onSaved={message => setNotice(message)}
+      />
+    )}
+
+    {movement === "status" && (
+      <EmployeeEmploymentStatusChangeDialog
+        employee={employee}
+        onClose={() => setMovement(null)}
+        onSaved={message => setNotice(message)}
+      />
+    )}
+
+    {archiveOpen && (
+      <EmployeeArchiveDialog
+        employee={employee}
+        busy={archiveMutation.isPending}
+        error={archiveError}
+        onCancel={() => { setArchiveOpen(false); setArchiveError("") }}
+        onConfirm={confirmArchive}
+      />
+    )}
+
+    {editor && (
+      <ProfileEditorDialog
+        employeeId={employee.id}
+        identity={identity}
+        editor={editor}
+        onClose={() => setEditor(null)}
+        onSaved={message => { setEditor(null); setNotice(message) }}
+      />
+    )}
+
+    {deleting && (
+      <ProfileDeleteDialog
+        identity={identity}
+        deleting={deleting}
+        busy={deleteMutation.isPending}
+        error={deleteMutation.error?.message}
+        onCancel={() => setDeleting(null)}
+        onConfirm={confirmDelete}
+      />
+    )}
+  </div>
+}

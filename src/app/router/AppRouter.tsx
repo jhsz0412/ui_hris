@@ -12,6 +12,7 @@ import LoginPage from "@/features/auth/pages/LoginPage"
 const AccountPage = lazy(() => import("@/features/auth/pages/AccountPage"))
 const RecoveryPage = lazy(() => import("@/features/auth/pages/RecoveryPage"))
 const SsoCompletePage = lazy(() => import("@/features/auth/pages/SsoCompletePage"))
+const EmployeeProfilePage = lazy(() => import("@/features/organization/employees/pages/EmployeeProfilePage"))
 
 const recoveryRoutes = ["forgot-password", "reset-password", "verify-email", "accept-invitation"] as const
 
@@ -58,6 +59,9 @@ export default function AppRouter() {
           <Route path={path} element={<Page/>}/>
         </Route>
       )}
+      <Route element={<PermissionRoute code="employees.read"/>}>
+        <Route path="/organization/employees/:employeeId" element={<EmployeeProfilePage/>}/>
+      </Route>
     </Route>
     <Route path="*" element={<Navigate replace to="/"/>}/>
   </Routes>

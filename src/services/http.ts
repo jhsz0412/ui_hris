@@ -25,11 +25,61 @@ export async function send(path: string, options: RequestOptions, token?: string
   })
 }
 
+export function sendUpload(
+  path: string,
+  form: FormData,
+  token: string,
+  onProgress?: (percent: number) => void,
+  signal?: AbortSignal,
+): Promise<Response> {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) {
+      reject(new DOMException("The operation was aborted.", "AbortError"))
+      return
+    }
+    const xhr = new XMLHttpRequest()
+    xhr.open("POST", base + path)
+    xhr.withCredentials = true
+    xhr.setRequestHeader("X-HRIS-CSRF", "1")
+    xhr.setRequestHeader("Authorization", "Bearer " + token)
+    xhr.upload.onprogress = event => {
+      if (event.lengthComputable && event.total > 0 && onProgress) {
+        onProgress(Math.min(100, Math.round((event.loaded / event.total) * 100)))
+      }
+    }
+    const onAbort = () => xhr.abort()
+    signal?.addEventListener("abort", onAbort, { once: true })
+    const cleanup = () => signal?.removeEventListener("abort", onAbort)
+    xhr.onload = () => {
+      cleanup()
+      const headers = new Headers()
+      const contentType = xhr.getResponseHeader("Content-Type")
+      if (contentType) headers.set("Content-Type", contentType)
+      resolve(new Response(xhr.responseText, {
+        status: xhr.status,
+        statusText: xhr.statusText,
+        headers,
+      }))
+    }
+    xhr.onerror = () => {
+      cleanup()
+      reject(new Error("Cannot reach the server. Check your connection and try again."))
+    }
+    xhr.onabort = () => {
+      cleanup()
+      reject(new DOMException("The operation was aborted.", "AbortError"))
+    }
+    xhr.send(form)
+  })
+}
+
+export async function throwResponseError(response: Response): Promise<never> {
+  const error = await response.json().catch(() => null)
+  const validation = Object.values<string[]>(error?.errors ?? {}).flat()[0]
+  throw new Error(validation || error?.message || error?.title || "Request failed. Please try again.")
+}
+
 export async function readResponse<T>(response: Response): Promise<T> {
-  if (!response.ok) {
-    const error = await response.json().catch(() => null)
-    const validation = Object.values<string[]>(error?.errors ?? {}).flat()[0]
-    throw new Error(validation || error?.message || error?.title || "Request failed. Please try again.")
-  }
+  if (!response.ok) await throwResponseError(response)
   return response.status === 204 ? undefined as T : response.json()
 }
