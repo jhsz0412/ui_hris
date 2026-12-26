@@ -16,6 +16,7 @@ import EmployeeEmploymentStatusChangeDialog from "@/features/organization/employ
 import EmployeeArchiveDialog from "@/features/organization/employees/components/EmployeeArchiveDialog"
 import EmployeeDetailsDialog from "@/features/organization/employees/components/EmployeeDetailsDialog"
 import EmployeeFormDialog from "@/features/organization/employees/components/EmployeeFormDialog"
+import EmployeeProfileDialog from "@/features/organization/employees/components/EmployeeProfileDialog"
 import {
   useArchiveEmployee,
   useEmployeeDirectory,
@@ -72,6 +73,7 @@ export default function EmployeesPage() {
 
   const [formDialog, setFormDialog] = useState<{ employee?: Employee } | null>(null)
   const [detailsId, setDetailsId] = useState<string | null>(null)
+  const [profileEmployee, setProfileEmployee] = useState<Employee | null>(null)
   const [movement, setMovement] = useState<{ employee: Employee; kind: "assignment" | "status" } | null>(null)
   const [pendingArchive, setPendingArchive] = useState<Employee | null>(null)
 
@@ -129,6 +131,12 @@ export default function EmployeesPage() {
   function openDetails(employee: Employee) {
     clearFeedback()
     setDetailsId(employee.id)
+  }
+
+  function openProfile(employee: Employee) {
+    clearFeedback()
+    setDetailsId(null)
+    setProfileEmployee(employee)
   }
 
   function requestArchive(employee: Employee) {
@@ -344,6 +352,14 @@ export default function EmployeesPage() {
       onRequestArchive={requestArchive}
       onChangeAssignment={employee => setMovement({ employee, kind: "assignment" })}
       onChangeEmploymentStatus={employee => setMovement({ employee, kind: "status" })}
+      onOpenProfile={openProfile}
+    />}
+
+    {profileEmployee && <EmployeeProfileDialog
+      key={profileEmployee.id}
+      employee={profileEmployee}
+      canManage={canManage}
+      onClose={() => setProfileEmployee(null)}
     />}
 
     {movement?.kind === "assignment" && <EmployeeAssignmentChangeDialog

@@ -1,4 +1,4 @@
-import { Archive, ArrowRightLeft, History, Pencil } from "lucide-react"
+import { Archive, ArrowRightLeft, History, IdCard, Pencil } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -45,6 +45,7 @@ export default function EmployeeDetailsDialog({
   onRequestArchive,
   onChangeAssignment,
   onChangeEmploymentStatus,
+  onOpenProfile,
 }: {
   employeeId: string
   canManage: boolean
@@ -53,6 +54,7 @@ export default function EmployeeDetailsDialog({
   onRequestArchive: (employee: Employee) => void
   onChangeAssignment: (employee: Employee) => void
   onChangeEmploymentStatus: (employee: Employee) => void
+  onOpenProfile: (employee: Employee) => void
 }) {
   const canViewPrivate = usePermission("employees.private")
   const employeeQuery = useEmployee(employeeId)
@@ -232,12 +234,24 @@ export default function EmployeeDetailsDialog({
             <section className="space-y-3">
               <h3 className="text-sm font-semibold text-foreground">Personal information</h3>
               {canViewPrivate ? (
-                <dl className="grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
-                  <DetailItem label="Date of birth">{valueOrDash(employee.dateOfBirth)}</DetailItem>
-                  <DetailItem label="Sex code">{valueOrDash(employee.sexCode)}</DetailItem>
-                  <DetailItem label="Civil status code">{valueOrDash(employee.civilStatusCode)}</DetailItem>
-                  <DetailItem label="Nationality code">{valueOrDash(employee.nationalityCode)}</DetailItem>
-                </dl>
+                <>
+                  <dl className="grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
+                    <DetailItem label="Date of birth">{valueOrDash(employee.dateOfBirth)}</DetailItem>
+                    <DetailItem label="Sex code">{valueOrDash(employee.sexCode)}</DetailItem>
+                    <DetailItem label="Civil status code">{valueOrDash(employee.civilStatusCode)}</DetailItem>
+                    <DetailItem label="Nationality code">{valueOrDash(employee.nationalityCode)}</DetailItem>
+                  </dl>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <p className="text-xs text-muted-foreground">
+                      Contact, address, emergency, family and government identification records are kept on the
+                      Employee 201 profile.
+                    </p>
+                    <Button type="button" variant="outline" onClick={() => onOpenProfile(employee)}>
+                      <IdCard size={14} aria-hidden="true"/>
+                      {canManage && !employee.isArchived ? "Manage 201 profile" : "View 201 profile"}
+                    </Button>
+                  </div>
+                </>
               ) : (
                 <Alert variant="info">
                   Private personal fields (date of birth, sex, civil status and nationality) require employees.private.
