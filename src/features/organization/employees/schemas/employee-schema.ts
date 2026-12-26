@@ -342,3 +342,21 @@ export function toEmploymentStatusChangePayload(
     rowVersion,
   }
 }
+
+export const employeeCompletenessSectionSchema = z.object({
+  key: z.string(),
+  label: z.string(),
+  isComplete: z.boolean(),
+  completedCount: z.number(),
+  requiredCount: z.number(),
+  missingItems: z.array(z.string()),
+})
+export type EmployeeCompletenessSection = z.infer<typeof employeeCompletenessSectionSchema>
+
+export const employeeCompletenessSchema = z.object({
+  employeeId: z.string(),
+  percentage: z.number(),
+  privateAccess: z.boolean(),
+  sections: z.array(employeeCompletenessSectionSchema),
+})
+export type EmployeeCompleteness = z.infer<typeof employeeCompletenessSchema>

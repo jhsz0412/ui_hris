@@ -3,6 +3,7 @@ import {
   getDocumentTypes,
   getEmployeeDocuments,
 } from "@/features/organization/employees/api/employee-document-api"
+import { employeeCompletenessQueryKey } from "@/features/organization/employees/hooks/use-employees"
 import type {
   EmployeeDocument,
   EmployeeDocumentType,
@@ -43,6 +44,7 @@ export function useEmployeeDocumentMutation<TVariables, TResult = EmployeeDocume
     mutationFn,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: employeeDocumentsQueryKey(employeeId) })
+      void queryClient.invalidateQueries({ queryKey: employeeCompletenessQueryKey(employeeId) })
       void queryClient.invalidateQueries({ queryKey: documentTypesQueryKey() })
     },
   })
@@ -56,6 +58,7 @@ export function useDocumentTypeMutation<TVariables, TResult = EmployeeDocumentTy
     mutationFn,
     onSuccess: () => {
       void queryClient.invalidateQueries({ queryKey: documentTypesQueryKey() })
+      void queryClient.invalidateQueries({ queryKey: ["organization", "employees", "detail"] })
     },
   })
 }

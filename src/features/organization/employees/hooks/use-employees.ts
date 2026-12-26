@@ -6,6 +6,7 @@ import {
   createEmployee,
   getEmployee,
   getEmployeeAssignments,
+  getEmployeeCompleteness,
   getEmployeeDirectory,
   getEmployeeEmploymentHistory,
   getEmployees,
@@ -47,6 +48,19 @@ export function useEmployee(id: string | null) {
     queryKey: ["organization", "employees", "detail", id],
     queryFn: ({ signal }) => getEmployee(id!, signal),
     enabled: Boolean(id),
+    retry: false,
+  })
+}
+
+export function employeeCompletenessQueryKey(id: string) {
+  return ["organization", "employees", "detail", id, "completeness"] as const
+}
+
+export function useEmployeeCompleteness(id: string | null, enabled = true) {
+  return useQuery({
+    queryKey: employeeCompletenessQueryKey(id ?? ""),
+    queryFn: ({ signal }) => getEmployeeCompleteness(id!, signal),
+    enabled: Boolean(id) && enabled,
     retry: false,
   })
 }

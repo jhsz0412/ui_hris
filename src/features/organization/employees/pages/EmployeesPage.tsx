@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react"
-import { Archive, ContactRound, Info, Pencil, Plus } from "lucide-react"
+import { Archive, ContactRound, ExternalLink, Info, Pencil, Plus } from "lucide-react"
+import { Link } from "react-router-dom"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
@@ -295,10 +296,10 @@ export default function EmployeesPage() {
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-1.5">
                     <Badge variant="outline" className="font-mono text-[11px]">{employee.employeeNumber}</Badge>
-                    <button type="button" onClick={() => openDetails(employee)}
+                    <Link to={`/organization/employees/${employee.id}`}
                       className="break-words rounded-sm text-left font-medium text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
                       {name}
-                    </button>
+                    </Link>
                     {employee.isArchived && <Badge variant="muted">Archived</Badge>}
                   </div>
                   <p className="mt-1 break-words text-sm text-muted-foreground">
@@ -307,9 +308,14 @@ export default function EmployeesPage() {
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-0.5">
+                <Link to={`/organization/employees/${employee.id}`}
+                  className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={`Open profile for ${name}`} title="Open 201 profile">
+                  <ExternalLink size={14} aria-hidden="true"/>
+                </Link>
                 <Button type="button" variant="ghost" size="icon-xs"
                   className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                  aria-label={`View details for ${name}`} title="View details"
+                  aria-label={`View details for ${name}`} title="Quick details"
                   onClick={() => openDetails(employee)}>
                   <Info size={14} aria-hidden="true"/>
                 </Button>

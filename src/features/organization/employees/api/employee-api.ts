@@ -2,6 +2,7 @@ import { apiRequest } from "@/services/api-client"
 import {
   directoryItemSchema,
   employeeAssignmentSchema,
+  employeeCompletenessSchema,
   employeeEmploymentHistorySchema,
   employeePageSchema,
   employeeSchema,
@@ -9,6 +10,7 @@ import {
   type Employee,
   type EmployeeAssignment,
   type EmployeeAssignmentPayload,
+  type EmployeeCompleteness,
   type EmployeeDirectoryQuery,
   type EmployeeEmploymentHistory,
   type EmployeePage,
@@ -56,6 +58,16 @@ export async function getEmployeeDirectory(
 
 export async function getEmployee(id: string, signal?: AbortSignal): Promise<Employee> {
   return parseEmployee(await apiRequest<unknown>(`/api/organization/employees/${id}`, { signal }))
+}
+
+export async function getEmployeeCompleteness(
+  id: string,
+  signal?: AbortSignal,
+): Promise<EmployeeCompleteness> {
+  const response = await apiRequest<unknown>(`/api/organization/employees/${id}/completeness`, { signal })
+  const result = employeeCompletenessSchema.safeParse(response)
+  if (!result.success) throw new Error("The server returned invalid completeness data.")
+  return result.data
 }
 
 export async function createEmployee(values: EmployeePayload): Promise<Employee> {
