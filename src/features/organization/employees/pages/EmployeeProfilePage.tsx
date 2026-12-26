@@ -216,7 +216,8 @@ export default function EmployeeProfilePage() {
 
   const fullName = formatEmployeeName(employee)
   const identity = `${fullName} · ${employee.employeeNumber}`
-  const canEditProfile = canManage && !employee.isArchived
+  const canManageInScope = canManage && effectivePrivate
+  const canEditProfile = canManageInScope && !employee.isArchived
   const subtitle = [employee.positionName, employee.departmentName].filter(Boolean).join(" · ")
 
   return <div className="space-y-6">
@@ -318,7 +319,7 @@ export default function EmployeeProfilePage() {
       {activeTab === "employment" && (
         <EmploymentTab
           employee={employee}
-          canManage={canManage}
+          canManage={canManageInScope}
           canReadHistory={effectiveHistory}
           onEditEmployee={() => setEditMasterOpen(true)}
           onChangeAssignment={() => setMovement("assignment")}

@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
+import { usePermission } from "@/features/auth/hooks/use-account"
 import {
   deleteEmployeeAddress,
   deleteEmployeeEducation,
@@ -247,6 +248,8 @@ export default function EmployeeProfileDialog({
   onClose: () => void
 }) {
   const employeeId = employee.id
+  const canReadDocuments = usePermission("employees.documents.read")
+  const canManageDocuments = usePermission("employees.documents.manage")
   const profileQuery = useEmployeeProfile(employeeId)
   const [editor, setEditor] = useState<ProfileEditor | null>(null)
   const [deleting, setDeleting] = useState<ProfileDeleteTarget | null>(null)
@@ -319,12 +322,12 @@ export default function EmployeeProfileDialog({
         <Button type="button" role="tab" aria-selected={section === "profile"}
           variant={section === "profile" ? "default" : "ghost"} size="sm"
           onClick={() => setSection("profile")}>Profile</Button>
-        <Button type="button" role="tab" aria-selected={section === "documents"}
+        {canReadDocuments && <Button type="button" role="tab" aria-selected={section === "documents"}
           variant={section === "documents" ? "default" : "ghost"} size="sm"
-          onClick={() => setSection("documents")}>Documents</Button>
+          onClick={() => setSection("documents")}>Documents</Button>}
       </div>
-      {section === "documents"
-        ? <EmployeeDocumentsSection employeeId={employeeId} canManage={canManage} isArchived={profile.isArchived}/>
+      {section === "documents" && canReadDocuments
+        ? <EmployeeDocumentsSection employeeId={employeeId} canManage={canManageDocuments} isArchived={profile.isArchived}/>
         : <>
       {profile.isArchived && <Alert variant="info" role="status">
         This employee record is archived and read-only.

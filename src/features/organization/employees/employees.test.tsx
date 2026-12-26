@@ -1951,6 +1951,35 @@ it("shows the Employee 201 profile read-only without employees.manage", async ()
     (((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "GET"))).toBe(true)
 })
 
+it("hides the Employee 201 dialog documents tab without employees.documents.read and hides document actions without employees.documents.manage", async () => {
+  store.dispatch(signedIn(session()))
+  installBackend({
+    permissions: ["employees.read", "employees.manage", "employees.private"],
+  })
+  start()
+  expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
+
+  const profile = within(await openProfileDialog("Manage 201 profile"))
+  expect(await profile.findByText("12 Mabini Street")).toBeTruthy()
+  expect(profile.queryByRole("tab", { name: "Documents" })).toBeNull()
+})
+
+it("shows the Employee 201 dialog documents tab read-only when the user has documents.read but not documents.manage", async () => {
+  store.dispatch(signedIn(session()))
+  installBackend({
+    permissions: ["employees.read", "employees.manage", "employees.private", "employees.documents.read"],
+  })
+  start()
+  expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
+
+  const profile = within(await openProfileDialog("Manage 201 profile"))
+  expect(await profile.findByText("12 Mabini Street")).toBeTruthy()
+  fireEvent.click(profile.getByRole("tab", { name: "Documents" }))
+  expect(await profile.findByText("pds-2026.pdf")).toBeTruthy()
+  expect(profile.queryByRole("button", { name: "Upload document" })).toBeNull()
+  expect(profile.queryByRole("button", { name: "Manage document types" })).toBeNull()
+})
+
 it("keeps archived employee 201 profiles read-only", async () => {
   store.dispatch(signedIn(session()))
   const { api } = installBackend()
