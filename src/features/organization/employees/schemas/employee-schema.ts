@@ -357,6 +357,8 @@ export const employeeCompletenessSchema = z.object({
   employeeId: z.string(),
   percentage: z.number(),
   privateAccess: z.boolean(),
+  historyAccess: z.boolean().default(false),
+  documentsAccess: z.boolean().default(false),
   sections: z.array(employeeCompletenessSectionSchema),
 })
 export type EmployeeCompleteness = z.infer<typeof employeeCompletenessSchema>

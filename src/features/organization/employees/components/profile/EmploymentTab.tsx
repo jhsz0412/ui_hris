@@ -13,18 +13,20 @@ import { formatTimestamp, valueOrDash } from "./profile-utils"
 export default function EmploymentTab({
   employee,
   canManage,
+  canReadHistory,
   onEditEmployee,
   onChangeAssignment,
   onChangeEmploymentStatus,
 }: {
   employee: Employee
   canManage: boolean
+  canReadHistory: boolean
   onEditEmployee: () => void
   onChangeAssignment: () => void
   onChangeEmploymentStatus: () => void
 }) {
-  const assignmentsQuery = useEmployeeAssignments(employee.id, true)
-  const historyQuery = useEmployeeEmploymentHistory(employee.id, true)
+  const assignmentsQuery = useEmployeeAssignments(employee.id, canReadHistory)
+  const historyQuery = useEmployeeEmploymentHistory(employee.id, canReadHistory)
   const assignments = assignmentsQuery.data ?? []
   const employmentHistory = historyQuery.data ?? []
   const editable = canManage && !employee.isArchived
@@ -79,7 +81,11 @@ export default function EmploymentTab({
           </Button>
         )}
       />
-      {assignmentsQuery.isPending ? (
+      {!canReadHistory ? (
+        <Alert variant="info" role="status">
+          Assignment history requires employees.history.read.
+        </Alert>
+      ) : assignmentsQuery.isPending ? (
         <p role="status" className="text-sm text-muted-foreground">Loading assignment history…</p>
       ) : assignmentsQuery.isError ? (
         <div className="space-y-3">
@@ -132,7 +138,11 @@ export default function EmploymentTab({
           </Button>
         )}
       />
-      {historyQuery.isPending ? (
+      {!canReadHistory ? (
+        <Alert variant="info" role="status">
+          Employment status history requires employees.history.read.
+        </Alert>
+      ) : historyQuery.isPending ? (
         <p role="status" className="text-sm text-muted-foreground">Loading employment status history…</p>
       ) : historyQuery.isError ? (
         <div className="space-y-3">

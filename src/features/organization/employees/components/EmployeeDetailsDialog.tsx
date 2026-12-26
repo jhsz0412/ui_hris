@@ -57,10 +57,11 @@ export default function EmployeeDetailsDialog({
   onOpenProfile: (employee: Employee) => void
 }) {
   const canViewPrivate = usePermission("employees.private")
+  const canReadHistory = usePermission("employees.history.read")
   const employeeQuery = useEmployee(employeeId)
   const employee = employeeQuery.data
-  const assignmentsQuery = useEmployeeAssignments(employeeId, Boolean(employee))
-  const employmentHistoryQuery = useEmployeeEmploymentHistory(employeeId, Boolean(employee))
+  const assignmentsQuery = useEmployeeAssignments(employeeId, Boolean(employee) && canReadHistory)
+  const employmentHistoryQuery = useEmployeeEmploymentHistory(employeeId, Boolean(employee) && canReadHistory)
   const assignments = assignmentsQuery.data ?? []
   const employmentHistory = employmentHistoryQuery.data ?? []
 

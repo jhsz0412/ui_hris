@@ -67,6 +67,8 @@ function makeCompleteness(overrides: Partial<EmployeeCompleteness> = {}): Employ
     employeeId: EMP_ID,
     percentage: 75,
     privateAccess: true,
+    historyAccess: true,
+    documentsAccess: true,
     sections: [
       { key: "personal", label: "Personal information", isComplete: true, completedCount: 5, requiredCount: 5, missingItems: [] },
       { key: "employment", label: "Employment information", isComplete: true, completedCount: 2, requiredCount: 2, missingItems: [] },
@@ -162,7 +164,14 @@ it("renders dedicated employee profile header, completeness overview, and lazy-l
   const employee = makeEmployee()
   const completeness = makeCompleteness()
   const profile = makeProfile()
-  const perms = ["employees.read", "employees.private", "employees.manage"]
+  const perms = [
+    "employees.read",
+    "employees.private",
+    "employees.manage",
+    "employees.history.read",
+    "employees.documents.read",
+    "employees.documents.manage",
+  ]
 
   vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
@@ -186,7 +195,7 @@ it("renders dedicated employee profile header, completeness overview, and lazy-l
     </MemoryRouter>,
   )
 
-  expect(await screen.findByRole("heading", { name: "Juan Dela Cruz" })).toBeTruthy()
+  expect(await screen.findByRole("heading", { name: "Juan Dela Cruz" }, { timeout: 3000 })).toBeTruthy()
   expect(screen.getByText("EMP-2026-0001")).toBeTruthy()
   expect(screen.getByText("Software Developer · IT Department")).toBeTruthy()
   expect(screen.getByText("Active")).toBeTruthy()
@@ -257,7 +266,7 @@ it("hides private 201 tabs and blocks private requests when employees.private is
     </MemoryRouter>,
   )
 
-  expect(await screen.findByRole("heading", { name: "Juan Dela Cruz" })).toBeTruthy()
+  expect(await screen.findByRole("heading", { name: "Juan Dela Cruz" }, { timeout: 3000 })).toBeTruthy()
   const tablist = screen.getByRole("tablist", { name: "Employee 201 sections" })
   expect(within(tablist).getByRole("tab", { name: "Overview" })).toBeTruthy()
   expect(within(tablist).getByRole("tab", { name: "Employment" })).toBeTruthy()

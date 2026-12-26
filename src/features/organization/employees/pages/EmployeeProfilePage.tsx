@@ -46,16 +46,17 @@ import {
 import {
   useArchiveEmployee,
   useEmployee,
+  useEmployeeCompleteness,
 } from "@/features/organization/employees/hooks/use-employees"
 import { formatEmployeeName } from "@/features/organization/employees/schemas/employee-schema"
 
-const ALL_TABS: { id: ProfileTab; label: string; requiresPrivate?: boolean }[] = [
+const ALL_TABS: { id: ProfileTab; label: string; gate?: "private" | "documents" }[] = [
   { id: "overview", label: "Overview" },
-  { id: "personal", label: "Personal", requiresPrivate: true },
+  { id: "personal", label: "Personal", gate: "private" },
   { id: "employment", label: "Employment" },
-  { id: "family", label: "Family", requiresPrivate: true },
-  { id: "qualifications", label: "Qualifications", requiresPrivate: true },
-  { id: "documents", label: "Documents", requiresPrivate: true },
+  { id: "family", label: "Family", gate: "private" },
+  { id: "qualifications", label: "Qualifications", gate: "private" },
+  { id: "documents", label: "Documents", gate: "documents" },
 ]
 
 export default function EmployeeProfilePage() {
@@ -65,11 +66,27 @@ export default function EmployeeProfilePage() {
 
   const canManageEmployees = usePermission("employees.manage")
   const canReadPrivate = usePermission("employees.private")
+  const canReadHistory = usePermission("employees.history.read")
+  const canReadDocuments = usePermission("employees.documents.read")
+  const canManageDocuments = usePermission("employees.documents.manage")
   const canManage = canManageEmployees && canReadPrivate
 
+  const employeeQuery = useEmployee(employeeId || null)
+  const employee = employeeQuery.data
+  const completenessQuery = useEmployeeCompleteness(employeeId || null, Boolean(employee))
+  const completeness = completenessQuery.data
+
+  const effectivePrivate = canReadPrivate && (completeness ? completeness.privateAccess : true)
+  const effectiveDocuments = canReadDocuments && (completeness ? completeness.documentsAccess : true)
+  const effectiveHistory = canReadHistory && (completeness ? completeness.historyAccess : true)
+
   const visibleTabs = useMemo(
-    () => ALL_TABS.filter(tab => !tab.requiresPrivate || canReadPrivate),
-    [canReadPrivate],
+    () => ALL_TABS.filter(tab => {
+      if (tab.gate === "private") return effectivePrivate
+      if (tab.gate === "documents") return effectiveDocuments
+      return true
+    }),
+    [effectivePrivate, effectiveDocuments],
   )
 
   const requestedTab = searchParams.get("tab") as ProfileTab | null
@@ -86,10 +103,7 @@ export default function EmployeeProfilePage() {
     }
   }
 
-  const employeeQuery = useEmployee(employeeId || null)
-  const employee = employeeQuery.data
-
-  const needsProfile = canReadPrivate && (
+  const needsProfile = effectivePrivate && (
     activeTab === "personal" || activeTab === "family" || activeTab === "qualifications"
   )
   const profileQuery = useEmployeeProfile(employeeId || null, Boolean(employee) && needsProfile)
@@ -295,7 +309,8 @@ export default function EmployeeProfilePage() {
       {activeTab === "overview" && (
         <OverviewTab
           employee={employee}
-          canReadPrivate={canReadPrivate}
+          canReadPrivate={effectivePrivate}
+          canReadDocuments={effectiveDocuments}
           onNavigateTab={selectTab}
         />
       )}
@@ -304,6 +319,7 @@ export default function EmployeeProfilePage() {
         <EmploymentTab
           employee={employee}
           canManage={canManage}
+          canReadHistory={effectiveHistory}
           onEditEmployee={() => setEditMasterOpen(true)}
           onChangeAssignment={() => setMovement("assignment")}
           onChangeEmploymentStatus={() => setMovement("status")}
@@ -348,10 +364,10 @@ export default function EmployeeProfilePage() {
         ) : null
       )}
 
-      {activeTab === "documents" && canReadPrivate && (
+      {activeTab === "documents" && effectiveDocuments && (
         <EmployeeDocumentsSection
           employeeId={employee.id}
-          canManage={canManage}
+          canManage={canManageDocuments}
           isArchived={employee.isArchived}
         />
       )}

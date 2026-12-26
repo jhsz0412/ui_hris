@@ -16,10 +16,12 @@ const sectionTabMap: Record<string, ProfileTab> = {
 export default function OverviewTab({
   employee,
   canReadPrivate,
+  canReadDocuments,
   onNavigateTab,
 }: {
   employee: Employee
   canReadPrivate: boolean
+  canReadDocuments: boolean
   onNavigateTab: (tab: ProfileTab) => void
 }) {
   const completenessQuery = useEmployeeCompleteness(employee.id)
@@ -100,7 +102,11 @@ export default function OverviewTab({
         <ul className="divide-y divide-border">
           {completeness.sections.map(section => {
             const targetTab = sectionTabMap[section.key]
-            const canOpenTab = targetTab === "employment" || canReadPrivate
+            const canOpenTab = targetTab === "employment"
+              ? true
+              : targetTab === "documents"
+                ? canReadDocuments
+                : canReadPrivate
             return (
               <li key={section.key} className="flex flex-wrap items-start justify-between gap-3 py-3 first:pt-1 last:pb-1">
                 <div className="min-w-0 flex-1 space-y-1">

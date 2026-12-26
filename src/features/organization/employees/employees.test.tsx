@@ -99,6 +99,7 @@ const DANA_NAME = "Dana Lim"
 
 const allManagePermissions = [
   "employees.read", "employees.manage", "employees.private", "employees.identifiers.read",
+  "employees.history.read", "employees.documents.read", "employees.documents.manage",
   "departments.read", "positions.read", "employment.read",
 ]
 
