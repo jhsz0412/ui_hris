@@ -52,16 +52,16 @@ import {
   type PersonalInformationFormInput,
 } from "@/features/organization/employees/schemas/employee-profile-schema"
 
-const textareaClass =
+export const textareaClass =
   "w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30"
 
-type FormCallbacks = {
+export type FormCallbacks = {
   employeeId: string
   onCancel: () => void
   onSaved: (message: string) => void
 }
 
-function FormActions({ saving, onCancel, submitLabel }: {
+export function FormActions({ saving, onCancel, submitLabel }: {
   saving: boolean
   onCancel: () => void
   submitLabel: string

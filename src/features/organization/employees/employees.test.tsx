@@ -14,20 +14,38 @@ import {
 import {
   addressFormSchema,
   contactInformationFormSchema,
+  educationFormSchema,
+  eligibilityFormSchema,
   emergencyContactFormSchema,
   familyMemberFormSchema,
   governmentIdentificationFormSchema,
+  licenseFormSchema,
   personalInformationFormSchema,
+  referenceFormSchema,
+  skillFormSchema,
   toAddressPayload,
   toContactInformationPayload,
+  toEducationPayload,
+  toEligibilityPayload,
   toEmergencyContactPayload,
   toFamilyMemberPayload,
   toGovernmentIdentificationPayload,
+  toLicensePayload,
   toPersonalInformationPayload,
+  toReferencePayload,
+  toSkillPayload,
+  toTrainingPayload,
+  toWorkExperiencePayload,
+  trainingFormSchema,
+  workExperienceFormSchema,
   type AddressFormInput,
   type AddressPayload,
   type ContactInformationFormInput,
   type ContactInformationPayload,
+  type EducationFormInput,
+  type EducationPayload,
+  type EligibilityFormInput,
+  type EligibilityPayload,
   type EmergencyContactFormInput,
   type EmergencyContactPayload,
   type EmployeeProfile,
@@ -35,8 +53,18 @@ import {
   type FamilyMemberPayload,
   type GovernmentIdentificationFormInput,
   type GovernmentIdentificationPayload,
+  type LicenseFormInput,
+  type LicensePayload,
   type PersonalInformationFormInput,
   type PersonalInformationPayload,
+  type ReferenceFormInput,
+  type ReferencePayload,
+  type SkillFormInput,
+  type SkillPayload,
+  type TrainingFormInput,
+  type TrainingPayload,
+  type WorkExperienceFormInput,
+  type WorkExperiencePayload,
 } from "@/features/organization/employees/schemas/employee-profile-schema"
 
 const session = () => ({ accessToken: crypto.randomUUID(), expiresUtc: new Date(Date.now() + 60000).toISOString() })
@@ -74,6 +102,21 @@ const ADDRESS_ID = "70000000-0000-0000-0000-000000000001"
 const EMERGENCY_ID = "70000000-0000-0000-0000-000000000002"
 const FAMILY_ID = "70000000-0000-0000-0000-000000000003"
 const GOVERNMENT_ID = "70000000-0000-0000-0000-000000000004"
+const EDUCATION_ID = "70000000-0000-0000-0000-000000000005"
+const WORK_ID = "70000000-0000-0000-0000-000000000006"
+const ELIGIBILITY_ID = "70000000-0000-0000-0000-000000000007"
+const LICENSE_ID = "70000000-0000-0000-0000-000000000008"
+const LICENSE_EXPIRING_ID = "70000000-0000-0000-0000-000000000009"
+const LICENSE_EXPIRED_ID = "70000000-0000-0000-0000-000000000010"
+const TRAINING_ID = "70000000-0000-0000-0000-000000000011"
+const SKILL_ID = "70000000-0000-0000-0000-000000000012"
+const REFERENCE_ID = "70000000-0000-0000-0000-000000000013"
+
+function dayFromToday(offset: number): string {
+  const date = new Date()
+  date.setUTCDate(date.getUTCDate() + offset)
+  return date.toISOString().slice(0, 10)
+}
 
 const departments = [
   { id: DEPT_HR, code: "HR", name: "Human Resources", isActive: true, sortOrder: 1, employeeCount: 2, childDepartmentCount: 0, rowVersion: "d-hr" },
@@ -253,6 +296,54 @@ function seedProfiles(): Map<string, EmployeeProfile> {
       id: GOVERNMENT_ID, employeeId: ALEX_ID, idType: "GSIS", number: "12345678901", isMasked: false,
       issueDate: "2020-01-01", expiryDate: "2030-01-01", ...audit, rowVersion: "gov-rv",
     }],
+    education: [{
+      id: EDUCATION_ID, employeeId: ALEX_ID, educationLevel: "College", school: "University of San Carlos",
+      degree: "BS Computer Science", startDate: "2010-06-01", endDate: "2014-03-31", honors: "Cum Laude",
+      ...audit, rowVersion: "education-rv",
+    }],
+    workExperiences: [{
+      id: WORK_ID, employeeId: ALEX_ID, employer: "Acme Corp", position: "Software Engineer",
+      startDate: "2015-01-05", endDate: "2019-12-31", responsibilities: "Built internal systems",
+      ...audit, rowVersion: "work-rv",
+    }],
+    eligibilities: [{
+      id: ELIGIBILITY_ID, employeeId: ALEX_ID, eligibilityType: "Career Service Professional",
+      rating: "85.50", examinationDate: "2016-08-14", licenseReference: "CSC-2016-001",
+      ...audit, rowVersion: "eligibility-rv",
+    }],
+    licenses: [
+      {
+        id: LICENSE_ID, employeeId: ALEX_ID, licenseName: "Registered Nurse", licenseNumber: "RN-123456",
+        issuingAuthority: "Professional Regulation Commission", issueDate: "2020-01-01",
+        expirationDate: dayFromToday(365), isExpired: false, isExpiringSoon: false,
+        ...audit, rowVersion: "license-rv",
+      },
+      {
+        id: LICENSE_EXPIRING_ID, employeeId: ALEX_ID, licenseName: "Tax Practitioner",
+        licenseNumber: "TP-654321", issuingAuthority: "Professional Regulation Commission",
+        issueDate: "2020-01-01", expirationDate: dayFromToday(10), isExpired: false,
+        isExpiringSoon: true, ...audit, rowVersion: "license-expiring-rv",
+      },
+      {
+        id: LICENSE_EXPIRED_ID, employeeId: ALEX_ID, licenseName: "Driver's License",
+        licenseNumber: "DL-998877", issuingAuthority: "Land Transportation Office",
+        issueDate: "2020-01-01", expirationDate: dayFromToday(-5), isExpired: true,
+        isExpiringSoon: false, ...audit, rowVersion: "license-expired-rv",
+      },
+    ],
+    trainings: [{
+      id: TRAINING_ID, employeeId: ALEX_ID, trainingTitle: "Leadership Seminar",
+      provider: "Civil Service Commission", startDate: "2021-05-03", endDate: "2021-05-05",
+      trainingHours: 24.5, ...audit, rowVersion: "training-rv",
+    }],
+    skills: [{
+      id: SKILL_ID, employeeId: ALEX_ID, skillName: "C#", category: "Technical", proficiency: "Advanced",
+      ...audit, rowVersion: "skill-rv",
+    }],
+    references: [{
+      id: REFERENCE_ID, employeeId: ALEX_ID, referenceName: "Jane Doe", relationship: "Former Supervisor",
+      contactDetails: "jane@example.com / +63 917 555 0100", ...audit, rowVersion: "reference-rv",
+    }],
   }]])
 }
 
@@ -278,7 +369,8 @@ function installBackend(config: {
     const created: EmployeeProfile = {
       employeeId, isArchived: false, identifiersMasked: false, personalInformation: null,
       contactInformation: null, addresses: [], emergencyContacts: [], familyMembers: [],
-      governmentIdentifications: [],
+      governmentIdentifications: [], education: [], workExperiences: [], eligibilities: [],
+      licenses: [], trainings: [], skills: [], references: [],
     }
     state.profiles.set(employeeId, created)
     return created
@@ -286,6 +378,8 @@ function installBackend(config: {
   const presentProfile = (employeeId: string): EmployeeProfile => {
     const profile = profileFor(employeeId)
     const employee = state.employees.find(item => item.id === employeeId)
+    const today = dayFromToday(0)
+    const soon = dayFromToday(30)
     return {
       ...profile,
       isArchived: employee?.isArchived ?? false,
@@ -295,7 +389,88 @@ function installBackend(config: {
         isMasked: !hasIdentifiers,
         number: hasIdentifiers ? item.number : `****${item.number.slice(-4)}`,
       })),
+      licenses: profile.licenses.map(item => ({
+        ...item,
+        isExpired: Boolean(item.expirationDate && item.expirationDate < today),
+        isExpiringSoon: Boolean(item.expirationDate && item.expirationDate >= today && item.expirationDate <= soon),
+      })),
     }
+  }
+  type ProfessionalField =
+    | "education" | "workExperiences" | "eligibilities" | "licenses" | "trainings" | "skills" | "references"
+  type ProfessionalRecord = {
+    id: string
+    employeeId: string
+    rowVersion: string
+    createdAtUtc: string
+    updatedAtUtc: string | null
+    createdByUserId: string
+    updatedByUserId: string | null
+  } & Record<string, unknown>
+  const professionalResources: Record<string, { field: ProfessionalField; idPrefix: string }> = {
+    education: { field: "education", idPrefix: "education" },
+    "work-experiences": { field: "workExperiences", idPrefix: "work" },
+    eligibilities: { field: "eligibilities", idPrefix: "eligibility" },
+    licenses: { field: "licenses", idPrefix: "license" },
+    trainings: { field: "trainings", idPrefix: "training" },
+    skills: { field: "skills", idPrefix: "skill" },
+    references: { field: "references", idPrefix: "reference" },
+  }
+  const professionalFieldsFor = (resource: string, body: Record<string, unknown>): Record<string, unknown> => {
+    switch (resource) {
+      case "education":
+        return {
+          educationLevel: body.educationLevel, school: body.school, degree: body.degree,
+          startDate: body.startDate, endDate: body.endDate, honors: body.honors,
+        }
+      case "work-experiences":
+        return {
+          employer: body.employer, position: body.position, startDate: body.startDate,
+          endDate: body.endDate, responsibilities: body.responsibilities,
+        }
+      case "eligibilities":
+        return {
+          eligibilityType: body.eligibilityType, rating: body.rating,
+          examinationDate: body.examinationDate, licenseReference: body.licenseReference,
+        }
+      case "licenses":
+        return {
+          licenseName: body.licenseName, licenseNumber: body.licenseNumber,
+          issuingAuthority: body.issuingAuthority, issueDate: body.issueDate,
+          expirationDate: body.expirationDate,
+        }
+      case "trainings":
+        return {
+          trainingTitle: body.trainingTitle, provider: body.provider, startDate: body.startDate,
+          endDate: body.endDate, trainingHours: body.trainingHours,
+        }
+      case "skills":
+        return { skillName: body.skillName, category: body.category, proficiency: body.proficiency }
+      default:
+        return {
+          referenceName: body.referenceName, relationship: body.relationship,
+          contactDetails: body.contactDetails,
+        }
+    }
+  }
+  const professionalConflict = (
+    resource: string,
+    profile: EmployeeProfile,
+    rowId: string | undefined,
+    body: Record<string, unknown>,
+  ): string | null => {
+    if (resource === "licenses" &&
+        profile.licenses.some(item => item.id !== rowId && item.licenseNumber === body.licenseNumber))
+      return "A license with this number is already recorded for the employee."
+    if (resource === "skills" &&
+        profile.skills.some(item => item.id !== rowId && item.skillName === body.skillName))
+      return "This skill is already recorded for the employee."
+    return null
+  }
+  const professionalList = (profile: EmployeeProfile, field: ProfessionalField): ProfessionalRecord[] =>
+    [...(profile[field] as unknown as ProfessionalRecord[])]
+  const setProfessionalList = (profile: EmployeeProfile, field: ProfessionalField, records: ProfessionalRecord[]) => {
+    ;(profile as unknown as Record<string, unknown>)[field] = records
   }
   const stale = () => Promise.resolve(Response.json(
     { message: "This record was changed by another user. Refresh and try again." }, { status: 409 }))
@@ -435,7 +610,7 @@ function installBackend(config: {
     }
 
     const profileMatch = path.match(
-      /^\/api\/organization\/employees\/([^/]+)\/(profile|personal-information|contact-information|addresses|emergency-contacts|family-members|government-identifications)(?:\/([^/]+))?$/,
+      /^\/api\/organization\/employees\/([^/]+)\/(profile|personal-information|contact-information|addresses|emergency-contacts|family-members|government-identifications|education|work-experiences|eligibilities|licenses|trainings|skills|references)(?:\/([^/]+))?$/,
     )
     if (profileMatch) {
       const employeeId = profileMatch[1]
@@ -454,6 +629,42 @@ function installBackend(config: {
         const requireVersion = (current: string | undefined, supplied: string | undefined) => {
           if (!supplied || (current !== undefined && supplied !== current)) return false
           return true
+        }
+        const professionalConfig = professionalResources[resource]
+        if (professionalConfig) {
+          const records = professionalList(profile, professionalConfig.field)
+          if (method === "POST") {
+            const body = parseBody<Record<string, unknown>>(init)
+            const conflict = professionalConflict(resource, profile, undefined, body)
+            if (conflict) return json({ message: conflict }, 409)
+            records.push({
+              id: `${professionalConfig.idPrefix}-${++profileCounter}`, employeeId,
+              ...professionalFieldsFor(resource, body), createdAtUtc: now, updatedAtUtc: null,
+              createdByUserId: ACTOR_ID, updatedByUserId: null, rowVersion: nextVersion(professionalConfig.idPrefix),
+            })
+            setProfessionalList(profile, professionalConfig.field, records)
+            return json(presentProfile(employeeId))
+          }
+          const existing = records.find(item => item.id === rowId)
+          if (!existing) return json({ message: "Record not found." }, 404)
+          if (method === "PUT") {
+            const body = parseBody<Record<string, unknown>>(init)
+            if (!requireVersion(existing.rowVersion, body.rowVersion as string | undefined)) return stale()
+            const conflict = professionalConflict(resource, profile, rowId, body)
+            if (conflict) return json({ message: conflict }, 409)
+            setProfessionalList(profile, professionalConfig.field, records.map(item => item.id === rowId ? {
+              ...item, ...professionalFieldsFor(resource, body), updatedAtUtc: now, updatedByUserId: ACTOR_ID,
+              rowVersion: nextVersion(professionalConfig.idPrefix),
+            } : item))
+            return json(presentProfile(employeeId))
+          }
+          if (method === "DELETE") {
+            const body = parseBody<{ rowVersion: string }>(init)
+            if (!requireVersion(existing.rowVersion, body.rowVersion)) return stale()
+            setProfessionalList(profile, professionalConfig.field, records.filter(item => item.id !== rowId))
+            return json(presentProfile(employeeId))
+          }
+          return json({ message: "Not found." }, 404)
         }
         if (resource === "personal-information" && method === "PUT") {
           const body = parseBody<PersonalInformationPayload>(init)
@@ -1573,6 +1784,11 @@ it("shows the Employee 201 profile read-only without employees.manage", async ()
   expect(profile.getByText(
     "You have read-only access to the employee profile. Contact an administrator to make changes.")).toBeTruthy()
   expect(profile.queryByRole("button", { name: /Edit personal information|Add address|Edit GSIS|Delete GSIS/ })).toBeNull()
+  expect(profile.getByRole("table", { name: "Educational background records" })).toBeTruthy()
+  expect(profile.getByText("University of San Carlos")).toBeTruthy()
+  expect(profile.queryByRole("button", {
+    name: /Add education record|Edit education|Delete education|Add license|Edit license|Add skill|Delete skill/,
+  })).toBeNull()
   expect(api.mock.calls.every(([, init]) =>
     (((init as RequestInit | undefined)?.method ?? "GET").toUpperCase() === "GET"))).toBe(true)
 })
@@ -1593,7 +1809,17 @@ it("keeps archived employee 201 profiles read-only", async () => {
   expect(await profile.findByText("This employee record is archived and read-only.")).toBeTruthy()
   expect(profile.getByText("No personal information is recorded.")).toBeTruthy()
   expect(profile.getByText("No addresses are recorded.")).toBeTruthy()
+  expect(profile.getByText("No educational background is recorded.")).toBeTruthy()
+  expect(profile.getByText("No work experience is recorded.")).toBeTruthy()
+  expect(profile.getByText("No eligibilities are recorded.")).toBeTruthy()
+  expect(profile.getByText("No licenses or certifications are recorded.")).toBeTruthy()
+  expect(profile.getByText("No training or seminars are recorded.")).toBeTruthy()
+  expect(profile.getByText("No skills are recorded.")).toBeTruthy()
+  expect(profile.getByText("No professional references are recorded.")).toBeTruthy()
   expect(profile.queryByRole("button", { name: /Add personal information|Add address|Add emergency contact/ })).toBeNull()
+  expect(profile.queryByRole("button", {
+    name: /Add education record|Add work experience|Add eligibility|Add license|Add training record|Add skill|Add reference/,
+  })).toBeNull()
   const profileGets = callsTo(api, `/api/organization/employees/${DANA_ID}/profile`, "GET")
   expect(profileGets).toHaveLength(1)
 })
@@ -1699,5 +1925,426 @@ it("validates and normalizes Employee 201 profile forms and payloads", () => {
     idType: "GSIS", number: " 1234-5678-901 ", issueDate: "2020-01-01", expiryDate: "",
   }, "grv")).toEqual({
     idType: "GSIS", number: "1234-5678-901", issueDate: "2020-01-01", expiryDate: null, rowVersion: "grv",
+  })
+})
+
+it("shows professional background sections with license expiration tracking", async () => {
+  store.dispatch(signedIn(session()))
+  installBackend()
+  start()
+  expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
+
+  const profile = within(await openProfileDialog("Manage 201 profile"))
+  expect(await profile.findByText("University of San Carlos")).toBeTruthy()
+  expect(profile.getByText("Educational background")).toBeTruthy()
+  expect(profile.getByText("Work experience")).toBeTruthy()
+  expect(profile.getByText("Civil service eligibility")).toBeTruthy()
+  expect(profile.getByText("Professional licenses and certifications")).toBeTruthy()
+  expect(profile.getByText("Training and seminars")).toBeTruthy()
+  expect(profile.getByText("Skills")).toBeTruthy()
+  expect(profile.getByText("Professional references")).toBeTruthy()
+
+  const educationTable = profile.getByRole("table", { name: "Educational background records" })
+  expect(within(educationTable).getByText("BS Computer Science")).toBeTruthy()
+  expect(within(educationTable).getByText("Cum Laude")).toBeTruthy()
+  expect(within(educationTable).getByText("2010-06-01 – 2014-03-31")).toBeTruthy()
+
+  const workTable = profile.getByRole("table", { name: "Work experience records" })
+  expect(within(workTable).getByText("Acme Corp")).toBeTruthy()
+  expect(within(workTable).getByText("Built internal systems")).toBeTruthy()
+
+  const eligibilityTable = profile.getByRole("table", { name: "Eligibility records" })
+  expect(within(eligibilityTable).getByText("Career Service Professional")).toBeTruthy()
+  expect(within(eligibilityTable).getByText("85.50")).toBeTruthy()
+
+  const licenseTable = profile.getByRole("table", { name: "Professional licenses and certifications" })
+  expect(within(licenseTable).getByText("Registered Nurse")).toBeTruthy()
+  expect(within(licenseTable).getByText("RN-123456")).toBeTruthy()
+  expect(within(licenseTable).getByText("Valid")).toBeTruthy()
+  expect(within(licenseTable).getByText("Expiring soon")).toBeTruthy()
+  expect(within(licenseTable).getByText("Expired")).toBeTruthy()
+  expect(profile.getByText(
+    "License expiration notice: 1 license has expired; 1 license is expiring within 30 days.")).toBeTruthy()
+
+  const trainingTable = profile.getByRole("table", { name: "Training and seminar records" })
+  expect(within(trainingTable).getByText("Leadership Seminar")).toBeTruthy()
+  expect(within(trainingTable).getByText("24.5 hours")).toBeTruthy()
+
+  const skillTable = profile.getByRole("table", { name: "Skill records" })
+  expect(within(skillTable).getByText("C#")).toBeTruthy()
+  expect(within(skillTable).getByText("Advanced")).toBeTruthy()
+
+  const referenceTable = profile.getByRole("table", { name: "Professional reference records" })
+  expect(within(referenceTable).getByText("Jane Doe")).toBeTruthy()
+  expect(within(referenceTable).getByText("jane@example.com / +63 917 555 0100")).toBeTruthy()
+})
+
+it("validates, adds, edits, and removes education records", async () => {
+  store.dispatch(signedIn(session()))
+  const { api } = installBackend()
+  start()
+  expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
+  let profile = within(await openProfileDialog("Manage 201 profile"))
+  await profile.findByText("University of San Carlos")
+
+  fireEvent.click(profile.getByRole("button", { name: "Add education record" }))
+  const addDialog = await screen.findByRole("dialog", { name: "Add education record" })
+  fill(addDialog, "Education level", "Graduate Studies")
+  fill(addDialog, "School or institution", "University of the Philippines")
+  fill(addDialog, "Start date", "2016-06-01")
+  fill(addDialog, "End date", "2015-01-01")
+  fireEvent.click(within(addDialog).getByRole("button", { name: "Save education record" }))
+  expect(await within(addDialog).findByText("End date cannot precede the start date.")).toBeTruthy()
+  expect(callsTo(api, `/api/organization/employees/${ALEX_ID}/education`, "POST")).toHaveLength(0)
+  fill(addDialog, "End date", "")
+  fireEvent.click(within(addDialog).getByRole("button", { name: "Save education record" }))
+  expect(await screen.findByText("Education record added.")).toBeTruthy()
+  const educationPosts = callsTo(api, `/api/organization/employees/${ALEX_ID}/education`, "POST")
+  expect(educationPosts).toHaveLength(1)
+  expect(bodyOf<EducationPayload>(educationPosts[0])).toEqual({
+    educationLevel: "Graduate Studies", school: "University of the Philippines", degree: null,
+    startDate: "2016-06-01", endDate: null, honors: null,
+  })
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  expect(await profile.findByText("University of the Philippines")).toBeTruthy()
+  expect(profile.getByText("2016-06-01 – Present")).toBeTruthy()
+
+  fireEvent.click(profile.getByRole("button", { name: "Edit education University of San Carlos" }))
+  const editDialog = await screen.findByRole("dialog", { name: "Edit education record" })
+  expect((formField(editDialog, "Honors") as HTMLInputElement).value).toBe("Cum Laude")
+  fill(editDialog, "Honors", "  Summa Cum Laude  ")
+  fireEvent.click(within(editDialog).getByRole("button", { name: "Save education record" }))
+  expect(await screen.findByText("Education record updated.")).toBeTruthy()
+  const educationPuts = callsTo(api, `/api/organization/employees/${ALEX_ID}/education/${EDUCATION_ID}`, "PUT")
+  expect(educationPuts).toHaveLength(1)
+  expect(bodyOf<EducationPayload>(educationPuts[0])).toEqual({
+    educationLevel: "College", school: "University of San Carlos", degree: "BS Computer Science",
+    startDate: "2010-06-01", endDate: "2014-03-31", honors: "Summa Cum Laude", rowVersion: "education-rv",
+  })
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  expect(await profile.findByText("Summa Cum Laude")).toBeTruthy()
+  fireEvent.click(profile.getByRole("button", { name: "Delete education University of San Carlos" }))
+  const deleteDialog = await screen.findByRole("dialog", { name: "Remove education record" })
+  fireEvent.click(within(deleteDialog).getByRole("button", { name: "Remove" }))
+  expect(await screen.findByText("education record (University of San Carlos) removed.")).toBeTruthy()
+  const educationDeletes = callsTo(api, `/api/organization/employees/${ALEX_ID}/education/${EDUCATION_ID}`, "DELETE")
+  expect(educationDeletes).toHaveLength(1)
+  expect(bodyOf<{ rowVersion: string }>(educationDeletes[0]).rowVersion).toMatch(/^education-rv-/)
+  expect(screen.queryByText("University of San Carlos")).toBeNull()
+})
+
+it("adds, edits, and removes work experience, eligibility, and training records", async () => {
+  store.dispatch(signedIn(session()))
+  const { api } = installBackend()
+  start()
+  expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
+  let profile = within(await openProfileDialog("Manage 201 profile"))
+  await profile.findByText("Acme Corp")
+
+  fireEvent.click(profile.getByRole("button", { name: "Add work experience" }))
+  const workDialog = await screen.findByRole("dialog", { name: "Add work experience" })
+  fill(workDialog, "Employer", "Globex")
+  fill(workDialog, "Position or job title", "Business Analyst")
+  fill(workDialog, "Start date", "2020-02-01")
+  fill(workDialog, "End date", "2020-02-01")
+  fill(workDialog, "Responsibilities", "Gather business requirements")
+  fireEvent.click(within(workDialog).getByRole("button", { name: "Save work experience" }))
+  expect(await screen.findByText("Work experience added.")).toBeTruthy()
+  const workPosts = callsTo(api, `/api/organization/employees/${ALEX_ID}/work-experiences`, "POST")
+  expect(workPosts).toHaveLength(1)
+  expect(bodyOf<WorkExperiencePayload>(workPosts[0])).toEqual({
+    employer: "Globex", position: "Business Analyst", startDate: "2020-02-01", endDate: "2020-02-01",
+    responsibilities: "Gather business requirements",
+  })
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  expect(await profile.findByText("Globex")).toBeTruthy()
+  fireEvent.click(profile.getByRole("button", { name: "Edit work experience Acme Corp" }))
+  const editWorkDialog = await screen.findByRole("dialog", { name: "Edit work experience" })
+  expect((formField(editWorkDialog, "Employer") as HTMLInputElement).value).toBe("Acme Corp")
+  fill(editWorkDialog, "End date", "2020-01-31")
+  fireEvent.click(within(editWorkDialog).getByRole("button", { name: "Save work experience" }))
+  expect(await screen.findByText("Work experience updated.")).toBeTruthy()
+  const workPuts = callsTo(api, `/api/organization/employees/${ALEX_ID}/work-experiences/${WORK_ID}`, "PUT")
+  expect(workPuts).toHaveLength(1)
+  expect(bodyOf<WorkExperiencePayload>(workPuts[0])).toEqual({
+    employer: "Acme Corp", position: "Software Engineer", startDate: "2015-01-05", endDate: "2020-01-31",
+    responsibilities: "Built internal systems", rowVersion: "work-rv",
+  })
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  expect(await profile.findByText("2015-01-05 – 2020-01-31")).toBeTruthy()
+  fireEvent.click(profile.getByRole("button", { name: "Delete work experience Acme Corp" }))
+  const deleteWorkDialog = await screen.findByRole("dialog", { name: "Remove work experience" })
+  fireEvent.click(within(deleteWorkDialog).getByRole("button", { name: "Remove" }))
+  expect(await screen.findByText("work experience at Acme Corp removed.")).toBeTruthy()
+  const workDeletes = callsTo(api, `/api/organization/employees/${ALEX_ID}/work-experiences/${WORK_ID}`, "DELETE")
+  expect(bodyOf<{ rowVersion: string }>(workDeletes[0]).rowVersion).toMatch(/^work-rv-/)
+  expect(screen.queryByText("Acme Corp")).toBeNull()
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  fireEvent.click(profile.getByRole("button", { name: "Add eligibility" }))
+  const eligibilityDialog = await screen.findByRole("dialog", { name: "Add eligibility" })
+  fill(eligibilityDialog, "Eligibility type", "Career Service Subprofessional")
+  fill(eligibilityDialog, "Rating", "82.00")
+  fill(eligibilityDialog, "Examination date", "2015-03-08")
+  fireEvent.click(within(eligibilityDialog).getByRole("button", { name: "Save eligibility" }))
+  expect(await screen.findByText("Eligibility added.")).toBeTruthy()
+  const eligibilityPosts = callsTo(api, `/api/organization/employees/${ALEX_ID}/eligibilities`, "POST")
+  expect(eligibilityPosts).toHaveLength(1)
+  expect(bodyOf<EligibilityPayload>(eligibilityPosts[0])).toEqual({
+    eligibilityType: "Career Service Subprofessional", rating: "82.00", examinationDate: "2015-03-08",
+    licenseReference: null,
+  })
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  expect(await profile.findByText("Career Service Subprofessional")).toBeTruthy()
+  fireEvent.click(profile.getByRole("button", { name: "Add eligibility" }))
+  const invalidEligibilityDialog = await screen.findByRole("dialog", { name: "Add eligibility" })
+  fill(invalidEligibilityDialog, "Eligibility type", "Board Examination")
+  fill(invalidEligibilityDialog, "Examination date", dayFromToday(1))
+  fireEvent.click(within(invalidEligibilityDialog).getByRole("button", { name: "Save eligibility" }))
+  expect(await within(invalidEligibilityDialog).findByText(
+    "Examination date cannot be in the future.")).toBeTruthy()
+  fireEvent.click(within(invalidEligibilityDialog).getByRole("button", { name: "Cancel" }))
+  expect(callsTo(api, `/api/organization/employees/${ALEX_ID}/eligibilities`, "POST")).toHaveLength(1)
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  fireEvent.click(profile.getByRole("button", { name: "Add training record" }))
+  const trainingDialog = await screen.findByRole("dialog", { name: "Add training record" })
+  fill(trainingDialog, "Training title", "First Aid")
+  fill(trainingDialog, "Training provider", "Philippine Red Cross")
+  fill(trainingDialog, "Start date", "2022-01-10")
+  fill(trainingDialog, "End date", "2022-01-11")
+  fill(trainingDialog, "Training hours", "0")
+  fireEvent.click(within(trainingDialog).getByRole("button", { name: "Save training record" }))
+  expect(await within(trainingDialog).findByText(
+    "Training hours must be greater than 0 and at most 10000.")).toBeTruthy()
+  expect(callsTo(api, `/api/organization/employees/${ALEX_ID}/trainings`, "POST")).toHaveLength(0)
+  fill(trainingDialog, "Training hours", "8.5")
+  fireEvent.click(within(trainingDialog).getByRole("button", { name: "Save training record" }))
+  expect(await screen.findByText("Training record added.")).toBeTruthy()
+  const trainingPosts = callsTo(api, `/api/organization/employees/${ALEX_ID}/trainings`, "POST")
+  expect(trainingPosts).toHaveLength(1)
+  expect(bodyOf<TrainingPayload>(trainingPosts[0])).toEqual({
+    trainingTitle: "First Aid", provider: "Philippine Red Cross", startDate: "2022-01-10",
+    endDate: "2022-01-11", trainingHours: 8.5,
+  })
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  expect(await profile.findByText("8.5 hours")).toBeTruthy()
+  fireEvent.click(profile.getByRole("button", { name: "Edit training Leadership Seminar" }))
+  const editTrainingDialog = await screen.findByRole("dialog", { name: "Edit training record" })
+  expect((formField(editTrainingDialog, "Training hours") as HTMLInputElement).value).toBe("24.5")
+  fill(editTrainingDialog, "Training hours", "30")
+  fireEvent.click(within(editTrainingDialog).getByRole("button", { name: "Save training record" }))
+  expect(await screen.findByText("Training record updated.")).toBeTruthy()
+  const trainingPuts = callsTo(api, `/api/organization/employees/${ALEX_ID}/trainings/${TRAINING_ID}`, "PUT")
+  expect(trainingPuts).toHaveLength(1)
+  expect(bodyOf<TrainingPayload>(trainingPuts[0])).toEqual({
+    trainingTitle: "Leadership Seminar", provider: "Civil Service Commission", startDate: "2021-05-03",
+    endDate: "2021-05-05", trainingHours: 30, rowVersion: "training-rv",
+  })
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  expect(await profile.findByText("30 hours")).toBeTruthy()
+})
+
+it("manages licenses, skills, and references with conflicts and expiration updates", async () => {
+  store.dispatch(signedIn(session()))
+  const { api } = installBackend()
+  start()
+  expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
+  let profile = within(await openProfileDialog("Manage 201 profile"))
+  await profile.findByText("Registered Nurse")
+
+  const futureExpiry = dayFromToday(20)
+  fireEvent.click(profile.getByRole("button", { name: "Add license" }))
+  const licenseDialog = await screen.findByRole("dialog", { name: "Add license" })
+  fill(licenseDialog, "License name or title", "Certified Public Accountant")
+  fill(licenseDialog, "License number", "CPA-123456")
+  fill(licenseDialog, "Issuing authority", "Professional Regulation Commission")
+  fill(licenseDialog, "Issue date", "2021-01-01")
+  fill(licenseDialog, "Expiration date", futureExpiry)
+  fireEvent.click(within(licenseDialog).getByRole("button", { name: "Save license" }))
+  expect(await screen.findByText("License added.")).toBeTruthy()
+  const licensePosts = callsTo(api, `/api/organization/employees/${ALEX_ID}/licenses`, "POST")
+  expect(licensePosts).toHaveLength(1)
+  expect(bodyOf<LicensePayload>(licensePosts[0])).toEqual({
+    licenseName: "Certified Public Accountant", licenseNumber: "CPA-123456",
+    issuingAuthority: "Professional Regulation Commission", issueDate: "2021-01-01",
+    expirationDate: futureExpiry,
+  })
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  expect(await profile.findByText("Certified Public Accountant")).toBeTruthy()
+  expect(profile.getByText(
+    "License expiration notice: 1 license has expired; 2 licenses are expiring within 30 days.")).toBeTruthy()
+
+  fireEvent.click(profile.getByRole("button", { name: "Add license" }))
+  const duplicateLicenseDialog = await screen.findByRole("dialog", { name: "Add license" })
+  fill(duplicateLicenseDialog, "License name or title", "Duplicate License")
+  fill(duplicateLicenseDialog, "License number", "CPA-123456")
+  fill(duplicateLicenseDialog, "Issuing authority", "Professional Regulation Commission")
+  fill(duplicateLicenseDialog, "Issue date", "2021-01-01")
+  fill(duplicateLicenseDialog, "Expiration date", "2020-12-31")
+  fireEvent.click(within(duplicateLicenseDialog).getByRole("button", { name: "Save license" }))
+  expect(await within(duplicateLicenseDialog).findByText(
+    "Expiration date cannot precede the issue date.")).toBeTruthy()
+  fill(duplicateLicenseDialog, "Expiration date", "")
+  fireEvent.click(within(duplicateLicenseDialog).getByRole("button", { name: "Save license" }))
+  expect(await within(duplicateLicenseDialog).findByText(
+    "A license with this number is already recorded for the employee.")).toBeTruthy()
+  fireEvent.click(within(duplicateLicenseDialog).getByRole("button", { name: "Cancel" }))
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  fireEvent.click(profile.getByRole("button", { name: "Add skill" }))
+  const skillDialog = await screen.findByRole("dialog", { name: "Add skill" })
+  fill(skillDialog, "Skill name", "C#")
+  fill(skillDialog, "Category", "Technical")
+  fill(skillDialog, "Proficiency", "Expert")
+  fireEvent.click(within(skillDialog).getByRole("button", { name: "Save skill" }))
+  expect(await within(skillDialog).findByText("This skill is already recorded for the employee.")).toBeTruthy()
+  fill(skillDialog, "Skill name", "SQL")
+  fill(skillDialog, "Proficiency", "Intermediate")
+  fireEvent.click(within(skillDialog).getByRole("button", { name: "Save skill" }))
+  expect(await screen.findByText("Skill added.")).toBeTruthy()
+  const skillPosts = callsTo(api, `/api/organization/employees/${ALEX_ID}/skills`, "POST")
+  expect(skillPosts).toHaveLength(2)
+  expect(bodyOf<SkillPayload>(skillPosts[1])).toEqual({
+    skillName: "SQL", category: "Technical", proficiency: "Intermediate",
+  })
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  expect(await profile.findByText("SQL")).toBeTruthy()
+  fireEvent.click(profile.getByRole("button", { name: "Edit skill C#" }))
+  const editSkillDialog = await screen.findByRole("dialog", { name: "Edit skill" })
+  expect((formField(editSkillDialog, "Proficiency") as HTMLInputElement).value).toBe("Advanced")
+  fill(editSkillDialog, "Proficiency", "Expert")
+  fireEvent.click(within(editSkillDialog).getByRole("button", { name: "Save skill" }))
+  expect(await screen.findByText("Skill updated.")).toBeTruthy()
+  const skillPuts = callsTo(api, `/api/organization/employees/${ALEX_ID}/skills/${SKILL_ID}`, "PUT")
+  expect(skillPuts).toHaveLength(1)
+  expect(bodyOf<SkillPayload>(skillPuts[0])).toEqual({
+    skillName: "C#", category: "Technical", proficiency: "Expert", rowVersion: "skill-rv",
+  })
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  expect(await profile.findByText("Expert")).toBeTruthy()
+  fireEvent.click(profile.getByRole("button", { name: "Add reference" }))
+  const referenceDialog = await screen.findByRole("dialog", { name: "Add reference" })
+  fill(referenceDialog, "Reference name", "John Smith")
+  fill(referenceDialog, "Relationship", "Colleague")
+  fill(referenceDialog, "Contact details", "john@example.com")
+  fireEvent.click(within(referenceDialog).getByRole("button", { name: "Save reference" }))
+  expect(await screen.findByText("Reference added.")).toBeTruthy()
+  const referencePosts = callsTo(api, `/api/organization/employees/${ALEX_ID}/references`, "POST")
+  expect(referencePosts).toHaveLength(1)
+  expect(bodyOf<ReferencePayload>(referencePosts[0])).toEqual({
+    referenceName: "John Smith", relationship: "Colleague", contactDetails: "john@example.com",
+  })
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  expect(await profile.findByText("John Smith")).toBeTruthy()
+  fireEvent.click(profile.getByRole("button", { name: "Delete reference Jane Doe" }))
+  const deleteReferenceDialog = await screen.findByRole("dialog", { name: "Remove reference" })
+  fireEvent.click(within(deleteReferenceDialog).getByRole("button", { name: "Remove" }))
+  expect(await screen.findByText("reference Jane Doe removed.")).toBeTruthy()
+  const referenceDeletes = callsTo(api,
+    `/api/organization/employees/${ALEX_ID}/references/${REFERENCE_ID}`, "DELETE")
+  expect(bodyOf<{ rowVersion: string }>(referenceDeletes[0])).toEqual({ rowVersion: "reference-rv" })
+
+  profile = within(await screen.findByRole("dialog", { name: "Employee 201 profile" }))
+  fireEvent.click(profile.getByRole("button", { name: "Delete license Registered Nurse" }))
+  const deleteLicenseDialog = await screen.findByRole("dialog", { name: "Remove license" })
+  fireEvent.click(within(deleteLicenseDialog).getByRole("button", { name: "Remove" }))
+  expect(await screen.findByText("license Registered Nurse removed.")).toBeTruthy()
+  const licenseDeletes = callsTo(api, `/api/organization/employees/${ALEX_ID}/licenses/${LICENSE_ID}`, "DELETE")
+  expect(bodyOf<{ rowVersion: string }>(licenseDeletes[0])).toEqual({ rowVersion: "license-rv" })
+  expect(screen.queryByText("Registered Nurse")).toBeNull()
+})
+
+it("validates and normalizes professional background forms and payloads", () => {
+  const education: EducationFormInput = {
+    educationLevel: "College", school: "State University", degree: "", startDate: "2010-06-01", endDate: "",
+    honors: "",
+  }
+  expect(educationFormSchema.safeParse({ ...education, school: " " }).success).toBe(false)
+  expect(educationFormSchema.safeParse({ ...education, startDate: "2999-01-01" }).success).toBe(false)
+  expect(educationFormSchema.safeParse({ ...education, startDate: "2014-01-01", endDate: "2013-01-01" }).success)
+    .toBe(false)
+  expect(educationFormSchema.safeParse(education).success).toBe(true)
+  expect(toEducationPayload({
+    ...education, educationLevel: " College ", school: " State University ", honors: " Cum Laude ",
+  }, "erv")).toEqual({
+    educationLevel: "College", school: "State University", degree: null, startDate: "2010-06-01", endDate: null,
+    honors: "Cum Laude", rowVersion: "erv",
+  })
+  expect(toEducationPayload(education)).not.toHaveProperty("rowVersion")
+
+  const work: WorkExperienceFormInput = {
+    employer: "Acme Corp", position: "Engineer", startDate: "2015-01-05", endDate: "2019-12-31",
+    responsibilities: "",
+  }
+  expect(workExperienceFormSchema.safeParse({ ...work, employer: " " }).success).toBe(false)
+  expect(workExperienceFormSchema.safeParse({ ...work, endDate: "2999-01-01" }).success).toBe(false)
+  expect(workExperienceFormSchema.safeParse({ ...work, startDate: "2020-01-01", endDate: "2019-12-31" }).success)
+    .toBe(false)
+  expect(toWorkExperiencePayload({ ...work, employer: " Acme Corp ", responsibilities: " " }, "wrv")).toEqual({
+    employer: "Acme Corp", position: "Engineer", startDate: "2015-01-05", endDate: "2019-12-31",
+    responsibilities: null, rowVersion: "wrv",
+  })
+
+  const eligibility: EligibilityFormInput = {
+    eligibilityType: "Career Service Professional", rating: "", examinationDate: "2016-08-14", licenseReference: "",
+  }
+  expect(eligibilityFormSchema.safeParse({ ...eligibility, eligibilityType: "" }).success).toBe(false)
+  expect(eligibilityFormSchema.safeParse({ ...eligibility, examinationDate: "2016-02-30" }).success).toBe(false)
+  expect(toEligibilityPayload({ ...eligibility, rating: " 85.50 ", licenseReference: " " }, "elrv")).toEqual({
+    eligibilityType: "Career Service Professional", rating: "85.50", examinationDate: "2016-08-14",
+    licenseReference: null, rowVersion: "elrv",
+  })
+
+  const license: LicenseFormInput = {
+    licenseName: "Registered Nurse", licenseNumber: "RN-123456", issuingAuthority: "PRC",
+    issueDate: "2020-01-01", expirationDate: "2030-01-01",
+  }
+  expect(licenseFormSchema.safeParse({ ...license, licenseNumber: " " }).success).toBe(false)
+  expect(licenseFormSchema.safeParse({ ...license, issueDate: "2999-01-01" }).success).toBe(false)
+  expect(licenseFormSchema.safeParse({ ...license, issueDate: "2024-05-01", expirationDate: "2024-04-30" }).success)
+    .toBe(false)
+  expect(toLicensePayload({ ...license, licenseName: " Registered Nurse ", expirationDate: "" }, "lrv")).toEqual({
+    licenseName: "Registered Nurse", licenseNumber: "RN-123456", issuingAuthority: "PRC",
+    issueDate: "2020-01-01", expirationDate: null, rowVersion: "lrv",
+  })
+
+  const training: TrainingFormInput = {
+    trainingTitle: "Leadership Seminar", provider: "CSC", startDate: "2021-05-03", endDate: "2021-05-05",
+    trainingHours: "24.5",
+  }
+  expect(trainingFormSchema.safeParse({ ...training, trainingHours: "0" }).success).toBe(false)
+  expect(trainingFormSchema.safeParse({ ...training, trainingHours: "-2" }).success).toBe(false)
+  expect(trainingFormSchema.safeParse({ ...training, trainingHours: "12.345" }).success).toBe(false)
+  expect(trainingFormSchema.safeParse({ ...training, trainingHours: "abc" }).success).toBe(false)
+  expect(trainingFormSchema.safeParse({ ...training, startDate: "2021-05-05", endDate: "2021-05-03" }).success)
+    .toBe(false)
+  expect(toTrainingPayload({ ...training, trainingHours: " 24.5 ", endDate: "" }, "trv")).toEqual({
+    trainingTitle: "Leadership Seminar", provider: "CSC", startDate: "2021-05-03", endDate: null,
+    trainingHours: 24.5, rowVersion: "trv",
+  })
+
+  const skill: SkillFormInput = { skillName: "C#", category: "Technical", proficiency: "Advanced" }
+  expect(skillFormSchema.safeParse({ ...skill, category: " " }).success).toBe(false)
+  expect(toSkillPayload({ ...skill, skillName: " C# ", proficiency: " Advanced " }, "srv")).toEqual({
+    skillName: "C#", category: "Technical", proficiency: "Advanced", rowVersion: "srv",
+  })
+
+  const reference: ReferenceFormInput = {
+    referenceName: "Jane Doe", relationship: "Former Supervisor", contactDetails: "jane@example.com",
+  }
+  expect(referenceFormSchema.safeParse({ ...reference, contactDetails: " " }).success).toBe(false)
+  expect(toReferencePayload({ ...reference, referenceName: " Jane Doe " }, "rrv")).toEqual({
+    referenceName: "Jane Doe", relationship: "Former Supervisor", contactDetails: "jane@example.com",
+    rowVersion: "rrv",
   })
 })

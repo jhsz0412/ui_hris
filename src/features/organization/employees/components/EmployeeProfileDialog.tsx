@@ -6,9 +6,16 @@ import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import {
   deleteEmployeeAddress,
+  deleteEmployeeEducation,
+  deleteEmployeeEligibility,
   deleteEmployeeEmergencyContact,
   deleteEmployeeFamilyMember,
   deleteEmployeeGovernmentIdentification,
+  deleteEmployeeLicense,
+  deleteEmployeeReference,
+  deleteEmployeeSkill,
+  deleteEmployeeTraining,
+  deleteEmployeeWorkExperience,
 } from "@/features/organization/employees/api/employee-profile-api"
 import {
   AddressForm,
@@ -18,6 +25,15 @@ import {
   GovernmentIdentificationForm,
   PersonalInformationForm,
 } from "@/features/organization/employees/components/EmployeeProfileForms"
+import {
+  EducationForm,
+  EligibilityForm,
+  LicenseForm,
+  ReferenceForm,
+  SkillForm,
+  TrainingForm,
+  WorkExperienceForm,
+} from "@/features/organization/employees/components/EmployeeProfessionalForms"
 import {
   useEmployeeProfile,
   useEmployeeProfileMutation,
@@ -35,11 +51,18 @@ import {
   optionLabel,
   type EmployeeAddress,
   type EmployeeContactInformation,
+  type EmployeeEducation,
+  type EmployeeEligibility,
   type EmployeeEmergencyContact,
   type EmployeeFamilyMember,
   type EmployeeGovernmentIdentification,
+  type EmployeeLicense,
   type EmployeePersonalInformation,
   type EmployeeProfile,
+  type EmployeeReference,
+  type EmployeeSkill,
+  type EmployeeTraining,
+  type EmployeeWorkExperience,
 } from "@/features/organization/employees/schemas/employee-profile-schema"
 
 type ProfileEditor =
@@ -49,8 +72,26 @@ type ProfileEditor =
   | { kind: "emergency"; record?: EmployeeEmergencyContact }
   | { kind: "family"; record?: EmployeeFamilyMember }
   | { kind: "government"; record?: EmployeeGovernmentIdentification }
+  | { kind: "education"; record?: EmployeeEducation }
+  | { kind: "work"; record?: EmployeeWorkExperience }
+  | { kind: "eligibility"; record?: EmployeeEligibility }
+  | { kind: "license"; record?: EmployeeLicense }
+  | { kind: "training"; record?: EmployeeTraining }
+  | { kind: "skill"; record?: EmployeeSkill }
+  | { kind: "reference"; record?: EmployeeReference }
 
-type ProfileDeleteKind = "address" | "emergency" | "family" | "government"
+type ProfileDeleteKind =
+  | "address"
+  | "emergency"
+  | "family"
+  | "government"
+  | "education"
+  | "work"
+  | "eligibility"
+  | "license"
+  | "training"
+  | "skill"
+  | "reference"
 
 type ProfileDeleteTarget = {
   kind: ProfileDeleteKind
@@ -64,6 +105,13 @@ const deleteHeadings: Record<ProfileDeleteKind, string> = {
   emergency: "Remove emergency contact",
   family: "Remove family member",
   government: "Remove government identification",
+  education: "Remove education record",
+  work: "Remove work experience",
+  eligibility: "Remove eligibility",
+  license: "Remove license",
+  training: "Remove training record",
+  skill: "Remove skill",
+  reference: "Remove reference",
 }
 
 function editorTitle(editor: ProfileEditor): string {
@@ -74,11 +122,78 @@ function editorTitle(editor: ProfileEditor): string {
     case "emergency": return editor.record ? "Edit emergency contact" : "Add emergency contact"
     case "family": return editor.record ? "Edit family member" : "Add family member"
     case "government": return editor.record ? "Edit government identification" : "Add government identification"
+    case "education": return editor.record ? "Edit education record" : "Add education record"
+    case "work": return editor.record ? "Edit work experience" : "Add work experience"
+    case "eligibility": return editor.record ? "Edit eligibility" : "Add eligibility"
+    case "license": return editor.record ? "Edit license" : "Add license"
+    case "training": return editor.record ? "Edit training record" : "Add training record"
+    case "skill": return editor.record ? "Edit skill" : "Add skill"
+    case "reference": return editor.record ? "Edit reference" : "Add reference"
   }
 }
 
 function valueOrDash(value?: string | null): string {
   return value || "—"
+}
+
+function dateRange(start: string, end?: string | null): string {
+  return `${start} – ${end || "Present"}`
+}
+
+function formatHours(hours: number): string {
+  return `${hours} ${hours === 1 ? "hour" : "hours"}`
+}
+
+function licenseNotice(licenses: EmployeeLicense[]): string {
+  const expired = licenses.filter(item => item.isExpired).length
+  const expiringSoon = licenses.filter(item => item.isExpiringSoon).length
+  const parts: string[] = []
+  if (expired > 0) parts.push(`${expired} ${expired === 1 ? "license has" : "licenses have"} expired`)
+  if (expiringSoon > 0) {
+    parts.push(`${expiringSoon} ${expiringSoon === 1 ? "license is" : "licenses are"} expiring within 30 days`)
+  }
+  return `License expiration notice: ${parts.join("; ")}.`
+}
+
+type DataTableColumn<T> = {
+  header: string
+  render: (row: T) => React.ReactNode
+  className?: string
+}
+
+function DataTable<T extends { id: string }>({ label, columns, rows, actions }: {
+  label: string
+  columns: DataTableColumn<T>[]
+  rows: T[]
+  actions?: (row: T) => React.ReactNode
+}) {
+  return <div className="overflow-x-auto rounded-lg border border-border bg-card">
+    <table className="w-full border-collapse text-left text-sm" aria-label={label}>
+      <thead>
+        <tr className="border-b border-border bg-muted/40">
+          {columns.map(column => <th key={column.header} scope="col"
+            className="whitespace-nowrap px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            {column.header}
+          </th>)}
+          {actions && <th scope="col"
+            className="whitespace-nowrap px-3 py-2 text-right text-xs font-medium uppercase tracking-wide text-muted-foreground">
+            Actions
+          </th>}
+        </tr>
+      </thead>
+      <tbody className="divide-y divide-border">
+        {rows.map(row => <tr key={row.id} className="align-top">
+          {columns.map(column => <td key={column.header}
+            className={`px-3 py-2 text-foreground ${column.className ?? ""}`}>
+            {column.render(row)}
+          </td>)}
+          {actions && <td className="whitespace-nowrap px-3 py-2 text-right">
+            <div className="flex justify-end gap-1.5">{actions(row)}</div>
+          </td>}
+        </tr>)}
+      </tbody>
+    </table>
+  </div>
 }
 
 function ProfileDetail({ label, children }: { label: string; children: React.ReactNode }) {
@@ -138,13 +253,19 @@ export default function EmployeeProfileDialog({
 
   const deleteMutation = useEmployeeProfileMutation(employeeId,
     (variables: ProfileDeleteTarget) => {
-      if (variables.kind === "address")
-        return deleteEmployeeAddress(employeeId, variables.id, variables.rowVersion)
-      if (variables.kind === "emergency")
-        return deleteEmployeeEmergencyContact(employeeId, variables.id, variables.rowVersion)
-      if (variables.kind === "family")
-        return deleteEmployeeFamilyMember(employeeId, variables.id, variables.rowVersion)
-      return deleteEmployeeGovernmentIdentification(employeeId, variables.id, variables.rowVersion)
+      switch (variables.kind) {
+        case "address": return deleteEmployeeAddress(employeeId, variables.id, variables.rowVersion)
+        case "emergency": return deleteEmployeeEmergencyContact(employeeId, variables.id, variables.rowVersion)
+        case "family": return deleteEmployeeFamilyMember(employeeId, variables.id, variables.rowVersion)
+        case "government": return deleteEmployeeGovernmentIdentification(employeeId, variables.id, variables.rowVersion)
+        case "education": return deleteEmployeeEducation(employeeId, variables.id, variables.rowVersion)
+        case "work": return deleteEmployeeWorkExperience(employeeId, variables.id, variables.rowVersion)
+        case "eligibility": return deleteEmployeeEligibility(employeeId, variables.id, variables.rowVersion)
+        case "license": return deleteEmployeeLicense(employeeId, variables.id, variables.rowVersion)
+        case "training": return deleteEmployeeTraining(employeeId, variables.id, variables.rowVersion)
+        case "skill": return deleteEmployeeSkill(employeeId, variables.id, variables.rowVersion)
+        case "reference": return deleteEmployeeReference(employeeId, variables.id, variables.rowVersion)
+      }
     })
   const deletingBusy = deleteMutation.isPending
 
@@ -370,6 +491,204 @@ export default function EmployeeProfileDialog({
           </ul>}
       </section>
 
+      <section aria-labelledby="profile-education-heading" className="space-y-3">
+        <SectionHeader id="profile-education-heading" title="Educational background"
+          description="Schools, degrees, attendance dates and honors."
+          action={canEdit && <AddButton label="Add education record"
+            onClick={() => openEditor({ kind: "education" })}/>}/>
+        {profile.education.length === 0
+          ? <p className="text-sm text-muted-foreground">No educational background is recorded.</p>
+          : <DataTable label="Educational background records" rows={profile.education}
+            actions={canEdit ? education => <>
+              <EditButton label={`Edit education ${education.school}`}
+                onClick={() => openEditor({ kind: "education", record: education })}/>
+              <DeleteButton label={`Delete education ${education.school}`}
+                onClick={() => requestDelete({
+                  kind: "education", id: education.id, rowVersion: education.rowVersion,
+                  label: `education record (${education.school})`,
+                })}/>
+            </> : undefined}
+            columns={[
+              { header: "Level", render: education => education.educationLevel },
+              { header: "School or institution", render: education => education.school },
+              { header: "Degree or course", render: education => valueOrDash(education.degree) },
+              { header: "Attendance", render: education => dateRange(education.startDate, education.endDate) },
+              { header: "Honors", render: education => valueOrDash(education.honors) },
+            ]}/>}
+      </section>
+
+      <section aria-labelledby="profile-work-heading" className="space-y-3">
+        <SectionHeader id="profile-work-heading" title="Work experience"
+          description="Previous employers, positions, employment periods and responsibilities."
+          action={canEdit && <AddButton label="Add work experience"
+            onClick={() => openEditor({ kind: "work" })}/>}/>
+        {profile.workExperiences.length === 0
+          ? <p className="text-sm text-muted-foreground">No work experience is recorded.</p>
+          : <DataTable label="Work experience records" rows={profile.workExperiences}
+            actions={canEdit ? experience => <>
+              <EditButton label={`Edit work experience ${experience.employer}`}
+                onClick={() => openEditor({ kind: "work", record: experience })}/>
+              <DeleteButton label={`Delete work experience ${experience.employer}`}
+                onClick={() => requestDelete({
+                  kind: "work", id: experience.id, rowVersion: experience.rowVersion,
+                  label: `work experience at ${experience.employer}`,
+                })}/>
+            </> : undefined}
+            columns={[
+              { header: "Employer", render: experience => experience.employer },
+              { header: "Position", render: experience => experience.position },
+              {
+                header: "Employment period",
+                render: experience => dateRange(experience.startDate, experience.endDate),
+              },
+              {
+                header: "Responsibilities", className: "min-w-56 max-w-80",
+                render: experience => <span className="whitespace-pre-wrap">
+                  {valueOrDash(experience.responsibilities)}
+                </span>,
+              },
+            ]}/>}
+      </section>
+
+      <section aria-labelledby="profile-eligibility-heading" className="space-y-3">
+        <SectionHeader id="profile-eligibility-heading" title="Civil service eligibility"
+          description="Eligibility examinations, ratings and license references."
+          action={canEdit && <AddButton label="Add eligibility"
+            onClick={() => openEditor({ kind: "eligibility" })}/>}/>
+        {profile.eligibilities.length === 0
+          ? <p className="text-sm text-muted-foreground">No eligibilities are recorded.</p>
+          : <DataTable label="Eligibility records" rows={profile.eligibilities}
+            actions={canEdit ? eligibility => <>
+              <EditButton label={`Edit eligibility ${eligibility.eligibilityType}`}
+                onClick={() => openEditor({ kind: "eligibility", record: eligibility })}/>
+              <DeleteButton label={`Delete eligibility ${eligibility.eligibilityType}`}
+                onClick={() => requestDelete({
+                  kind: "eligibility", id: eligibility.id, rowVersion: eligibility.rowVersion,
+                  label: `eligibility (${eligibility.eligibilityType})`,
+                })}/>
+            </> : undefined}
+            columns={[
+              { header: "Eligibility", render: eligibility => eligibility.eligibilityType },
+              { header: "Rating", render: eligibility => valueOrDash(eligibility.rating) },
+              { header: "Examination date", render: eligibility => eligibility.examinationDate },
+              { header: "License reference", render: eligibility => valueOrDash(eligibility.licenseReference) },
+            ]}/>}
+      </section>
+
+      <section aria-labelledby="profile-license-heading" className="space-y-3">
+        <SectionHeader id="profile-license-heading" title="Professional licenses and certifications"
+          description="License numbers, issuing authorities, issuance and expiration dates."
+          action={canEdit && <AddButton label="Add license"
+            onClick={() => openEditor({ kind: "license" })}/>}/>
+        {profile.licenses.some(item => item.isExpired || item.isExpiringSoon) &&
+          <Alert variant="warning" role="status">{licenseNotice(profile.licenses)}</Alert>}
+        {profile.licenses.length === 0
+          ? <p className="text-sm text-muted-foreground">No licenses or certifications are recorded.</p>
+          : <DataTable label="Professional licenses and certifications" rows={profile.licenses}
+            actions={canEdit ? license => <>
+              <EditButton label={`Edit license ${license.licenseName}`}
+                onClick={() => openEditor({ kind: "license", record: license })}/>
+              <DeleteButton label={`Delete license ${license.licenseName}`}
+                onClick={() => requestDelete({
+                  kind: "license", id: license.id, rowVersion: license.rowVersion,
+                  label: `license ${license.licenseName}`,
+                })}/>
+            </> : undefined}
+            columns={[
+              { header: "License or certification", render: license => license.licenseName },
+              {
+                header: "License number",
+                render: license => <span className="font-mono">{license.licenseNumber}</span>,
+              },
+              { header: "Issuing authority", render: license => license.issuingAuthority },
+              { header: "Issued", render: license => license.issueDate },
+              { header: "Expires", render: license => license.expirationDate ?? "No expiration" },
+              {
+                header: "Status",
+                render: license => license.isExpired
+                  ? <Badge variant="destructive">Expired</Badge>
+                  : license.isExpiringSoon
+                    ? <Badge variant="warning">Expiring soon</Badge>
+                    : <Badge variant="success">Valid</Badge>,
+              },
+            ]}/>}
+      </section>
+
+      <section aria-labelledby="profile-training-heading" className="space-y-3">
+        <SectionHeader id="profile-training-heading" title="Training and seminars"
+          description="Training titles, providers, dates and training hours."
+          action={canEdit && <AddButton label="Add training record"
+            onClick={() => openEditor({ kind: "training" })}/>}/>
+        {profile.trainings.length === 0
+          ? <p className="text-sm text-muted-foreground">No training or seminars are recorded.</p>
+          : <DataTable label="Training and seminar records" rows={profile.trainings}
+            actions={canEdit ? training => <>
+              <EditButton label={`Edit training ${training.trainingTitle}`}
+                onClick={() => openEditor({ kind: "training", record: training })}/>
+              <DeleteButton label={`Delete training ${training.trainingTitle}`}
+                onClick={() => requestDelete({
+                  kind: "training", id: training.id, rowVersion: training.rowVersion,
+                  label: `training record "${training.trainingTitle}"`,
+                })}/>
+            </> : undefined}
+            columns={[
+              { header: "Training", render: training => training.trainingTitle },
+              { header: "Provider", render: training => training.provider },
+              { header: "Dates", render: training => dateRange(training.startDate, training.endDate) },
+              { header: "Hours", render: training => formatHours(training.trainingHours) },
+            ]}/>}
+      </section>
+
+      <section aria-labelledby="profile-skill-heading" className="space-y-3">
+        <SectionHeader id="profile-skill-heading" title="Skills"
+          description="Skill names, categories and proficiency levels."
+          action={canEdit && <AddButton label="Add skill" onClick={() => openEditor({ kind: "skill" })}/>}/>
+        {profile.skills.length === 0
+          ? <p className="text-sm text-muted-foreground">No skills are recorded.</p>
+          : <DataTable label="Skill records" rows={profile.skills}
+            actions={canEdit ? skill => <>
+              <EditButton label={`Edit skill ${skill.skillName}`}
+                onClick={() => openEditor({ kind: "skill", record: skill })}/>
+              <DeleteButton label={`Delete skill ${skill.skillName}`}
+                onClick={() => requestDelete({
+                  kind: "skill", id: skill.id, rowVersion: skill.rowVersion,
+                  label: `skill ${skill.skillName}`,
+                })}/>
+            </> : undefined}
+            columns={[
+              { header: "Skill", render: skill => skill.skillName },
+              { header: "Category", render: skill => skill.category },
+              { header: "Proficiency", render: skill => skill.proficiency },
+            ]}/>}
+      </section>
+
+      <section aria-labelledby="profile-reference-heading" className="space-y-3">
+        <SectionHeader id="profile-reference-heading" title="Professional references"
+          description="Reference names, relationships and contact details."
+          action={canEdit && <AddButton label="Add reference"
+            onClick={() => openEditor({ kind: "reference" })}/>}/>
+        {profile.references.length === 0
+          ? <p className="text-sm text-muted-foreground">No professional references are recorded.</p>
+          : <DataTable label="Professional reference records" rows={profile.references}
+            actions={canEdit ? reference => <>
+              <EditButton label={`Edit reference ${reference.referenceName}`}
+                onClick={() => openEditor({ kind: "reference", record: reference })}/>
+              <DeleteButton label={`Delete reference ${reference.referenceName}`}
+                onClick={() => requestDelete({
+                  kind: "reference", id: reference.id, rowVersion: reference.rowVersion,
+                  label: `reference ${reference.referenceName}`,
+                })}/>
+            </> : undefined}
+            columns={[
+              { header: "Name", render: reference => reference.referenceName },
+              { header: "Relationship", render: reference => reference.relationship },
+              {
+                header: "Contact details", className: "min-w-56 max-w-80",
+                render: reference => <span className="whitespace-pre-wrap">{reference.contactDetails}</span>,
+              },
+            ]}/>}
+      </section>
+
       {!canEdit && !profile.isArchived && <Alert variant="info" role="status">
         You have read-only access to the employee profile. Contact an administrator to make changes.
       </Alert>}
@@ -388,6 +707,20 @@ export default function EmployeeProfileDialog({
       return <EmergencyContactForm {...callbacks} record={current.record}/>
     if (current.kind === "family")
       return <FamilyMemberForm {...callbacks} record={current.record}/>
+    if (current.kind === "education")
+      return <EducationForm {...callbacks} record={current.record}/>
+    if (current.kind === "work")
+      return <WorkExperienceForm {...callbacks} record={current.record}/>
+    if (current.kind === "eligibility")
+      return <EligibilityForm {...callbacks} record={current.record}/>
+    if (current.kind === "license")
+      return <LicenseForm {...callbacks} record={current.record}/>
+    if (current.kind === "training")
+      return <TrainingForm {...callbacks} record={current.record}/>
+    if (current.kind === "skill")
+      return <SkillForm {...callbacks} record={current.record}/>
+    if (current.kind === "reference")
+      return <ReferenceForm {...callbacks} record={current.record}/>
     return <GovernmentIdentificationForm {...callbacks} record={current.record}/>
   }
 

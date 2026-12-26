@@ -111,6 +111,88 @@ export const employeeGovernmentIdentificationSchema = z.object({
 })
 export type EmployeeGovernmentIdentification = z.infer<typeof employeeGovernmentIdentificationSchema>
 
+export const employeeEducationSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  educationLevel: z.string(),
+  school: z.string(),
+  degree: z.string().nullable().optional(),
+  startDate: z.string(),
+  endDate: z.string().nullable().optional(),
+  honors: z.string().nullable().optional(),
+  ...auditFields,
+})
+export type EmployeeEducation = z.infer<typeof employeeEducationSchema>
+
+export const employeeWorkExperienceSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  employer: z.string(),
+  position: z.string(),
+  startDate: z.string(),
+  endDate: z.string().nullable().optional(),
+  responsibilities: z.string().nullable().optional(),
+  ...auditFields,
+})
+export type EmployeeWorkExperience = z.infer<typeof employeeWorkExperienceSchema>
+
+export const employeeEligibilitySchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  eligibilityType: z.string(),
+  rating: z.string().nullable().optional(),
+  examinationDate: z.string(),
+  licenseReference: z.string().nullable().optional(),
+  ...auditFields,
+})
+export type EmployeeEligibility = z.infer<typeof employeeEligibilitySchema>
+
+export const employeeLicenseSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  licenseName: z.string(),
+  licenseNumber: z.string(),
+  issuingAuthority: z.string(),
+  issueDate: z.string(),
+  expirationDate: z.string().nullable().optional(),
+  isExpired: z.boolean().default(false),
+  isExpiringSoon: z.boolean().default(false),
+  ...auditFields,
+})
+export type EmployeeLicense = z.infer<typeof employeeLicenseSchema>
+
+export const employeeTrainingSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  trainingTitle: z.string(),
+  provider: z.string(),
+  startDate: z.string(),
+  endDate: z.string().nullable().optional(),
+  trainingHours: z.number(),
+  ...auditFields,
+})
+export type EmployeeTraining = z.infer<typeof employeeTrainingSchema>
+
+export const employeeSkillSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  skillName: z.string(),
+  category: z.string(),
+  proficiency: z.string(),
+  ...auditFields,
+})
+export type EmployeeSkill = z.infer<typeof employeeSkillSchema>
+
+export const employeeReferenceSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  referenceName: z.string(),
+  relationship: z.string(),
+  contactDetails: z.string(),
+  ...auditFields,
+})
+export type EmployeeReference = z.infer<typeof employeeReferenceSchema>
+
 export const employeeProfileSchema = z.object({
   employeeId: z.string(),
   isArchived: z.boolean().default(false),
@@ -121,6 +203,13 @@ export const employeeProfileSchema = z.object({
   emergencyContacts: z.array(employeeEmergencyContactSchema).default([]),
   familyMembers: z.array(employeeFamilyMemberSchema).default([]),
   governmentIdentifications: z.array(employeeGovernmentIdentificationSchema).default([]),
+  education: z.array(employeeEducationSchema).default([]),
+  workExperiences: z.array(employeeWorkExperienceSchema).default([]),
+  eligibilities: z.array(employeeEligibilitySchema).default([]),
+  licenses: z.array(employeeLicenseSchema).default([]),
+  trainings: z.array(employeeTrainingSchema).default([]),
+  skills: z.array(employeeSkillSchema).default([]),
+  references: z.array(employeeReferenceSchema).default([]),
 })
 export type EmployeeProfile = z.infer<typeof employeeProfileSchema>
 
@@ -267,6 +356,100 @@ export const governmentIdentificationFormSchema = z.object({
 })
 export type GovernmentIdentificationFormInput = z.infer<typeof governmentIdentificationFormSchema>
 
+function requiredPastDate(missingMessage: string, futureMessage: string) {
+  return z.string().trim()
+    .min(1, missingMessage)
+    .refine(value => value.length === 0 || isValidDateOnly(value), "Enter a valid date.")
+    .refine(value => !isValidDateOnly(value) || value <= todayDateOnly(), futureMessage)
+}
+
+function optionalPastDate(futureMessage: string) {
+  return optionalDate
+    .refine(value => !isValidDateOnly(value) || value <= todayDateOnly(), futureMessage)
+}
+
+function validatePeriod(
+  value: { startDate: string; endDate: string },
+  context: z.RefinementCtx,
+  message: string,
+) {
+  if (isValidDateOnly(value.startDate) && isValidDateOnly(value.endDate) && value.endDate < value.startDate) {
+    context.addIssue({ code: "custom", path: ["endDate"], message })
+  }
+}
+
+export const educationFormSchema = z.object({
+  educationLevel: z.string().trim().min(1, "Enter the education level.").max(100, "Use 100 characters or fewer."),
+  school: z.string().trim().min(1, "Enter the school or institution.").max(200, "Use 200 characters or fewer."),
+  degree: z.string().trim().max(200, "Use 200 characters or fewer."),
+  startDate: requiredPastDate("Enter the start date.", "Start date cannot be in the future."),
+  endDate: optionalPastDate("End date cannot be in the future."),
+  honors: z.string().trim().max(200, "Use 200 characters or fewer."),
+}).superRefine((value, context) => validatePeriod(value, context, "End date cannot precede the start date."))
+export type EducationFormInput = z.infer<typeof educationFormSchema>
+
+export const workExperienceFormSchema = z.object({
+  employer: z.string().trim().min(1, "Enter the employer.").max(200, "Use 200 characters or fewer."),
+  position: z.string().trim().min(1, "Enter the position or job title.").max(200, "Use 200 characters or fewer."),
+  startDate: requiredPastDate("Enter the start date.", "Start date cannot be in the future."),
+  endDate: optionalPastDate("End date cannot be in the future."),
+  responsibilities: z.string().trim().max(2000, "Use 2000 characters or fewer."),
+}).superRefine((value, context) => validatePeriod(value, context, "End date cannot precede the start date."))
+export type WorkExperienceFormInput = z.infer<typeof workExperienceFormSchema>
+
+export const eligibilityFormSchema = z.object({
+  eligibilityType: z.string().trim().min(1, "Enter the eligibility type.").max(200, "Use 200 characters or fewer."),
+  rating: z.string().trim().max(50, "Use 50 characters or fewer."),
+  examinationDate: requiredPastDate("Enter the examination date.", "Examination date cannot be in the future."),
+  licenseReference: z.string().trim().max(100, "Use 100 characters or fewer."),
+})
+export type EligibilityFormInput = z.infer<typeof eligibilityFormSchema>
+
+export const licenseFormSchema = z.object({
+  licenseName: z.string().trim().min(1, "Enter the license name or title.").max(200, "Use 200 characters or fewer."),
+  licenseNumber: z.string().trim().min(1, "Enter the license number.").max(100, "Use 100 characters or fewer."),
+  issuingAuthority: z.string().trim().min(1, "Enter the issuing authority.").max(200, "Use 200 characters or fewer."),
+  issueDate: requiredPastDate("Enter the issue date.", "Issue date cannot be in the future."),
+  expirationDate: optionalDate,
+}).superRefine((value, context) => {
+  if (isValidDateOnly(value.issueDate) && isValidDateOnly(value.expirationDate) &&
+      value.expirationDate < value.issueDate) {
+    context.addIssue({
+      code: "custom", path: ["expirationDate"], message: "Expiration date cannot precede the issue date.",
+    })
+  }
+})
+export type LicenseFormInput = z.infer<typeof licenseFormSchema>
+
+export const trainingFormSchema = z.object({
+  trainingTitle: z.string().trim().min(1, "Enter the training title.").max(200, "Use 200 characters or fewer."),
+  provider: z.string().trim().min(1, "Enter the training provider.").max(200, "Use 200 characters or fewer."),
+  startDate: requiredPastDate("Enter the start date.", "Start date cannot be in the future."),
+  endDate: optionalPastDate("End date cannot be in the future."),
+  trainingHours: z.string().trim()
+    .min(1, "Enter the training hours.")
+    .refine(value => /^-?\d+(\.\d{1,2})?$/.test(value), "Enter training hours with up to two decimal places.")
+    .refine(value => {
+      const hours = Number(value)
+      return Number.isFinite(hours) && hours > 0 && hours <= 10000
+    }, "Training hours must be greater than 0 and at most 10000."),
+}).superRefine((value, context) => validatePeriod(value, context, "End date cannot precede the start date."))
+export type TrainingFormInput = z.infer<typeof trainingFormSchema>
+
+export const skillFormSchema = z.object({
+  skillName: z.string().trim().min(1, "Enter the skill name.").max(150, "Use 150 characters or fewer."),
+  category: z.string().trim().min(1, "Enter the skill category.").max(100, "Use 100 characters or fewer."),
+  proficiency: z.string().trim().min(1, "Enter the proficiency level.").max(50, "Use 50 characters or fewer."),
+})
+export type SkillFormInput = z.infer<typeof skillFormSchema>
+
+export const referenceFormSchema = z.object({
+  referenceName: z.string().trim().min(1, "Enter the reference name.").max(200, "Use 200 characters or fewer."),
+  relationship: z.string().trim().min(1, "Enter the relationship.").max(100, "Use 100 characters or fewer."),
+  contactDetails: z.string().trim().min(1, "Enter the contact details.").max(300, "Use 300 characters or fewer."),
+})
+export type ReferenceFormInput = z.infer<typeof referenceFormSchema>
+
 const optionalText = (value: string) => value.trim() || null
 const trimmed = (value: string) => value.trim()
 
@@ -407,6 +590,141 @@ export function toGovernmentIdentificationPayload(
     number: trimmed(values.number),
     issueDate: optionalText(values.issueDate),
     expiryDate: optionalText(values.expiryDate),
+    ...(rowVersion !== undefined ? { rowVersion } : {}),
+  }
+}
+
+export type EducationPayload = {
+  educationLevel: string
+  school: string
+  degree: string | null
+  startDate: string
+  endDate: string | null
+  honors: string | null
+  rowVersion?: string
+}
+
+export function toEducationPayload(values: EducationFormInput, rowVersion?: string): EducationPayload {
+  return {
+    educationLevel: trimmed(values.educationLevel),
+    school: trimmed(values.school),
+    degree: optionalText(values.degree),
+    startDate: trimmed(values.startDate),
+    endDate: optionalText(values.endDate),
+    honors: optionalText(values.honors),
+    ...(rowVersion !== undefined ? { rowVersion } : {}),
+  }
+}
+
+export type WorkExperiencePayload = {
+  employer: string
+  position: string
+  startDate: string
+  endDate: string | null
+  responsibilities: string | null
+  rowVersion?: string
+}
+
+export function toWorkExperiencePayload(
+  values: WorkExperienceFormInput,
+  rowVersion?: string,
+): WorkExperiencePayload {
+  return {
+    employer: trimmed(values.employer),
+    position: trimmed(values.position),
+    startDate: trimmed(values.startDate),
+    endDate: optionalText(values.endDate),
+    responsibilities: optionalText(values.responsibilities),
+    ...(rowVersion !== undefined ? { rowVersion } : {}),
+  }
+}
+
+export type EligibilityPayload = {
+  eligibilityType: string
+  rating: string | null
+  examinationDate: string
+  licenseReference: string | null
+  rowVersion?: string
+}
+
+export function toEligibilityPayload(values: EligibilityFormInput, rowVersion?: string): EligibilityPayload {
+  return {
+    eligibilityType: trimmed(values.eligibilityType),
+    rating: optionalText(values.rating),
+    examinationDate: trimmed(values.examinationDate),
+    licenseReference: optionalText(values.licenseReference),
+    ...(rowVersion !== undefined ? { rowVersion } : {}),
+  }
+}
+
+export type LicensePayload = {
+  licenseName: string
+  licenseNumber: string
+  issuingAuthority: string
+  issueDate: string
+  expirationDate: string | null
+  rowVersion?: string
+}
+
+export function toLicensePayload(values: LicenseFormInput, rowVersion?: string): LicensePayload {
+  return {
+    licenseName: trimmed(values.licenseName),
+    licenseNumber: trimmed(values.licenseNumber),
+    issuingAuthority: trimmed(values.issuingAuthority),
+    issueDate: trimmed(values.issueDate),
+    expirationDate: optionalText(values.expirationDate),
+    ...(rowVersion !== undefined ? { rowVersion } : {}),
+  }
+}
+
+export type TrainingPayload = {
+  trainingTitle: string
+  provider: string
+  startDate: string
+  endDate: string | null
+  trainingHours: number
+  rowVersion?: string
+}
+
+export function toTrainingPayload(values: TrainingFormInput, rowVersion?: string): TrainingPayload {
+  return {
+    trainingTitle: trimmed(values.trainingTitle),
+    provider: trimmed(values.provider),
+    startDate: trimmed(values.startDate),
+    endDate: optionalText(values.endDate),
+    trainingHours: Number(trimmed(values.trainingHours)),
+    ...(rowVersion !== undefined ? { rowVersion } : {}),
+  }
+}
+
+export type SkillPayload = {
+  skillName: string
+  category: string
+  proficiency: string
+  rowVersion?: string
+}
+
+export function toSkillPayload(values: SkillFormInput, rowVersion?: string): SkillPayload {
+  return {
+    skillName: trimmed(values.skillName),
+    category: trimmed(values.category),
+    proficiency: trimmed(values.proficiency),
+    ...(rowVersion !== undefined ? { rowVersion } : {}),
+  }
+}
+
+export type ReferencePayload = {
+  referenceName: string
+  relationship: string
+  contactDetails: string
+  rowVersion?: string
+}
+
+export function toReferencePayload(values: ReferenceFormInput, rowVersion?: string): ReferencePayload {
+  return {
+    referenceName: trimmed(values.referenceName),
+    relationship: trimmed(values.relationship),
+    contactDetails: trimmed(values.contactDetails),
     ...(rowVersion !== undefined ? { rowVersion } : {}),
   }
 }
