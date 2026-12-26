@@ -11,6 +11,10 @@ import {
   type EmployeeFormInput,
   type EmployeePayload,
 } from "@/features/organization/employees/schemas/employee-schema"
+import type {
+  EmployeeDocument,
+  EmployeeDocumentType,
+} from "@/features/organization/employees/schemas/employee-document-schema"
 import {
   addressFormSchema,
   contactInformationFormSchema,
@@ -111,6 +115,10 @@ const LICENSE_EXPIRED_ID = "70000000-0000-0000-0000-000000000010"
 const TRAINING_ID = "70000000-0000-0000-0000-000000000011"
 const SKILL_ID = "70000000-0000-0000-0000-000000000012"
 const REFERENCE_ID = "70000000-0000-0000-0000-000000000013"
+const DOCUMENT_TYPE_PDS = "80000000-0000-0000-0000-000000000001"
+const DOCUMENT_PDS_ID = "90000000-0000-0000-0000-000000000001"
+const DOCUMENT_VERSION_V2_ID = "90000000-0000-0000-0000-000000000002"
+const DOCUMENT_VERSION_V1_ID = "90000000-0000-0000-0000-000000000003"
 
 function dayFromToday(offset: number): string {
   const date = new Date()
@@ -359,6 +367,29 @@ function installBackend(config: {
     profiles: seedProfiles(),
     archiveFailures: config.archiveFailures ?? 0,
     versionCounter: 0,
+    documentTypes: [{
+      id: DOCUMENT_TYPE_PDS, code: "PDS", name: "Personal Data Sheet",
+      description: "Completed Personal Data Sheet (CS Form 212).", isRequired: true, isActive: true,
+      sortOrder: 1, documentCount: 1, createdAtUtc: "2026-12-26T01:00:00Z", updatedAtUtc: null,
+      rowVersion: "type-rv",
+    }] as EmployeeDocumentType[],
+    documents: new Map<string, EmployeeDocument[]>([[ALEX_ID, [{
+      id: DOCUMENT_PDS_ID, employeeId: ALEX_ID, documentTypeId: DOCUMENT_TYPE_PDS,
+      documentTypeCode: "PDS", documentTypeName: "Personal Data Sheet", originalFileName: "pds-2026.pdf",
+      contentType: "application/pdf", fileSize: 2048, uploadedByUserId: ACTOR_ID,
+      uploadedAtUtc: "2026-12-26T01:00:00Z", expirationDate: dayFromToday(10), status: "Active",
+      isExpired: false, isExpiringSoon: true, versionCount: 2, currentVersionId: DOCUMENT_VERSION_V2_ID,
+      versions: [{
+        id: DOCUMENT_VERSION_V2_ID, versionNumber: 2, originalFileName: "pds-2026.pdf",
+        contentType: "application/pdf", fileSize: 2048, uploadedByUserId: ACTOR_ID,
+        uploadedAtUtc: "2026-12-26T01:00:00Z", createdAtUtc: "2026-12-26T01:00:00Z",
+      }, {
+        id: DOCUMENT_VERSION_V1_ID, versionNumber: 1, originalFileName: "pds-2025.pdf",
+        contentType: "application/pdf", fileSize: 1024, uploadedByUserId: ACTOR_ID,
+        uploadedAtUtc: "2026-01-05T01:00:00Z", createdAtUtc: "2026-01-05T01:00:00Z",
+      }],
+      createdAtUtc: "2026-12-26T01:00:00Z", updatedAtUtc: null, rowVersion: "doc-rv",
+    }]]]),
   }
   const parseBody = <T,>(init?: RequestInit) => JSON.parse(String(init?.body ?? "{}")) as T
   let profileCounter = 0
@@ -842,6 +873,132 @@ function installBackend(config: {
         return json({ message: "Not found." }, 404)
       }
       return json({ message: "Archived employee records are read-only." }, 400)
+    }
+
+    if (path === "/api/organization/document-types" && method === "GET") return json(state.documentTypes)
+    if (path === "/api/organization/document-types" && method === "POST") {
+      const body = parseBody<{
+        code: string; name: string; description?: string | null; isRequired?: boolean;
+        isActive?: boolean; sortOrder?: number
+      }>(init)
+      const code = body.code.trim().toUpperCase()
+      const name = body.name.trim()
+      if (state.documentTypes.some(type => type.code.toUpperCase() === code ||
+        type.name.toLowerCase() === name.toLowerCase()))
+        return json({ message: "A document type with this code or name already exists." }, 409)
+      const created: EmployeeDocumentType = {
+        id: crypto.randomUUID(), code, name, description: body.description?.trim() || null,
+        isRequired: body.isRequired ?? false, isActive: body.isActive ?? true,
+        sortOrder: body.sortOrder ?? 0, documentCount: 0,
+        createdAtUtc: "2026-12-26T01:00:00Z", updatedAtUtc: null, rowVersion: nextVersion("type"),
+      }
+      state.documentTypes.push(created)
+      return json(created)
+    }
+    const typeStatusMatch = path.match(/^\/api\/organization\/document-types\/([^/]+)\/status$/)
+    if (typeStatusMatch && method === "PUT") {
+      const type = state.documentTypes.find(item => item.id === typeStatusMatch[1])
+      if (!type) return json({ message: "Not found." }, 404)
+      const body = parseBody<{ isActive: boolean; rowVersion: string }>(init)
+      if (body.rowVersion !== type.rowVersion)
+        return json({ message: "Record changed. Reload and try again." }, 409)
+      type.isActive = body.isActive
+      type.rowVersion = nextVersion("type")
+      type.updatedAtUtc = "2026-12-26T02:00:00Z"
+      return json(type)
+    }
+    const typeMatch = path.match(/^\/api\/organization\/document-types\/([^/]+)$/)
+    if (typeMatch) {
+      const index = state.documentTypes.findIndex(item => item.id === typeMatch[1])
+      if (index < 0) return json({ message: "Not found." }, 404)
+      const type = state.documentTypes[index]
+      if (method === "PUT") {
+        const body = parseBody<{
+          code: string; name: string; description?: string | null; isRequired?: boolean;
+          isActive?: boolean; sortOrder?: number; rowVersion: string
+        }>(init)
+        if (body.rowVersion !== type.rowVersion)
+          return json({ message: "Record changed. Reload and try again." }, 409)
+        type.code = body.code.trim().toUpperCase()
+        type.name = body.name.trim()
+        type.description = body.description?.trim() || null
+        type.isRequired = body.isRequired ?? type.isRequired
+        type.isActive = body.isActive ?? type.isActive
+        type.sortOrder = body.sortOrder ?? type.sortOrder
+        type.rowVersion = nextVersion("type")
+        return json(type)
+      }
+      if (method === "DELETE") {
+        if (type.documentCount > 0)
+          return json({ message: "Document types referenced by employee documents cannot be deleted." }, 409)
+        state.documentTypes.splice(index, 1)
+        return Promise.resolve(new Response(null, { status: 204 }))
+      }
+      return json(type)
+    }
+    const documentContentMatch = path.match(
+      /^\/api\/organization\/employees\/([^/]+)\/documents\/([^/]+)\/versions\/([^/]+)\/content$/,
+    )
+    if (documentContentMatch && method === "GET") {
+      return Promise.resolve(new Response("%PDF-1.4", {
+        status: 200, headers: { "Content-Type": "application/pdf" },
+      }))
+    }
+    const documentReplaceMatch = path.match(
+      /^\/api\/organization\/employees\/([^/]+)\/documents\/([^/]+)\/replace$/,
+    )
+    if (documentReplaceMatch && method === "POST")
+      return json({ message: "Replacement uploads are not supported by this mock." }, 400)
+    const documentStatusMatch = path.match(
+      /^\/api\/organization\/employees\/([^/]+)\/documents\/([^/]+)\/status$/,
+    )
+    if (documentStatusMatch && method === "PUT") {
+      const list = state.documents.get(documentStatusMatch[1]) ?? []
+      const doc = list.find(item => item.id === documentStatusMatch[2])
+      if (!doc) return json({ message: "Not found." }, 404)
+      const body = parseBody<{ status: string; rowVersion: string }>(init)
+      if (body.rowVersion !== doc.rowVersion)
+        return json({ message: "Record changed. Reload and try again." }, 409)
+      doc.status = body.status
+      doc.rowVersion = nextVersion("document")
+      return json(doc)
+    }
+    const documentItemMatch = path.match(
+      /^\/api\/organization\/employees\/([^/]+)\/documents\/([^/]+)$/,
+    )
+    if (documentItemMatch) {
+      const list = state.documents.get(documentItemMatch[1]) ?? []
+      const index = list.findIndex(item => item.id === documentItemMatch[2])
+      if (index < 0) return json({ message: "Not found." }, 404)
+      const doc = list[index]
+      if (method === "PUT") {
+        const body = parseBody<{
+          documentTypeId: string; expirationDate?: string | null; rowVersion: string
+        }>(init)
+        if (body.rowVersion !== doc.rowVersion)
+          return json({ message: "Record changed. Reload and try again." }, 409)
+        const type = state.documentTypes.find(item => item.id === body.documentTypeId)
+        doc.documentTypeId = body.documentTypeId
+        doc.documentTypeCode = type?.code ?? doc.documentTypeCode
+        doc.documentTypeName = type?.name ?? doc.documentTypeName
+        doc.expirationDate = body.expirationDate ?? null
+        doc.rowVersion = nextVersion("document")
+        return json(doc)
+      }
+      if (method === "DELETE") {
+        const body = parseBody<{ rowVersion: string }>(init)
+        if (body.rowVersion !== doc.rowVersion)
+          return json({ message: "Record changed. Reload and try again." }, 409)
+        list.splice(index, 1)
+        return Promise.resolve(new Response(null, { status: 204 }))
+      }
+      return json(doc)
+    }
+    const documentsMatch = path.match(/^\/api\/organization\/employees\/([^/]+)\/documents$/)
+    if (documentsMatch) {
+      const list = state.documents.get(documentsMatch[1]) ?? []
+      if (method === "GET") return json(list)
+      return json({ message: "Uploads use XMLHttpRequest." }, 400)
     }
 
     const employeeMatch = path.match(/^\/api\/organization\/employees\/([^/]+)$/)
@@ -2346,5 +2503,160 @@ it("validates and normalizes professional background forms and payloads", () => 
   expect(toReferencePayload({ ...reference, referenceName: " Jane Doe " }, "rrv")).toEqual({
     referenceName: "Jane Doe", relationship: "Former Supervisor", contactDetails: "jane@example.com",
     rowVersion: "rrv",
+  })
+})
+
+it("manages Employee 201 personnel documents with validation, progress, preview, versions and document types", async () => {
+  store.dispatch(signedIn(session()))
+  const { api, state } = installBackend()
+  start()
+  expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
+
+  const profileDialog = within(await openProfileDialog("Manage 201 profile"))
+  expect(await profileDialog.findByText("12 Mabini Street")).toBeTruthy()
+  expect(callsTo(api, `/api/organization/employees/${ALEX_ID}/documents`)).toHaveLength(0)
+  fireEvent.click(profileDialog.getByRole("tab", { name: "Documents" }))
+
+  expect(await profileDialog.findByText("pds-2026.pdf")).toBeTruthy()
+  expect(profileDialog.getByText("Expiring soon")).toBeTruthy()
+  expect(callsTo(api, `/api/organization/employees/${ALEX_ID}/documents`, "GET")).toHaveLength(1)
+  expect(callsTo(api, "/api/organization/document-types", "GET")).toHaveLength(1)
+
+  // Version history lists every stored version with its own preview and download actions.
+  fireEvent.click(profileDialog.getByRole("button", { name: "Version history for pds-2026.pdf" }))
+  expect(await profileDialog.findByText("Version 1")).toBeTruthy()
+  expect(profileDialog.getByText("Current")).toBeTruthy()
+  const createObjectURL = vi.fn(() => "blob:document-preview")
+  const revokeObjectURL = vi.fn()
+  Object.defineProperty(URL, "createObjectURL", { value: createObjectURL, configurable: true })
+  Object.defineProperty(URL, "revokeObjectURL", { value: revokeObjectURL, configurable: true })
+  fireEvent.click(profileDialog.getByRole("button", { name: "Preview version 1 of pds-2026.pdf" }))
+  const previewFrame = await profileDialog.findByTitle("Preview of pds-2025.pdf") as HTMLIFrameElement
+  expect(previewFrame.getAttribute("src")).toBe("blob:document-preview")
+  expect(callsTo(api,
+    `/api/organization/employees/${ALEX_ID}/documents/${DOCUMENT_PDS_ID}/versions/${DOCUMENT_VERSION_V1_ID}/content`,
+    "GET")).toHaveLength(1)
+  fireEvent.click(profileDialog.getByRole("button", { name: "Close preview" }))
+  expect(revokeObjectURL).toHaveBeenCalledWith("blob:document-preview")
+
+  // Upload rejects unsupported files on the client, then shows progress for a valid PDF.
+  fireEvent.click(profileDialog.getByRole("button", { name: "Upload document" }))
+  const uploadForm = await profileDialog.findByRole("form", { name: "Upload document form" })
+  const fileInput = formField(uploadForm, "File")
+  fireEvent.change(fileInput, {
+    target: { files: [new File(["plain text"], "notes.txt", { type: "text/plain" })] },
+  })
+  expect(await within(uploadForm).findByText(/Only PDF, JPEG, PNG and DOCX files are allowed/)).toBeTruthy()
+  expect((within(uploadForm).getByRole("button", { name: "Upload file" }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.change(fileInput, {
+    target: { files: [new File(["%PDF-1.4"], "appointment.pdf", { type: "application/pdf" })] },
+  })
+  expect(within(uploadForm).queryByText(/Only PDF, JPEG, PNG and DOCX files are allowed/)).toBeNull()
+  fireEvent.change(formField(uploadForm, "Document type"), { target: { value: DOCUMENT_TYPE_PDS } })
+
+  const uploads: FormData[] = []
+  let progressPending: ((event: ProgressEvent) => void) | null = null
+  let completePending: ((body: unknown) => void) | null = null
+  class FakeXhr {
+    upload: { onprogress?: (event: ProgressEvent) => void } = {}
+    withCredentials = false
+    status = 200
+    statusText = "OK"
+    responseText = ""
+    onload?: () => void
+    onerror?: () => void
+    onabort?: () => void
+    open() { /* captured by the mock */ }
+    setRequestHeader() { /* captured by the mock */ }
+    getResponseHeader() { return "application/json" }
+    abort() { /* not used in this test */ }
+    send(form: FormData) {
+      uploads.push(form)
+      progressPending = event => { this.upload.onprogress?.(event) }
+      completePending = body => {
+        this.responseText = JSON.stringify(body)
+        this.onload?.()
+      }
+    }
+  }
+  vi.stubGlobal("XMLHttpRequest", FakeXhr)
+  fireEvent.click(within(uploadForm).getByRole("button", { name: "Upload file" }))
+  await waitFor(() => expect(completePending).not.toBeNull())
+  expect(uploads).toHaveLength(1)
+  expect(uploads[0].get("documentTypeId")).toBe(DOCUMENT_TYPE_PDS)
+  expect((uploads[0].get("file") as File).name).toBe("appointment.pdf")
+  progressPending!({ lengthComputable: true, loaded: 50, total: 100 } as ProgressEvent)
+  expect(await within(uploadForm).findByText("Uploading document: 50%")).toBeTruthy()
+  const uploadedVersionId = "90000000-0000-0000-0000-000000000004"
+  const uploadedDocument: EmployeeDocument = {
+    id: "90000000-0000-0000-0000-000000000005", employeeId: ALEX_ID,
+    documentTypeId: DOCUMENT_TYPE_PDS, documentTypeCode: "PDS", documentTypeName: "Personal Data Sheet",
+    originalFileName: "appointment.pdf", contentType: "application/pdf", fileSize: 16,
+    uploadedByUserId: ACTOR_ID, uploadedAtUtc: "2026-12-26T02:00:00Z", expirationDate: null,
+    status: "Active", isExpired: false, isExpiringSoon: false, versionCount: 1,
+    currentVersionId: uploadedVersionId, versions: [{
+      id: uploadedVersionId, versionNumber: 1, originalFileName: "appointment.pdf",
+      contentType: "application/pdf", fileSize: 16, uploadedByUserId: ACTOR_ID,
+      uploadedAtUtc: "2026-12-26T02:00:00Z", createdAtUtc: "2026-12-26T02:00:00Z",
+    }], createdAtUtc: "2026-12-26T02:00:00Z", updatedAtUtc: null, rowVersion: "doc-uploaded-rv",
+  }
+  state.documents.get(ALEX_ID)!.push(uploadedDocument)
+  state.documentTypes[0].documentCount += 1
+  completePending!(uploadedDocument)
+  expect(await profileDialog.findByText("Document uploaded.")).toBeTruthy()
+  expect(await profileDialog.findByText("appointment.pdf")).toBeTruthy()
+
+  // Archive and restore send row-versioned status requests.
+  fireEvent.click(profileDialog.getByRole("button", { name: "Archive pds-2026.pdf" }))
+  await waitFor(() => expect(callsTo(api,
+    `/api/organization/employees/${ALEX_ID}/documents/${DOCUMENT_PDS_ID}/status`, "PUT")).toHaveLength(1))
+  expect(bodyOf<{ status: string; rowVersion: string }>(callsTo(api,
+    `/api/organization/employees/${ALEX_ID}/documents/${DOCUMENT_PDS_ID}/status`, "PUT")[0])).toEqual({
+    status: "Archived", rowVersion: "doc-rv",
+  })
+  expect(await profileDialog.findByText("Document archived.")).toBeTruthy()
+  fireEvent.click(await profileDialog.findByRole("button", { name: "Restore pds-2026.pdf" }))
+  expect(await profileDialog.findByText("Document restored.")).toBeTruthy()
+
+  // Metadata editing updates type and expiration; deletion asks for confirmation.
+  fireEvent.click(profileDialog.getByRole("button", { name: "Edit metadata for appointment.pdf" }))
+  const metadataForm = await profileDialog.findByRole("form", { name: "Edit document metadata form" })
+  fill(metadataForm, "Expiration date", "2030-12-31")
+  fireEvent.click(within(metadataForm).getByRole("button", { name: "Save document details" }))
+  expect(await profileDialog.findByText("Document details updated.")).toBeTruthy()
+  const metadataPuts = callsTo(api, `/api/organization/employees/${ALEX_ID}/documents/${uploadedDocument.id}`, "PUT")
+  expect(metadataPuts).toHaveLength(1)
+  expect(bodyOf<{ documentTypeId: string; expirationDate: string | null; rowVersion: string }>(metadataPuts[0]))
+    .toEqual({ documentTypeId: DOCUMENT_TYPE_PDS, expirationDate: "2030-12-31", rowVersion: "doc-uploaded-rv" })
+  expect(await profileDialog.findByText(/Expires 2030-12-31/)).toBeTruthy()
+
+  fireEvent.click(profileDialog.getByRole("button", { name: "Delete appointment.pdf" }))
+  fireEvent.click(await profileDialog.findByRole("button", { name: "Confirm delete" }))
+  expect(await profileDialog.findByText("Document deleted.")).toBeTruthy()
+  const documentDeletes = callsTo(api, `/api/organization/employees/${ALEX_ID}/documents/${uploadedDocument.id}`, "DELETE")
+  expect(documentDeletes).toHaveLength(1)
+  expect(bodyOf<{ rowVersion: string }>(documentDeletes[0])).toEqual({ rowVersion: "document-rv-3" })
+  await waitFor(() => expect(profileDialog.queryByText("appointment.pdf")).toBeNull())
+
+  // Configurable document types can be added and validated for duplicates.
+  fireEvent.click(profileDialog.getByRole("button", { name: "Manage document types" }))
+  const typesPanel = await profileDialog.findByRole("region", { name: "Document type management" })
+  expect(within(typesPanel).getByText("Personal Data Sheet")).toBeTruthy()
+  fireEvent.click(within(typesPanel).getByRole("button", { name: "Add document type" }))
+  const typeForm = within(typesPanel).getByRole("form", { name: "Document type form" })
+  fill(typeForm, "Document type code", "MEDICAL")
+  fill(typeForm, "Document type name", "Medical Record")
+  fill(typeForm, "Document type description", "Annual medical examination")
+  fill(typeForm, "Sort order", "2")
+  fireEvent.click(within(typeForm).getByRole("button", { name: "Save document type" }))
+  expect(await profileDialog.findByText("Medical Record")).toBeTruthy()
+  const typePosts = callsTo(api, "/api/organization/document-types", "POST")
+  expect(typePosts).toHaveLength(1)
+  expect(bodyOf<{
+    code: string; name: string; description: string | null; isRequired: boolean;
+    isActive: boolean; sortOrder: number
+  }>(typePosts[0])).toEqual({
+    code: "MEDICAL", name: "Medical Record", description: "Annual medical examination",
+    isRequired: false, isActive: true, sortOrder: 2,
   })
 })

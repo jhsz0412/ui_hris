@@ -17,6 +17,7 @@ import {
   deleteEmployeeTraining,
   deleteEmployeeWorkExperience,
 } from "@/features/organization/employees/api/employee-profile-api"
+import EmployeeDocumentsSection from "@/features/organization/employees/components/EmployeeDocumentsSection"
 import {
   AddressForm,
   ContactInformationForm,
@@ -250,6 +251,7 @@ export default function EmployeeProfileDialog({
   const [editor, setEditor] = useState<ProfileEditor | null>(null)
   const [deleting, setDeleting] = useState<ProfileDeleteTarget | null>(null)
   const [notice, setNotice] = useState("")
+  const [section, setSection] = useState<"profile" | "documents">("profile")
 
   const deleteMutation = useEmployeeProfileMutation(employeeId,
     (variables: ProfileDeleteTarget) => {
@@ -313,6 +315,17 @@ export default function EmployeeProfileDialog({
     const contact = profile.contactInformation ?? null
 
     return <div className="space-y-5">
+      <div role="tablist" aria-label="Employee 201 sections" className="flex flex-wrap gap-1 rounded-lg border border-border bg-muted/30 p-1">
+        <Button type="button" role="tab" aria-selected={section === "profile"}
+          variant={section === "profile" ? "default" : "ghost"} size="sm"
+          onClick={() => setSection("profile")}>Profile</Button>
+        <Button type="button" role="tab" aria-selected={section === "documents"}
+          variant={section === "documents" ? "default" : "ghost"} size="sm"
+          onClick={() => setSection("documents")}>Documents</Button>
+      </div>
+      {section === "documents"
+        ? <EmployeeDocumentsSection employeeId={employeeId} canManage={canManage} isArchived={profile.isArchived}/>
+        : <>
       {profile.isArchived && <Alert variant="info" role="status">
         This employee record is archived and read-only.
       </Alert>}
@@ -692,6 +705,7 @@ export default function EmployeeProfileDialog({
       {!canEdit && !profile.isArchived && <Alert variant="info" role="status">
         You have read-only access to the employee profile. Contact an administrator to make changes.
       </Alert>}
+        </>}
     </div>
   }
 

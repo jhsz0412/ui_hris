@@ -1,0 +1,854 @@
+import { useEffect, useMemo, useRef, useState } from "react"
+import { Download, Eye, FileText, History, Pencil, Plus, Trash2, Upload } from "lucide-react"
+import { Alert } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import { FormField } from "@/components/ui/form-field"
+import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
+import {
+  createDocumentType,
+  deleteDocumentType,
+  deleteEmployeeDocument,
+  fetchDocumentContent,
+  replaceEmployeeDocument,
+  setDocumentTypeStatus,
+  setEmployeeDocumentStatus,
+  updateDocumentType,
+  updateEmployeeDocument,
+  uploadEmployeeDocument,
+} from "@/features/organization/employees/api/employee-document-api"
+import {
+  useDocumentTypeMutation,
+  useDocumentTypes,
+  useEmployeeDocumentMutation,
+  useEmployeeDocuments,
+} from "@/features/organization/employees/hooks/use-employee-documents"
+import {
+  DOCUMENT_FILE_ACCEPT,
+  documentFileExtension,
+  documentMetadataFormSchema,
+  documentTypeFormSchema,
+  formatFileSize,
+  toDocumentMetadataPayload,
+  toDocumentTypePayload,
+  validateDocumentFile,
+  type DocumentMetadataPayload,
+  type DocumentTypePayload,
+  type EmployeeDocument,
+  type EmployeeDocumentType,
+  type EmployeeDocumentVersion,
+} from "@/features/organization/employees/schemas/employee-document-schema"
+
+type TypeFormState = {
+  id: string | null
+  rowVersion: string
+  code: string
+  name: string
+  description: string
+  isRequired: boolean
+  isActive: boolean
+  sortOrder: string
+}
+
+type TypeMutation =
+  | { kind: "create"; values: DocumentTypePayload }
+  | { kind: "update"; id: string; values: DocumentTypePayload }
+  | { kind: "status"; id: string; isActive: boolean; rowVersion: string }
+  | { kind: "delete"; id: string }
+
+type PreviewState = { key: string; fileName: string; contentType: string; url: string }
+
+function formatDate(value?: string | null): string {
+  return value ? value.slice(0, 10) : "—"
+}
+
+function errorMessage(error: unknown, fallback: string): string {
+  return error instanceof Error && error.message ? error.message : fallback
+}
+
+function UploadProgress({ percent, label }: { percent: number; label: string }) {
+  return <div className="space-y-1">
+    <div role="progressbar" aria-label={label} aria-valuemin={0} aria-valuemax={100}
+      aria-valuenow={percent} className="h-2 w-full overflow-hidden rounded-full bg-muted">
+      <div className="h-full rounded-full bg-primary transition-all" style={{ width: `${percent}%` }}/>
+    </div>
+    <p className="text-xs text-muted-foreground">{label}: {percent}%</p>
+  </div>
+}
+
+function previewKind(contentType: string, fileName: string): "pdf" | "image" | "other" {
+  if (contentType.toLowerCase().includes("pdf") || documentFileExtension(fileName) === ".pdf") return "pdf"
+  if (contentType.toLowerCase().startsWith("image/")) return "image"
+  return "other"
+}
+
+export default function EmployeeDocumentsSection({
+  employeeId,
+  canManage,
+  isArchived,
+}: {
+  employeeId: string
+  canManage: boolean
+  isArchived: boolean
+}) {
+  const documentsQuery = useEmployeeDocuments(employeeId)
+  const typesQuery = useDocumentTypes(true)
+  const documents = useMemo(() => documentsQuery.data ?? [], [documentsQuery.data])
+  const types = useMemo(
+    () => [...(typesQuery.data ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
+    [typesQuery.data],
+  )
+  const activeTypes = useMemo(() => types.filter(type => type.isActive), [types])
+  const editable = canManage && !isArchived
+
+  const [notice, setNotice] = useState("")
+  const [actionError, setActionError] = useState("")
+
+  const [uploadOpen, setUploadOpen] = useState(false)
+  const [uploadTypeId, setUploadTypeId] = useState("")
+  const [uploadExpiration, setUploadExpiration] = useState("")
+  const [uploadFile, setUploadFile] = useState<File | null>(null)
+  const [uploadFileError, setUploadFileError] = useState("")
+  const [uploadError, setUploadError] = useState("")
+  const [uploadProgress, setUploadProgress] = useState<number | null>(null)
+
+  const [replacingId, setReplacingId] = useState<string | null>(null)
+  const [replaceFile, setReplaceFile] = useState<File | null>(null)
+  const [replaceExpiration, setReplaceExpiration] = useState("")
+  const [replaceFileError, setReplaceFileError] = useState("")
+  const [replaceError, setReplaceError] = useState("")
+  const [replaceProgress, setReplaceProgress] = useState<number | null>(null)
+
+  const [editingMetaId, setEditingMetaId] = useState<string | null>(null)
+  const [metaTypeId, setMetaTypeId] = useState("")
+  const [metaExpiration, setMetaExpiration] = useState("")
+  const [metaError, setMetaError] = useState("")
+
+  const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [historyId, setHistoryId] = useState<string | null>(null)
+  const [preview, setPreview] = useState<PreviewState | null>(null)
+  const [previewLoading, setPreviewLoading] = useState<string | null>(null)
+  const [downloadingKey, setDownloadingKey] = useState<string | null>(null)
+  const previewUrlRef = useRef<string | null>(null)
+
+  const [typesOpen, setTypesOpen] = useState(false)
+  const [typeForm, setTypeForm] = useState<TypeFormState | null>(null)
+  const [typeError, setTypeError] = useState("")
+
+  useEffect(() => () => {
+    if (previewUrlRef.current && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(previewUrlRef.current)
+  }, [])
+
+  const uploadMutation = useEmployeeDocumentMutation<
+    { file: File; documentTypeId: string; expirationDate: string | null; onProgress: (percent: number) => void }
+  >(employeeId, variables => uploadEmployeeDocument(employeeId, variables))
+
+  const replaceMutation = useEmployeeDocumentMutation<
+    { documentId: string; file: File; expirationDate: string | null; rowVersion: string; onProgress: (percent: number) => void }
+  >(employeeId, variables => replaceEmployeeDocument(employeeId, variables.documentId, variables))
+
+  const metadataMutation = useEmployeeDocumentMutation<{ documentId: string; values: DocumentMetadataPayload }>(
+    employeeId,
+    variables => updateEmployeeDocument(employeeId, variables.documentId, variables.values),
+  )
+
+  const statusMutation = useEmployeeDocumentMutation<{ documentId: string; status: "Active" | "Archived"; rowVersion: string }>(
+    employeeId,
+    variables => setEmployeeDocumentStatus(employeeId, variables.documentId, variables.status, variables.rowVersion),
+  )
+
+  const deleteMutation = useEmployeeDocumentMutation<{ documentId: string; rowVersion: string }, void>(
+    employeeId,
+    variables => deleteEmployeeDocument(employeeId, variables.documentId, variables.rowVersion),
+  )
+
+  const typeMutation = useDocumentTypeMutation((variables: TypeMutation) => {
+    if (variables.kind === "create") return createDocumentType(variables.values)
+    if (variables.kind === "update") return updateDocumentType(variables.id, variables.values)
+    if (variables.kind === "status") return setDocumentTypeStatus(variables.id, variables.isActive, variables.rowVersion)
+    return deleteDocumentType(variables.id).then(() => undefined as unknown as EmployeeDocumentType)
+  })
+
+  function closePreview() {
+    if (previewUrlRef.current && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(previewUrlRef.current)
+    previewUrlRef.current = null
+    setPreview(null)
+  }
+
+  async function openPreview(doc: EmployeeDocument, version: EmployeeDocumentVersion) {
+    const key = `${doc.id}:${version.id}`
+    setActionError("")
+    setNotice("")
+    if (typeof URL.createObjectURL !== "function") {
+      setActionError("Preview is not supported in this browser. Download the file instead.")
+      return
+    }
+    setPreviewLoading(key)
+    try {
+      const blob = await fetchDocumentContent(employeeId, doc.id, version.id, "inline")
+      if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
+      const url = URL.createObjectURL(blob)
+      previewUrlRef.current = url
+      setPreview({
+        key,
+        fileName: version.originalFileName,
+        contentType: version.contentType || blob.type || "",
+        url,
+      })
+    } catch (error) {
+      setActionError(errorMessage(error, "Unable to load the preview."))
+    } finally {
+      setPreviewLoading(current => current === key ? null : current)
+    }
+  }
+
+  async function downloadVersion(doc: EmployeeDocument, version: EmployeeDocumentVersion) {
+    const key = `${doc.id}:${version.id}`
+    setActionError("")
+    setNotice("")
+    if (typeof URL.createObjectURL !== "function") {
+      setActionError("Download is not supported in this browser.")
+      return
+    }
+    setDownloadingKey(key)
+    try {
+      const blob = await fetchDocumentContent(employeeId, doc.id, version.id, "attachment")
+      const url = URL.createObjectURL(blob)
+      const anchor = document.createElement("a")
+      anchor.href = url
+      anchor.download = version.originalFileName
+      document.body.appendChild(anchor)
+      anchor.click()
+      anchor.remove()
+      window.setTimeout(() => URL.revokeObjectURL(url), 0)
+    } catch (error) {
+      setActionError(errorMessage(error, "Unable to download the file."))
+    } finally {
+      setDownloadingKey(current => current === key ? null : current)
+    }
+  }
+
+  function pickUploadFile(file: File | null) {
+    setUploadFile(file)
+    setUploadFileError(file ? validateDocumentFile(file) ?? "" : "")
+  }
+
+  function pickReplaceFile(file: File | null) {
+    setReplaceFile(file)
+    setReplaceFileError(file ? validateDocumentFile(file) ?? "" : "")
+  }
+
+  function closeUploadPanel() {
+    if (uploadMutation.isPending) return
+    setUploadOpen(false)
+    setUploadError("")
+    setUploadFileError("")
+    setUploadFile(null)
+    setUploadExpiration("")
+    setUploadTypeId("")
+    setUploadProgress(null)
+  }
+
+  async function handleUpload(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    setUploadError("")
+    const fileError = validateDocumentFile(uploadFile)
+    if (fileError) {
+      setUploadFileError(fileError)
+      return
+    }
+    if (!uploadTypeId) {
+      setUploadError("Select a document type.")
+      return
+    }
+    setUploadProgress(0)
+    try {
+      await uploadMutation.mutateAsync({
+        file: uploadFile!,
+        documentTypeId: uploadTypeId,
+        expirationDate: uploadExpiration || null,
+        onProgress: setUploadProgress,
+      })
+      setUploadOpen(false)
+      setUploadFile(null)
+      setUploadExpiration("")
+      setUploadTypeId("")
+      setUploadProgress(null)
+      setNotice("Document uploaded.")
+    } catch (error) {
+      setUploadError(errorMessage(error, "Unable to upload the document."))
+      setUploadProgress(null)
+    }
+  }
+
+  function openReplacePanel(doc: EmployeeDocument) {
+    setActionError("")
+    setEditingMetaId(null)
+    setDeletingId(null)
+    setReplaceFile(null)
+    setReplaceFileError("")
+    setReplaceError("")
+    setReplaceProgress(null)
+    setReplaceExpiration(doc.expirationDate ?? "")
+    setReplacingId(doc.id)
+  }
+
+  function closeReplacePanel() {
+    if (replaceMutation.isPending) return
+    setReplacingId(null)
+    setReplaceFile(null)
+    setReplaceFileError("")
+    setReplaceError("")
+    setReplaceProgress(null)
+  }
+
+  async function handleReplace(event: React.FormEvent<HTMLFormElement>, doc: EmployeeDocument) {
+    event.preventDefault()
+    setReplaceError("")
+    const fileError = validateDocumentFile(replaceFile)
+    if (fileError) {
+      setReplaceFileError(fileError)
+      return
+    }
+    setReplaceProgress(0)
+    try {
+      await replaceMutation.mutateAsync({
+        documentId: doc.id,
+        file: replaceFile!,
+        expirationDate: replaceExpiration || null,
+        rowVersion: doc.rowVersion,
+        onProgress: setReplaceProgress,
+      })
+      setReplacingId(null)
+      setReplaceFile(null)
+      setReplaceProgress(null)
+      setNotice("Document replaced. A new version was saved.")
+    } catch (error) {
+      setReplaceError(errorMessage(error, "Unable to replace the document."))
+      setReplaceProgress(null)
+    }
+  }
+
+  function openMetadataEditor(doc: EmployeeDocument) {
+    setActionError("")
+    setReplacingId(null)
+    setDeletingId(null)
+    setMetaTypeId(doc.documentTypeId)
+    setMetaExpiration(doc.expirationDate ?? "")
+    setMetaError("")
+    setEditingMetaId(doc.id)
+  }
+
+  async function handleMetadata(event: React.FormEvent<HTMLFormElement>, doc: EmployeeDocument) {
+    event.preventDefault()
+    setMetaError("")
+    const parsed = documentMetadataFormSchema.safeParse({ documentTypeId: metaTypeId, expirationDate: metaExpiration })
+    if (!parsed.success) {
+      setMetaError(parsed.error.issues[0]?.message ?? "Check the document details.")
+      return
+    }
+    try {
+      await metadataMutation.mutateAsync({
+        documentId: doc.id,
+        values: toDocumentMetadataPayload(parsed.data, doc.rowVersion),
+      })
+      setEditingMetaId(null)
+      setNotice("Document details updated.")
+    } catch (error) {
+      setMetaError(errorMessage(error, "Unable to update the document details."))
+    }
+  }
+
+  async function toggleStatus(doc: EmployeeDocument) {
+    setActionError("")
+    setNotice("")
+    const nextStatus = doc.status === "Archived" ? "Active" : "Archived"
+    try {
+      await statusMutation.mutateAsync({ documentId: doc.id, status: nextStatus, rowVersion: doc.rowVersion })
+      setNotice(nextStatus === "Archived" ? "Document archived." : "Document restored.")
+    } catch (error) {
+      setActionError(errorMessage(error, "Unable to update the document status."))
+    }
+  }
+
+  async function confirmDelete(doc: EmployeeDocument) {
+    setActionError("")
+    setNotice("")
+    try {
+      await deleteMutation.mutateAsync({ documentId: doc.id, rowVersion: doc.rowVersion })
+      setDeletingId(null)
+      if (historyId === doc.id) setHistoryId(null)
+      if (preview?.key.startsWith(`${doc.id}:`)) closePreview()
+      setNotice("Document deleted.")
+    } catch (error) {
+      setActionError(errorMessage(error, "Unable to delete the document."))
+    }
+  }
+
+  function openTypeCreate() {
+    setTypeError("")
+    setTypeForm({
+      id: null,
+      rowVersion: "",
+      code: "",
+      name: "",
+      description: "",
+      isRequired: false,
+      isActive: true,
+      sortOrder: String(types.length + 1),
+    })
+  }
+
+  function openTypeEdit(type: EmployeeDocumentType) {
+    setTypeError("")
+    setTypeForm({
+      id: type.id,
+      rowVersion: type.rowVersion,
+      code: type.code,
+      name: type.name,
+      description: type.description ?? "",
+      isRequired: type.isRequired,
+      isActive: type.isActive,
+      sortOrder: String(type.sortOrder),
+    })
+  }
+
+  async function handleTypeSubmit(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (!typeForm) return
+    setTypeError("")
+    const parsed = documentTypeFormSchema.safeParse({
+      code: typeForm.code,
+      name: typeForm.name,
+      description: typeForm.description,
+      isRequired: typeForm.isRequired,
+      isActive: typeForm.isActive,
+      sortOrder: typeForm.sortOrder,
+    })
+    if (!parsed.success) {
+      setTypeError(parsed.error.issues[0]?.message ?? "Check the document type details.")
+      return
+    }
+    try {
+      if (typeForm.id) {
+        await typeMutation.mutateAsync({
+          kind: "update",
+          id: typeForm.id,
+          values: toDocumentTypePayload(parsed.data, typeForm.rowVersion),
+        })
+      } else {
+        await typeMutation.mutateAsync({ kind: "create", values: toDocumentTypePayload(parsed.data) })
+      }
+      setTypeForm(null)
+      setNotice("Document type saved.")
+    } catch (error) {
+      setTypeError(errorMessage(error, "Unable to save the document type."))
+    }
+  }
+
+  async function toggleTypeStatus(type: EmployeeDocumentType) {
+    setTypeError("")
+    setNotice("")
+    try {
+      await typeMutation.mutateAsync({
+        kind: "status",
+        id: type.id,
+        isActive: !type.isActive,
+        rowVersion: type.rowVersion,
+      })
+      setNotice(type.isActive ? "Document type deactivated." : "Document type activated.")
+    } catch (error) {
+      setTypeError(errorMessage(error, "Unable to update the document type."))
+    }
+  }
+
+  async function removeType(type: EmployeeDocumentType) {
+    setTypeError("")
+    setNotice("")
+    try {
+      await typeMutation.mutateAsync({ kind: "delete", id: type.id })
+      if (typeForm?.id === type.id) setTypeForm(null)
+      setNotice("Document type deleted.")
+    } catch (error) {
+      setTypeError(errorMessage(error, "Unable to delete the document type."))
+    }
+  }
+
+  function selectTypeOptions(currentTypeId?: string): EmployeeDocumentType[] {
+    if (!currentTypeId || activeTypes.some(type => type.id === currentTypeId)) return activeTypes
+    return types
+  }
+
+  return <div className="space-y-4">
+    <div className="flex flex-wrap items-start justify-between gap-2">
+      <div>
+        <h3 id="profile-documents-heading" className="text-sm font-semibold text-foreground">Personnel documents</h3>
+        <p className="text-xs text-muted-foreground">
+          Private 201 records with upload validation, preview, download, replacement and version history.
+        </p>
+      </div>
+      {editable && <div className="flex flex-wrap gap-2">
+        <Button type="button" variant="outline" size="sm"
+          onClick={() => {
+            setTypesOpen(open => !open)
+            setTypeForm(null)
+            setTypeError("")
+          }}>
+          {typesOpen ? "Hide document types" : "Manage document types"}
+        </Button>
+        <Button type="button" size="sm" onClick={() => {
+          setUploadOpen(open => !open)
+          setUploadError("")
+          setActionError("")
+        }}>
+          <Upload size={14} aria-hidden="true"/> {uploadOpen ? "Close upload" : "Upload document"}
+        </Button>
+      </div>}
+    </div>
+
+    {notice && <Alert variant="success" role="status">{notice}</Alert>}
+    {actionError && <Alert variant="destructive">{actionError}</Alert>}
+
+    {preview && <section aria-label="Document preview" className="space-y-2 rounded-lg border border-border bg-card p-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-semibold text-foreground">Preview: {preview.fileName}</h4>
+        <Button type="button" variant="outline" size="xs" onClick={closePreview}>Close preview</Button>
+      </div>
+      {previewKind(preview.contentType, preview.fileName) === "pdf"
+        ? <iframe title={`Preview of ${preview.fileName}`} src={preview.url}
+          className="h-96 w-full rounded border border-border bg-background"/>
+        : previewKind(preview.contentType, preview.fileName) === "image"
+          ? <img src={preview.url} alt={`Preview of ${preview.fileName}`}
+            className="max-h-96 w-auto rounded border border-border bg-background"/>
+          : <p className="text-sm text-muted-foreground">
+            Inline preview is not available for this file type. Download the file to view it.
+          </p>}
+    </section>}
+
+    {editable && uploadOpen && <form onSubmit={handleUpload} className="space-y-3 rounded-lg border border-border bg-card p-4"
+      aria-label="Upload document form">
+      <h4 className="text-sm font-semibold text-foreground">Upload document</h4>
+      {uploadError && <Alert variant="destructive">{uploadError}</Alert>}
+      <div className="grid gap-3 sm:grid-cols-2">
+        <FormField label="Document type" htmlFor="document-upload-type" required>
+          <Select id="document-upload-type" value={uploadTypeId}
+            onChange={event => setUploadTypeId(event.target.value)} disabled={uploadMutation.isPending}>
+            <option value="">Select a document type</option>
+            {activeTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
+          </Select>
+        </FormField>
+        <FormField label="Expiration date" htmlFor="document-upload-expiration"
+          description="Optional. Used for licenses, clearances and other expiring documents.">
+          <Input id="document-upload-expiration" type="date" value={uploadExpiration}
+            onChange={event => setUploadExpiration(event.target.value)} disabled={uploadMutation.isPending}/>
+        </FormField>
+      </div>
+      <FormField label="File" htmlFor="document-upload-file" required error={uploadFileError || undefined}
+        description="PDF, JPEG, PNG or DOCX. Maximum 10 MB. File contents are checked by the server before storage.">
+        <Input id="document-upload-file" type="file" accept={DOCUMENT_FILE_ACCEPT}
+          onChange={event => pickUploadFile(event.target.files?.[0] ?? null)} disabled={uploadMutation.isPending}/>
+      </FormField>
+      {uploadProgress !== null && <UploadProgress percent={uploadProgress} label="Uploading document"/>}
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="outline" onClick={closeUploadPanel} disabled={uploadMutation.isPending}>
+          Cancel
+        </Button>
+        <Button type="submit" disabled={uploadMutation.isPending || Boolean(uploadFileError)}>
+          {uploadMutation.isPending ? "Uploading…" : "Upload file"}
+        </Button>
+      </div>
+    </form>}
+
+    {editable && typesOpen && <section aria-label="Document type management"
+      className="space-y-3 rounded-lg border border-border bg-card p-4">
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <h4 className="text-sm font-semibold text-foreground">Document types</h4>
+        {!typeForm && <Button type="button" variant="outline" size="sm" onClick={openTypeCreate}>
+          <Plus size={14} aria-hidden="true"/> Add document type
+        </Button>}
+      </div>
+      {typeError && <Alert variant="destructive">{typeError}</Alert>}
+      {typeForm && <form onSubmit={handleTypeSubmit} className="space-y-3 rounded-lg border border-border bg-muted/20 p-3"
+        aria-label="Document type form">
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormField label="Document type code" htmlFor="document-type-code" required>
+            <Input id="document-type-code" value={typeForm.code}
+              onChange={event => setTypeForm({ ...typeForm, code: event.target.value })}
+              disabled={typeMutation.isPending}/>
+          </FormField>
+          <FormField label="Document type name" htmlFor="document-type-name" required>
+            <Input id="document-type-name" value={typeForm.name}
+              onChange={event => setTypeForm({ ...typeForm, name: event.target.value })}
+              disabled={typeMutation.isPending}/>
+          </FormField>
+        </div>
+        <FormField label="Document type description" htmlFor="document-type-description">
+          <Input id="document-type-description" value={typeForm.description}
+            onChange={event => setTypeForm({ ...typeForm, description: event.target.value })}
+            disabled={typeMutation.isPending}/>
+        </FormField>
+        <FormField label="Sort order" htmlFor="document-type-sort-order" required>
+          <Input id="document-type-sort-order" inputMode="numeric" value={typeForm.sortOrder}
+            onChange={event => setTypeForm({ ...typeForm, sortOrder: event.target.value })}
+            disabled={typeMutation.isPending}/>
+        </FormField>
+        <div className="flex flex-wrap gap-4">
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <input type="checkbox" className="size-4 accent-primary" checked={typeForm.isRequired}
+              onChange={event => setTypeForm({ ...typeForm, isRequired: event.target.checked })}
+              disabled={typeMutation.isPending}/>
+            Required document type
+          </label>
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <input type="checkbox" className="size-4 accent-primary" checked={typeForm.isActive}
+              onChange={event => setTypeForm({ ...typeForm, isActive: event.target.checked })}
+              disabled={typeMutation.isPending}/>
+            Active
+          </label>
+        </div>
+        <div className="flex flex-wrap justify-end gap-2">
+          <Button type="button" variant="outline" onClick={() => setTypeForm(null)} disabled={typeMutation.isPending}>
+            Cancel
+          </Button>
+          <Button type="submit" disabled={typeMutation.isPending}>
+            {typeMutation.isPending ? "Saving…" : "Save document type"}
+          </Button>
+        </div>
+      </form>}
+      {typesQuery.isPending
+        ? <p role="status">Loading document types…</p>
+        : typesQuery.isError
+          ? <Alert variant="destructive">{typesQuery.error.message}</Alert>
+          : types.length === 0
+            ? <p className="text-sm text-muted-foreground">No document types are configured.</p>
+            : <ul className="divide-y divide-border rounded-lg border border-border">
+              {types.map(type => <li key={type.id} className="flex flex-wrap items-start justify-between gap-2 p-2.5">
+                <div className="min-w-0 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-sm font-medium text-foreground">{type.name}</span>
+                    <Badge variant="outline">{type.code}</Badge>
+                    {type.isRequired && <Badge variant="info">Required</Badge>}
+                    <Badge variant={type.isActive ? "success" : "muted"}>
+                      {type.isActive ? "Active" : "Inactive"}
+                    </Badge>
+                  </div>
+                  <p className="text-xs text-muted-foreground">
+                    {type.description || "No description."} · {type.documentCount}
+                    {type.documentCount === 1 ? " document" : " documents"}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-1.5">
+                  <Button type="button" variant="outline" size="xs"
+                    aria-label={`Edit document type ${type.name}`} onClick={() => openTypeEdit(type)}>
+                    <Pencil size={12} aria-hidden="true"/> Edit
+                  </Button>
+                  <Button type="button" variant="outline" size="xs"
+                    aria-label={`${type.isActive ? "Deactivate" : "Activate"} document type ${type.name}`}
+                    onClick={() => void toggleTypeStatus(type)} disabled={typeMutation.isPending}>
+                    {type.isActive ? "Deactivate" : "Activate"}
+                  </Button>
+                  <Button type="button" variant="destructive" size="xs"
+                    aria-label={`Delete document type ${type.name}`}
+                    onClick={() => void removeType(type)}
+                    disabled={typeMutation.isPending || type.documentCount > 0}>
+                    <Trash2 size={12} aria-hidden="true"/> Delete
+                  </Button>
+                </div>
+              </li>)}
+            </ul>}
+      {typesQuery.isError && <Button type="button" variant="outline" size="sm"
+        onClick={() => void typesQuery.refetch()} disabled={typesQuery.isFetching}>Retry</Button>}
+    </section>}
+
+    {documentsQuery.isPending
+      ? <p role="status">Loading personnel documents…</p>
+      : documentsQuery.isError
+        ? <div className="space-y-3">
+          <Alert variant="destructive">{documentsQuery.error.message}</Alert>
+          <Button type="button" variant="outline" onClick={() => void documentsQuery.refetch()}
+            disabled={documentsQuery.isFetching}>Retry</Button>
+        </div>
+        : documents.length === 0
+          ? <p className="text-sm text-muted-foreground">No personnel documents are recorded.</p>
+          : <ul className="space-y-3">
+            {documents.map(doc => {
+              const currentVersion = doc.versions.find(version => version.id === doc.currentVersionId) ??
+                doc.versions[0]
+              const documentKey = doc.id
+              return <li key={doc.id} className="space-y-3 rounded-lg border border-border bg-card p-3">
+                <div className="flex flex-wrap items-start justify-between gap-2">
+                  <div className="min-w-0 space-y-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <FileText size={16} className="text-muted-foreground" aria-hidden="true"/>
+                      <Badge variant="outline">{doc.documentTypeName || doc.documentTypeCode}</Badge>
+                      <p className="break-all text-sm font-medium text-foreground">{doc.originalFileName}</p>
+                      {doc.status === "Archived" && <Badge variant="muted">Archived</Badge>}
+                      {doc.isExpired
+                        ? <Badge variant="destructive">Expired</Badge>
+                        : doc.isExpiringSoon
+                          ? <Badge variant="warning">Expiring soon</Badge>
+                          : <Badge variant="success">Active</Badge>}
+                    </div>
+                    <p className="text-xs text-muted-foreground">
+                      {`Uploaded ${formatDate(doc.uploadedAtUtc)} · ${formatFileSize(doc.fileSize)} · ${doc.contentType} · ${doc.expirationDate ? `Expires ${doc.expirationDate}` : "No expiration"} · Version ${doc.versionCount}`}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-1.5">
+                    {currentVersion && <>
+                      <Button type="button" variant="outline" size="xs"
+                        aria-label={`Preview ${doc.originalFileName}`}
+                        onClick={() => void openPreview(doc, currentVersion)}
+                        disabled={previewLoading === `${documentKey}:${currentVersion.id}`}>
+                        <Eye size={12} aria-hidden="true"/>
+                        {previewLoading === `${documentKey}:${currentVersion.id}` ? "Loading…" : "Preview"}
+                      </Button>
+                      <Button type="button" variant="outline" size="xs"
+                        aria-label={`Download ${doc.originalFileName}`}
+                        onClick={() => void downloadVersion(doc, currentVersion)}
+                        disabled={downloadingKey === `${documentKey}:${currentVersion.id}`}>
+                        <Download size={12} aria-hidden="true"/>
+                        {downloadingKey === `${documentKey}:${currentVersion.id}` ? "Downloading…" : "Download"}
+                      </Button>
+                    </>}
+                    <Button type="button" variant="outline" size="xs"
+                      aria-label={`Version history for ${doc.originalFileName}`}
+                      onClick={() => setHistoryId(historyId === doc.id ? null : doc.id)}>
+                      <History size={12} aria-hidden="true"/> History ({doc.versionCount})
+                    </Button>
+                    {editable && doc.status !== "Archived" && <Button type="button" variant="outline" size="xs"
+                      aria-label={`Replace ${doc.originalFileName}`}
+                      onClick={() => openReplacePanel(doc)}>
+                      <Upload size={12} aria-hidden="true"/> Replace
+                    </Button>}
+                    {editable && <Button type="button" variant="outline" size="xs"
+                      aria-label={`Edit metadata for ${doc.originalFileName}`}
+                      onClick={() => openMetadataEditor(doc)}>
+                      <Pencil size={12} aria-hidden="true"/> Edit metadata
+                    </Button>}
+                    {editable && <Button type="button" variant="outline" size="xs"
+                      aria-label={`${doc.status === "Archived" ? "Restore" : "Archive"} ${doc.originalFileName}`}
+                      onClick={() => void toggleStatus(doc)} disabled={statusMutation.isPending}>
+                      {doc.status === "Archived" ? "Restore" : "Archive"}
+                    </Button>}
+                    {editable && <Button type="button" variant="destructive" size="xs"
+                      aria-label={`Delete ${doc.originalFileName}`}
+                      onClick={() => {
+                        setDeletingId(deletingId === doc.id ? null : doc.id)
+                        setReplacingId(null)
+                        setEditingMetaId(null)
+                      }}>
+                      <Trash2 size={12} aria-hidden="true"/> Delete
+                    </Button>}
+                  </div>
+                </div>
+
+                {historyId === doc.id && <section aria-label={`Version history for ${doc.originalFileName}`}
+                  className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Version history</h4>
+                  <ul className="space-y-2">
+                    {[...doc.versions].sort((a, b) => b.versionNumber - a.versionNumber).map(version => <li key={version.id}
+                      className="flex flex-wrap items-center justify-between gap-2 text-sm">
+                      <div className="min-w-0">
+                        <span className="font-medium text-foreground">Version {version.versionNumber}</span>
+                        <span className="break-all text-muted-foreground">
+                          {` · ${version.originalFileName} · ${formatFileSize(version.fileSize)} · ${formatDate(version.uploadedAtUtc)}`}
+                        </span>
+                        {version.id === doc.currentVersionId && <Badge variant="info" className="ml-2">Current</Badge>}
+                      </div>
+                      <div className="flex flex-wrap gap-1.5">
+                        <Button type="button" variant="outline" size="xs"
+                          aria-label={`Preview version ${version.versionNumber} of ${doc.originalFileName}`}
+                          onClick={() => void openPreview(doc, version)}
+                          disabled={previewLoading === `${documentKey}:${version.id}`}>
+                          <Eye size={12} aria-hidden="true"/>
+                          {previewLoading === `${documentKey}:${version.id}` ? "Loading…" : "Preview"}
+                        </Button>
+                        <Button type="button" variant="outline" size="xs"
+                          aria-label={`Download version ${version.versionNumber} of ${doc.originalFileName}`}
+                          onClick={() => void downloadVersion(doc, version)}
+                          disabled={downloadingKey === `${documentKey}:${version.id}`}>
+                          <Download size={12} aria-hidden="true"/>
+                          {downloadingKey === `${documentKey}:${version.id}` ? "Downloading…" : "Download"}
+                        </Button>
+                      </div>
+                    </li>)}
+                  </ul>
+                </section>}
+
+                {editable && replacingId === doc.id && <form onSubmit={event => handleReplace(event, doc)}
+                  className="space-y-3 rounded-lg border border-border bg-muted/20 p-3" aria-label="Replace document form">
+                  <h4 className="text-sm font-semibold text-foreground">Replace document</h4>
+                  <p className="text-xs text-muted-foreground">
+                    Uploading a new file creates the next version and keeps earlier versions available.
+                  </p>
+                  {replaceError && <Alert variant="destructive">{replaceError}</Alert>}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <FormField label="Replacement file" htmlFor={`replace-file-${doc.id}`} required
+                      error={replaceFileError || undefined} description="PDF, JPEG, PNG or DOCX. Maximum 10 MB.">
+                      <Input id={`replace-file-${doc.id}`} type="file" accept={DOCUMENT_FILE_ACCEPT}
+                        onChange={event => pickReplaceFile(event.target.files?.[0] ?? null)}
+                        disabled={replaceMutation.isPending}/>
+                    </FormField>
+                    <FormField label="Replacement expiration date" htmlFor={`replace-expiration-${doc.id}`}>
+                      <Input id={`replace-expiration-${doc.id}`} type="date" value={replaceExpiration}
+                        onChange={event => setReplaceExpiration(event.target.value)}
+                        disabled={replaceMutation.isPending}/>
+                    </FormField>
+                  </div>
+                  {replaceProgress !== null && <UploadProgress percent={replaceProgress} label="Uploading replacement"/>}
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button type="button" variant="outline" onClick={closeReplacePanel}
+                      disabled={replaceMutation.isPending}>Cancel</Button>
+                    <Button type="submit" disabled={replaceMutation.isPending || Boolean(replaceFileError)}>
+                      {replaceMutation.isPending ? "Replacing…" : "Replace file"}
+                    </Button>
+                  </div>
+                </form>}
+
+                {editable && editingMetaId === doc.id && <form onSubmit={event => handleMetadata(event, doc)}
+                  className="space-y-3 rounded-lg border border-border bg-muted/20 p-3" aria-label="Edit document metadata form">
+                  <h4 className="text-sm font-semibold text-foreground">Edit document details</h4>
+                  {metaError && <Alert variant="destructive">{metaError}</Alert>}
+                  <div className="grid gap-3 sm:grid-cols-2">
+                    <FormField label="Document type" htmlFor={`meta-type-${doc.id}`} required>
+                      <Select id={`meta-type-${doc.id}`} value={metaTypeId}
+                        onChange={event => setMetaTypeId(event.target.value)} disabled={metadataMutation.isPending}>
+                        {selectTypeOptions(doc.documentTypeId).map(type => <option key={type.id} value={type.id}>
+                          {type.name}{type.isActive ? "" : " (inactive)"}
+                        </option>)}
+                      </Select>
+                    </FormField>
+                    <FormField label="Expiration date" htmlFor={`meta-expiration-${doc.id}`}>
+                      <Input id={`meta-expiration-${doc.id}`} type="date" value={metaExpiration}
+                        onChange={event => setMetaExpiration(event.target.value)}
+                        disabled={metadataMutation.isPending}/>
+                    </FormField>
+                  </div>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button type="button" variant="outline" onClick={() => setEditingMetaId(null)}
+                      disabled={metadataMutation.isPending}>Cancel</Button>
+                    <Button type="submit" disabled={metadataMutation.isPending}>
+                      {metadataMutation.isPending ? "Saving…" : "Save document details"}
+                    </Button>
+                  </div>
+                </form>}
+
+                {editable && deletingId === doc.id && <div className="space-y-3 rounded-lg border border-destructive-border bg-destructive-subtle p-3">
+                  <Alert variant="warning" role="status">
+                    {`Delete ${doc.originalFileName}? This removes the document and its version history and cannot be undone.`}
+                  </Alert>
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button type="button" variant="outline" onClick={() => setDeletingId(null)}
+                      disabled={deleteMutation.isPending}>Cancel</Button>
+                    <Button type="button" variant="destructive" onClick={() => void confirmDelete(doc)}
+                      disabled={deleteMutation.isPending}>
+                      {deleteMutation.isPending ? "Deleting…" : "Confirm delete"}
+                    </Button>
+                  </div>
+                </div>}
+              </li>
+            })}
+          </ul>}
+  </div>
+}
