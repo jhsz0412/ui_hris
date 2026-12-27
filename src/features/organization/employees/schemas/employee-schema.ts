@@ -2,6 +2,8 @@ import { z } from "zod"
 
 export const employeeSchema = z.object({
   id: z.string(),
+  companyId: z.string().optional(),
+  personId: z.string().optional(),
   employeeNumber: z.string(),
   firstName: z.string(),
   middleName: z.string().nullable().optional(),
@@ -65,6 +67,7 @@ export const employeeAssignmentSchema = z.object({
   effectiveFrom: z.string(),
   effectiveTo: z.string().nullable().optional(),
   isCurrent: z.boolean().default(false),
+  isPrimary: z.boolean().default(true),
   reason: z.string(),
   changedByUserId: z.string().nullable().optional(),
   personnelActionId: z.string().nullable().optional(),

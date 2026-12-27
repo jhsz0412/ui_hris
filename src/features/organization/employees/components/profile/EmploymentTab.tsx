@@ -9,6 +9,7 @@ import {
 import type { Employee } from "@/features/organization/employees/schemas/employee-schema"
 import { ProfileDetail, SectionHeader } from "./ProfileShared"
 import { formatTimestamp, valueOrDash } from "./profile-utils"
+import EmploymentCompanyActions from "@/features/organization/companies/EmploymentCompanyActions"
 
 export default function EmploymentTab({
   employee,
@@ -32,6 +33,7 @@ export default function EmploymentTab({
   const editable = canManage && !employee.isArchived
 
   return <div className="space-y-6">
+    {editable && <EmploymentCompanyActions employee={employee} />}
     <section aria-labelledby="employment-master-heading" className="space-y-3">
       <SectionHeader
         id="employment-master-heading"
@@ -107,7 +109,7 @@ export default function EmploymentTab({
                   {`${item.departmentName ?? item.departmentId} · ${item.positionName ?? item.positionId} · ${item.employmentTypeName ?? item.employmentTypeId}`}
                 </p>
                 <Badge variant={item.isCurrent ? "success" : "muted"}>
-                  {item.isCurrent ? "Current" : "Closed"}
+                  {item.isCurrent ? "Current" : "Closed"} · {item.isPrimary ? "Primary" : "Secondary"}
                 </Badge>
               </div>
               <p className="text-xs text-muted-foreground">

@@ -6,6 +6,11 @@ export default {
   name: "Organization",
   routes: [
     {
+      path: "/organization/companies", permission: "companies.read", label: "Companies", title: "Companies",
+      detail: "Manage company configuration and access.", icon: Building2,
+      page: lazy(() => import("@/features/organization/companies/CompaniesPage")),
+    },
+    {
       path: "/organization/employees",
       permission: "employees.read",
       label: "Employees",
