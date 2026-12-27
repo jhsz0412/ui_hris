@@ -29,10 +29,14 @@ const auth = createSlice({
 export const { signedIn, signedOut, challenged, renewed } = auth.actions
 export const store = configureStore({ reducer: auth.reducer, devTools: false })
 let sessionGeneration = store.getState().generation
+let sessionUserId = store.getState().session?.userId ?? null
 store.subscribe(() => {
   if (sessionGeneration !== store.getState().generation) {
     sessionGeneration = store.getState().generation
-    companyContext.select(null, true)
+    const nextSession = store.getState().session
+    const nextUserId = nextSession?.userId ?? null
+    if (!nextSession || sessionUserId && sessionUserId !== nextUserId) companyContext.select(null, true)
+    sessionUserId = nextUserId
   }
 })
 export const useAuth = () => useSelector(({ session, challenge, notice }: State) => ({ session, challenge, notice }), shallowEqual)

@@ -31,7 +31,14 @@ async function authorizedSend(request: (token: string) => Promise<Response>) {
 
 export async function apiRequest<T>(path: string, options: RequestOptions & { onHeaders?: (headers: Headers) => void } = {}): Promise<T> {
   const generation = companyContext.generation
-  const scoped = { ...options, companyId: options.companyId === undefined ? companyContext.id : options.companyId,
+  const isRead = (options.method ?? "GET") === "GET"
+  const companyId = options.companyId === undefined
+    ? isRead ? companyContext.id : companyContext.ids.length > 1 ? companyContext.writeId : companyContext.id
+    : options.companyId
+  if (!isRead && companyContext.ids.length > 1 && !companyId)
+    throw new Error("Choose a company for this change in the company selector.")
+  const scoped = { ...options, companyId,
+    companyIds: isRead ? companyContext.ids : undefined,
     signal: AbortSignal.any([companyContext.signal, ...(options.signal ? [options.signal] : [])]) }
   const response = options.anonymous
     ? await send(path, options)
@@ -45,27 +52,30 @@ export async function apiRequest<T>(path: string, options: RequestOptions & { on
 export async function apiUpload<T>(
   path: string,
   form: FormData,
-  options: { onProgress?: (percent: number) => void; signal?: AbortSignal } = {},
+  options: { onProgress?: (percent: number) => void; signal?: AbortSignal; companyId?: string; method?: "POST" | "PUT" } = {},
 ): Promise<T> {
   const generation = companyContext.generation
-  const companyId = companyContext.id
+  const companyId = options.companyId ?? (companyContext.ids.length > 1 ? companyContext.writeId : companyContext.id)
+  if (companyContext.ids.length > 1 && !companyId)
+    throw new Error("Choose a company for this change in the company selector.")
   const signal = AbortSignal.any([companyContext.signal, ...(options.signal ? [options.signal] : [])])
   const response = await authorizedSend(token => {
     signal.throwIfAborted()
-    return sendUpload(path, form, token, options.onProgress, signal, companyId)
+    return sendUpload(path, form, token, options.onProgress, signal, companyId, undefined, options.method ?? "POST")
   })
   const result = await readResponse<T>(response)
   assertCompanyGeneration(generation)
   return result
 }
 
-export async function apiBlobRequest(path: string, signal?: AbortSignal): Promise<Blob> {
+export async function apiBlobRequest(path: string, signal?: AbortSignal, requestedCompanyId?: string): Promise<Blob> {
   const generation = companyContext.generation
-  const companyId = companyContext.id
+  const companyId = requestedCompanyId ?? companyContext.id
+  const companyIds = requestedCompanyId ? [requestedCompanyId] : companyContext.ids
   signal = AbortSignal.any([companyContext.signal, ...(signal ? [signal] : [])])
   const response = await authorizedSend(token => {
     signal?.throwIfAborted()
-    return send(path, { signal, companyId }, token)
+    return send(path, { signal, companyId, companyIds }, token)
   })
   if (!response.ok) await throwResponseError(response)
   const result = await response.blob()

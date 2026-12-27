@@ -11,6 +11,7 @@ export type Profile = {
   mustChangePassword: boolean
   departmentId: string | null
   employeeId: string | null
+  defaultCompanyId?: string | null
 }
 
 export const sessionInfoSchema = z.object({

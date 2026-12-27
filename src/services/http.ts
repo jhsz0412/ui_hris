@@ -6,6 +6,7 @@ export type RequestOptions = {
   anonymous?: boolean
   signal?: AbortSignal
   companyId?: string | null
+  companyIds?: string[]
 }
 
 export async function send(path: string, options: RequestOptions, token?: string) {
@@ -17,6 +18,7 @@ export async function send(path: string, options: RequestOptions, token?: string
     headers: {
       "X-HRIS-CSRF": "1",
       ...(options.companyId && { "X-Company-Id": options.companyId }),
+      ...(options.companyIds?.length && { "X-Company-Ids": options.companyIds.join(",") }),
       ...(body !== undefined && { "Content-Type": "application/json" }),
       ...(token && { Authorization: "Bearer " + token }),
     },
@@ -34,6 +36,8 @@ export function sendUpload(
   onProgress?: (percent: number) => void,
   signal?: AbortSignal,
   companyId?: string | null,
+  companyIds?: string[],
+  method: "POST" | "PUT" = "POST",
 ): Promise<Response> {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) {
@@ -41,10 +45,11 @@ export function sendUpload(
       return
     }
     const xhr = new XMLHttpRequest()
-    xhr.open("POST", base + path)
+    xhr.open(method, base + path)
     xhr.withCredentials = true
     xhr.setRequestHeader("X-HRIS-CSRF", "1")
     if (companyId) xhr.setRequestHeader("X-Company-Id", companyId)
+    if (companyIds?.length) xhr.setRequestHeader("X-Company-Ids", companyIds.join(","))
     xhr.setRequestHeader("Authorization", "Bearer " + token)
     xhr.upload.onprogress = event => {
       if (event.lengthComputable && event.total > 0 && onProgress) {

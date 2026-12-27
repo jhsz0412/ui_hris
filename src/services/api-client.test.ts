@@ -2,6 +2,7 @@ import { afterEach, expect, it, vi } from "vitest"
 import { signedIn, signedOut, store } from "@/app/store/store"
 import { logout, refreshSession } from "@/features/auth/api/session"
 import { apiRequest } from "@/services/api-client"
+import { companyContext } from "@/services/company-context"
 
 const session = (accessToken: string) => ({
   accessToken, expiresUtc: new Date(Date.now() + 60000).toISOString(), userId: "staff",
@@ -52,6 +53,29 @@ it("renews an expired token before sending a protected request", async () => {
   expect(await apiRequest("/private")).toBe("ok")
   expect(api.mock.calls[0][0]).toMatch(/users\/refresh$/)
   expect(api.mock.calls[1][1].headers.Authorization).toBe("Bearer new")
+})
+
+it("sends combined read scope and requires a specific write company", async () => {
+  store.dispatch(signedIn(session("multi")))
+  const companyA = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
+  const companyB = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+  companyContext.selectMany([companyA, companyB])
+  const api = vi.fn<typeof fetch>().mockImplementation(() => Promise.resolve(Response.json({ ok: true })))
+  vi.stubGlobal("fetch", api)
+
+  await apiRequest("/api/organization/departments")
+  const readHeaders = new Headers(api.mock.calls[0]?.[1]?.headers)
+  expect(readHeaders.get("X-Company-Ids")).toBe(`${companyA},${companyB}`)
+
+  await expect(apiRequest("/api/organization/departments", { method: "POST", body: {} }))
+    .rejects.toThrow(/choose a company/i)
+  expect(api).toHaveBeenCalledOnce()
+
+  companyContext.selectWriteCompany(companyB)
+  await apiRequest("/api/organization/departments", { method: "POST", body: {} })
+  const writeHeaders = new Headers(api.mock.calls[1]?.[1]?.headers)
+  expect(writeHeaders.get("X-Company-Id")).toBe(companyB)
+  expect(writeHeaders.get("X-Company-Ids")).toBeNull()
 })
 
 it("does not replay an operation as a different user", async () => {

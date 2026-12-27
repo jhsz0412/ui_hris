@@ -4,6 +4,7 @@ import { apiRequest } from "@/services/api-client"
 export type Company = {
   id: string; code: string; legalName: string; displayName: string; address: string | null
   country: string; currency: string; timeZone: string; isActive: boolean; rowVersion: string
+  logoUrl: string | null
 }
 export const useCompanies = () => useQuery({ queryKey: ["companies", "available"],
   queryFn: async ({ signal }) => {

@@ -56,6 +56,7 @@ function startSwitcher() {
 afterEach(() => {
   vi.unstubAllGlobals()
   localStorage.removeItem("hris.signedOut")
+  localStorage.removeItem("hris.company.selected")
   store.dispatch(signedOut(""))
 })
 
@@ -63,8 +64,8 @@ it("auto-selects a single authorized company and switches between two companies"
   store.dispatch(signedIn(session()))
   stubCompanies([companyA])
   const single = startSwitcher()
-  const select = await screen.findByLabelText("Company")
-  await waitFor(() => expect((select as HTMLSelectElement).value).toBe(companyA.id))
+  await screen.findByRole("button", { name: "Company selector, 1 selected" })
+  await waitFor(() => expect(companyContext.id).toBe(companyA.id))
   expect(companyContext.id).toBe(companyA.id)
   single.unmount()
   store.dispatch(signedOut(""))
@@ -73,17 +74,24 @@ it("auto-selects a single authorized company and switches between two companies"
   store.dispatch(signedIn(session()))
   stubCompanies([companyA, companyB])
   startSwitcher()
-  const selector = (await screen.findByLabelText("Company")) as HTMLSelectElement
-  await waitFor(() => expect(selector.disabled).toBe(false))
-  expect(selector.value).toBe("")
-  expect(screen.getByRole("option", { name: "Alpha Company (ALPHA)" })).toBeTruthy()
-  expect(screen.getByRole("option", { name: "Beta Company (BETA)" })).toBeTruthy()
+  const selector = await screen.findByRole("button", { name: "Company selector, 0 selected" })
+  await waitFor(() => expect((selector as HTMLButtonElement).disabled).toBe(false))
+  fireEvent.click(selector)
+  expect(screen.getByRole("checkbox", { name: "Alpha Company" })).toBeTruthy()
+  expect(screen.getByRole("checkbox", { name: "Beta Company" })).toBeTruthy()
 
   const before = companyContext.generation
-  fireEvent.change(selector, { target: { value: companyB.id } })
+  fireEvent.click(screen.getByRole("checkbox", { name: "Beta Company" }))
   expect(companyContext.id).toBe(companyB.id)
   expect(companyContext.generation).toBeGreaterThan(before)
-  await waitFor(() => expect((screen.getByLabelText("Company") as HTMLSelectElement).value).toBe(companyB.id))
+  expect(screen.getByRole("button", { name: "Company selector, 1 selected" })).toBeTruthy()
+  await waitFor(() => expect(screen.getByRole("checkbox", { name: "Alpha Company" })).toBeTruthy())
+  fireEvent.click(screen.getByRole("checkbox", { name: "Alpha Company" }))
+  await waitFor(() => expect(companyContext.ids).toEqual([companyB.id, companyA.id]))
+  expect(screen.getByRole("button", { name: "Company selector, 2 selected" })).toBeTruthy()
+  fireEvent.click(await screen.findByRole("radio", { name: "Use Alpha Company for new records" }))
+  expect(companyContext.writeId).toBe(companyA.id)
+  expect(JSON.parse(localStorage.getItem("hris.company.selected") ?? "[]")).toEqual([companyB.id, companyA.id])
 })
 
 let queryClient: QueryClient | undefined
