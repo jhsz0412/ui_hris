@@ -2,6 +2,12 @@
 
 The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, Identity and Organization administration pages (including company management and company switching), and database-driven Navigation with a Menu Items Management page. Identity, Organization and Navigation have working pages. The other 18 business modules have entry points for future development.
 
+## Approvals
+
+Approvals Phase 1 adds the backend domain model and database schema. The
+portal’s Approvals module entry has an empty route list. Workflow setup,
+approver tasks and application submission will become available in later phases.
+
 ## Application shell and company context
 
 The application shell places the company scope control in the sidebar header,
