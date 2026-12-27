@@ -1,12 +1,16 @@
 # HRIS staff portal
 
-The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, Identity and Organization administration pages (including company management and company switching), and database-driven Navigation with a Menu Items Management page. Identity, Organization and Navigation have working pages. The other 18 business modules have entry points for future development.
+The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, company administration and switching, database-driven menu management, and Approvals workflow management and route preview.
 
 ## Approvals
 
-Approvals Phase 1 adds the backend domain model and database schema. The
-portal’s Approvals module entry has an empty route list. Workflow setup,
-approver tasks and application submission will become available in later phases.
+Select one company and open **Administration → Approval Workflows** to view or
+preview company workflows. The page requires `approvals.workflows.read`.
+Administrators with `approvals.workflows.manage` can create drafts, set approval
+levels and coverage, save revisions, activate or deactivate workflows, and
+archive them. Use **Preview route** to check which workflow and approvers apply
+to an employee on a business date. Application submission and approver tasks
+remain for later phases.
 
 ## Application shell and company context
 
@@ -131,7 +135,7 @@ The 21 business modules live under `src/features`. Folder names use lowercase an
 
 Directory and list pages across Identity, Organization, Navigation and Account use the shared responsive directory pattern in `src/components/directory/` (`DirectorySurface`, `DirectoryRows`, `DirectoryState` and `DirectoryActions`). See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for the component contract, row/action conventions and responsive layout rules.
 
-- [Module registry](src/app/config/modules.ts) collects the definitions. A route declares its URL, permission, labels, icon and lazy page import. Empty route arrays keep the 18 future modules out of the router and dashboard quick links. The sidebar itself is not generated from this list; it comes from the backend Navigation module.
+- [Module registry](src/app/config/modules.ts) collects the definitions. A route declares its URL, permission, labels, icon and lazy page import. Empty route arrays keep the 17 future modules out of the router and dashboard quick links. The backend Navigation module supplies the sidebar.
 - [AppRouter](src/app/router/AppRouter.tsx) composes protected routes and permission guards. [AppLayout](src/components/layout/AppLayout.tsx) renders the shared shell and database-driven sidebar and breadcrumbs; the dashboard uses module metadata for quick links. Login leads to the dashboard. A required password change takes priority and hides the database navigation until the password is changed.
 - [AppProviders](src/app/providers/AppProviders.tsx) provides the Redux store for local session state and TanStack Query for server data. Scope query keys by module and resource, and by company when data is company-owned. Sign-out and company switches clear cached data. [Company context](src/services/company-context.ts) tracks selected company IDs, the write-company choice, request abort signal and generation used to discard stale responses.
 - [API client](src/services/api-client.ts) centralizes the base URL, JSON requests, bearer token, company headers, cancellation and error handling. Every request includes credentials and `X-HRIS-CSRF: 1`. The server enforces every permission and company boundary. `/api/users/me` currently returns the union of selected-company permission codes, while combined API operations require permission in every selected company. The portal may therefore display a menu item or control that receives a 403; treat UI permission checks as visibility hints.
