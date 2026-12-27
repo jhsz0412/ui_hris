@@ -9,8 +9,9 @@ preview company workflows. The page requires `approvals.workflows.read`.
 Administrators with `approvals.workflows.manage` can create drafts, set approval
 levels and coverage, save revisions, activate or deactivate workflows, and
 archive them. Use **Preview route** to check which workflow and approvers apply
-to an employee on a business date. Application submission and approver tasks
-remain for later phases.
+to an employee on a business date. Phase 3 adds internal execution services in
+the backend. Application submission and the approver inbox remain future
+portal features.
 
 ## Application shell and company context
 
