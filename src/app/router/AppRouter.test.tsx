@@ -1,9 +1,17 @@
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import AppProviders from "@/app/providers/AppProviders"
 import { MemoryRouter } from "react-router-dom"
 import AppRouter from "@/app/router/AppRouter"
 import { challenged, signedIn, signedOut, store } from "@/app/store/store"
+import { companyContext } from "@/services/company-context"
+
+const defaultCompany = { id: "11111111-1111-1111-1111-111111111111", code: "DEFAULT", displayName: "Default Company" }
+let unsubscribe: () => void
+beforeEach(() => { unsubscribe = store.subscribe(() => {
+  if (store.getState().session && !companyContext.id) companyContext.select(defaultCompany.id)
+}) })
+afterEach(() => unsubscribe())
 
 const session = () => ({ accessToken: crypto.randomUUID(), expiresUtc: new Date(Date.now() + 60000).toISOString() })
 const profile = { username: "STAFF", roles: [], permissions: [] }
@@ -57,7 +65,7 @@ const sampleNavigationTree = [
 
 function stubApi(api: (input: string, init?: RequestInit) => Promise<Response>) {
   vi.stubGlobal("fetch", vi.fn((input: string, init?: RequestInit) =>
-    String(input).includes("/api/navigation/tree")
+    String(input).includes("/api/companies/available") ? Promise.resolve(Response.json([defaultCompany])) : String(input).includes("/api/navigation/tree")
       ? Promise.resolve(Response.json(sampleNavigationTree))
       : api(input, init)))
 }
@@ -115,12 +123,19 @@ it("blocks direct navigation without identity.users.read", async () => {
 })
 
 it("returns to sign-in when the local lifetime ends", async () => {
-  store.dispatch(signedIn({ ...session(), expiresUtc: new Date(Date.now() + 100).toISOString() }))
+  store.dispatch(signedIn({ ...session(), expiresUtc: new Date(Date.now() + 60000).toISOString() }))
   stubApi(vi.fn().mockResolvedValueOnce(Response.json(profile))
     .mockResolvedValueOnce(new Response(null, {status: 401})))
   start()
-  expect(await screen.findByText(/Session expired/)).toBeTruthy()
-  expect(store.getState().session).toBeNull()
+  await screen.findByText("Welcome, STAFF")
+  const now = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 60001)
+  try {
+    document.dispatchEvent(new Event("visibilitychange"))
+    expect(await screen.findByText(/Session expired/)).toBeTruthy()
+    expect(store.getState().session).toBeNull()
+  } finally {
+    now.mockRestore()
+  }
 })
 
 it("clears a rejected session", async () => {

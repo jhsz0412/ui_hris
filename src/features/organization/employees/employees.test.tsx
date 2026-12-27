@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest"
+import { withCompanyFetch } from "@/test/company-fetch"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import AppProviders from "@/app/providers/AppProviders"
@@ -1037,7 +1038,7 @@ function installBackend(config: {
 
     return json({ message: "Not found." }, 404)
   })
-  vi.stubGlobal("fetch", api)
+  vi.stubGlobal("fetch", withCompanyFetch(api))
   return { api, state }
 }
 

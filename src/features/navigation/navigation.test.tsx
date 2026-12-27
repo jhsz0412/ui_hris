@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest"
+import { withCompanyFetch } from "@/test/company-fetch"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import AppProviders from "@/app/providers/AppProviders"
@@ -262,7 +263,7 @@ function installBackend(config: BackendConfig = {}) {
       return Promise.resolve(Response.json(state.audit))
     return Promise.resolve(new Response(null, { status: 404 }))
   })
-  vi.stubGlobal("fetch", api)
+  vi.stubGlobal("fetch", withCompanyFetch(api))
   return { api, state }
 }
 
@@ -543,7 +544,7 @@ it("recovers from a navigation configuration error with retry", async () => {
   const { api } = installBackend({ permissions: managePermissions, failSectionsOnce: true })
   start("/navigation/menus")
 
-  expect((await main().findByRole("alert")).textContent).toBe("Navigation service unavailable.")
+  expect((await screen.findByRole("alert")).textContent).toBe("Navigation service unavailable.")
   fireEvent.click(main().getByRole("button", { name: "Retry" }))
 
   expect(await main().findByRole("heading", { name: "Administration" })).toBeTruthy()
@@ -555,7 +556,7 @@ it("shows empty states when no navigation configuration exists", async () => {
   installBackend({ permissions: managePermissions, sections: [], items: [], tree: [] })
   start("/navigation/menus")
 
-  expect(await main().findByText("No menu sections configured yet.")).toBeTruthy()
+  expect(await screen.findByText("No menu sections configured yet.")).toBeTruthy()
   expect(main().getByRole("button", { name: "Create the first section" })).toBeTruthy()
   expect(main().getByRole("button", { name: "New item" }).hasAttribute("disabled")).toBe(true)
   expect(await screen.findByText("No navigation items available.")).toBeTruthy()

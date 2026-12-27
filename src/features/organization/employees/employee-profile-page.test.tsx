@@ -1,4 +1,5 @@
 import { afterEach, expect, it, vi } from "vitest"
+import { withCompanyFetch } from "@/test/company-fetch"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import AppProviders from "@/app/providers/AppProviders"
@@ -173,7 +174,7 @@ it("renders dedicated employee profile header, completeness overview, and lazy-l
     "employees.documents.manage",
   ]
 
-  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+  vi.stubGlobal("fetch", withCompanyFetch(vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
     calls.push(url)
     if (url.endsWith("/api/users/me")) return jsonResponse(makeAccount(perms))
@@ -186,7 +187,7 @@ it("renders dedicated employee profile header, completeness overview, and lazy-l
     if (url.endsWith(`/api/organization/employees/${EMP_ID}/documents`)) return jsonResponse([])
     if (url.endsWith("/api/organization/document-types")) return jsonResponse([])
     return jsonResponse({}, 404)
-  }))
+  })))
 
   signInWithPermissions()
   render(
@@ -249,7 +250,7 @@ it("hides private 201 tabs and blocks private requests when employees.private is
   })
 
   const perms = ["employees.read"]
-  vi.stubGlobal("fetch", vi.fn(async (input: RequestInfo | URL) => {
+  vi.stubGlobal("fetch", withCompanyFetch(vi.fn(async (input: RequestInfo | URL) => {
     const url = String(input)
     calls.push(url)
     if (url.endsWith("/api/users/me")) return jsonResponse(makeAccount(perms))
@@ -257,7 +258,7 @@ it("hides private 201 tabs and blocks private requests when employees.private is
     if (url.endsWith(`/api/organization/employees/${EMP_ID}`)) return jsonResponse(employee)
     if (url.endsWith(`/api/organization/employees/${EMP_ID}/completeness`)) return jsonResponse(completeness)
     return jsonResponse({}, 404)
-  }))
+  })))
 
   signInWithPermissions()
   render(
