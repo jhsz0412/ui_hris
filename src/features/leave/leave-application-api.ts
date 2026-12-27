@@ -23,7 +23,11 @@ export type Application = {
 export type Attachment = { id: string; fileName: string; contentType: string; length: number }
 export type ApplicationDetails = {
   application: Application; periodId: string; reason: string; hasExplicitDays: boolean
-  days: Day[]; rowVersion: string; attachments: Attachment[]
+  days: Day[]; rowVersion: string; attachments: Attachment[]; submissionError?: string | null
+}
+export type ApprovalProgress = {
+  requestId: string; status: string; deliveryStatus: string
+  levels: { number: number; name: string; status: string; approvedTasks: number; totalTasks: number }[]
 }
 export type Preview = { periodId: string; periodName: string; totalDays: number; days: Day[]; requiresAttachment: boolean }
 const versionQuery = (rowVersion: string) => "?" + new URLSearchParams({ rowVersion })
@@ -39,6 +43,10 @@ export const applicationsApi = {
     apiRequest<Preview>(root + "/preview", { companyId, method: "POST", body }),
   save: (companyId: string, body: DraftInput, id?: string) =>
     apiRequest<ApplicationDetails>(id ? `${root}/${id}` : root, { companyId, method: id ? "PUT" : "POST", body }),
+  submit: (companyId: string, id: string, rowVersion: string) =>
+    apiRequest<ApplicationDetails>(`${root}/${id}/submit`, { companyId, method: "POST", body: { rowVersion } }),
+  progress: async (company: string, id: string, signal: AbortSignal) =>
+    (await apiRequest<ApprovalProgress | undefined>(`${root}/${id}/approval`, { ...leaveReadScope(company), signal })) ?? null,
   discard: (companyId: string, id: string, rowVersion: string) =>
     apiRequest<void>(`${root}/${id}${versionQuery(rowVersion)}`, { companyId, method: "DELETE" }),
   upload: (companyId: string, id: string, rowVersion: string, file: File) => {

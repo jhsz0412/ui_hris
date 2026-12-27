@@ -209,6 +209,8 @@ Administrators configure Leave Types, the Working Calendar, leave periods, openi
 
 My Leave shows the signed-in user's application drafts. Users with `leave.applications.manage` can save calculated days and add private supporting files after saving a draft. Applying for another employment requires `leave.applications.apply-for-others`. Drafts support full days, mornings and afternoons on eligible working dates.
 
+Submit a saved draft from its details. My Leave shows routing and approval progress. Approvers act on their assigned tasks in My Approval Inbox. A balance-bearing application reserves days while it is awaiting a decision.
+
 ## Troubleshooting
 
 | Symptom | Action |

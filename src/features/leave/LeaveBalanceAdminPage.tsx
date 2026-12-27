@@ -119,7 +119,10 @@ function Ledger({ company, balance, close }: { company: string; balance: Balance
     {history.isPending ? <p role="status">Loading ledger…</p> : history.error ? <Alert variant="destructive">{history.error.message}</Alert>
       : !history.data.length ? <p>No ledger entries.</p> : <DirectoryRows label="Recent ledger entries" rows={history.data} columns={[
         { key: "entry", label: "Entry", primary: true, cell: row => row.entryType === "OpeningGrant" ? "Opening grant" : row.entryType },
-        { key: "days", label: "Days", cell: row => row.grantedDelta + row.adjustedDelta - row.reservedDelta - row.consumedDelta },
+        { key: "granted", label: "Granted", cell: row => row.grantedDelta },
+        { key: "adjusted", label: "Adjusted", cell: row => row.adjustedDelta },
+        { key: "reserved", label: "Reserved", cell: row => row.reservedDelta },
+        { key: "consumed", label: "Consumed", cell: row => row.consumedDelta },
         { key: "reason", label: "Reason", cell: row => row.reason ?? "" },
         { key: "date", label: "Recorded", cell: row => new Date(row.createdAtUtc).toLocaleString() },
       ]} />}
