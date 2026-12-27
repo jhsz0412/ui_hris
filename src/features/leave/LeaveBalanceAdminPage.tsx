@@ -65,7 +65,7 @@ function BalanceEditor({ company, editor, options, refresh, close }: {
       <label className="block" htmlFor={id + "type"}>Leave type</label>
       <Select id={id + "type"} name="type" defaultValue={period?.leaveTypeId ?? ""} disabled={!!period} required>
         <option value="">Select leave type</option>
-        {types.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+        {options.leaveTypes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
       </Select>
       <label className="block" htmlFor={id + "name"}>Period name</label>
       <Input id={id + "name"} name="name" maxLength={100} defaultValue={period?.name} required />

@@ -1,0 +1,108 @@
+import { useId, useState, type FormEvent } from "react"
+import { Alert } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import Dialog from "@/components/ui/dialog"
+import { FormField } from "@/components/ui/form-field"
+import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
+import { applicationsApi, dayPortionLabel, type ApplicationDetails, type ApplicationOptions,
+  type DayPortion, type DraftInput, type Preview } from "./leave-application-api"
+
+export default function LeaveDraftForm({ company, options, existing, onClose, onSaved }: {
+  company: string; options: ApplicationOptions; existing?: ApplicationDetails; onClose: () => void
+  onSaved: (draft: ApplicationDetails) => void
+}) {
+  const id = useId()
+  const app = existing?.application
+  const [employee, setEmployee] = useState(app?.employeeId ?? options.employeeId ?? "")
+  const [type, setType] = useState(app?.leaveTypeId ?? "")
+  const [start, setStart] = useState(app?.startDate ?? options.localToday)
+  const [end, setEnd] = useState(app?.endDate ?? options.localToday)
+  const [reason, setReason] = useState(existing?.reason ?? "")
+  const [selected, setSelected] = useState<DraftInput["days"]>(existing?.hasExplicitDays ? existing.days : null)
+  const [preview, setPreview] = useState<Preview>()
+  const [shownDays, setShownDays] = useState(existing?.days ?? [])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+
+  function resetDays() { setSelected(null); setPreview(undefined); setShownDays([]) }
+  function choosePortion(date: string, portion: DayPortion) {
+    setSelected((selected ?? shownDays).map(day => ({ date: day.date, portion: day.date === date ? portion : day.portion })))
+    setPreview(undefined)
+  }
+
+  function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    void calculateOrSave(true)
+  }
+
+  async function calculateOrSave(save: boolean) {
+    const payload: DraftInput = {
+      employeeId: employee || null, leaveTypeId: type, startDate: start, endDate: end, reason,
+      days: selected?.map(({ date, portion }) => ({ date, portion })) ?? null,
+      rowVersion: existing?.rowVersion, applicationId: app?.id,
+    }
+    setError("")
+    setBusy(true)
+    try {
+      if (save) onSaved(await applicationsApi.save(company, payload, app?.id))
+      else {
+        const result = await applicationsApi.preview(company, payload)
+        setPreview(result)
+        setShownDays(result.days)
+      }
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to prepare this draft.") }
+    finally { setBusy(false) }
+  }
+
+  return <Dialog title={existing ? "Edit leave draft" : "New leave draft"} size="lg" onClose={() => { if (!busy) onClose() }}>
+    <form className="space-y-4" onSubmit={submit}>
+      {error && <Alert variant="destructive">{error}</Alert>}
+      <fieldset disabled={busy} className="space-y-4">
+        {!app && options.employees.length > 0 && <FormField label="Applicant" htmlFor={id + "employee"} required>
+          <Select id={id + "employee"} value={employee} required onChange={event => { setEmployee(event.target.value); resetDays() }}>
+            <option value="">Select applicant</option>
+            {options.employees.map(item => <option value={item.id} key={item.id}>{item.name} · {item.employeeNumber}</option>)}
+          </Select>
+        </FormField>}
+        <FormField label="Leave type" htmlFor={id + "type"} required>
+          <Select id={id + "type"} required value={type} onChange={event => { setType(event.target.value); resetDays() }}>
+            <option value="">Select leave type</option>
+            {options.leaveTypes.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
+          </Select>
+        </FormField>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormField label="Start date" htmlFor={id + "start"} required>
+            <Input id={id + "start"} required type="date" value={start} min={options.localToday}
+              onChange={event => { setStart(event.target.value); if (end < event.target.value) setEnd(event.target.value); resetDays() }} />
+          </FormField>
+          <FormField label="End date" htmlFor={id + "end"} required>
+            <Input id={id + "end"} required type="date" value={end} min={start}
+              onChange={event => { setEnd(event.target.value); resetDays() }} />
+          </FormField>
+        </div>
+        <FormField label="Reason" htmlFor={id + "reason"} required>
+          <textarea className="min-h-20 w-full rounded-lg border border-input bg-background p-2 text-sm" id={id + "reason"}
+            required maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} />
+        </FormField>
+        {options.leaveTypes.find(item => item.id === type)?.requiresAttachment &&
+          <Alert>This leave type requires an attachment before submission. Add it after saving the draft.</Alert>}
+        {shownDays.length > 0 ? <section aria-label="Daily calculation" className="space-y-2">
+          {preview && <p className="text-sm font-medium">{preview.totalDays} {preview.totalDays === 1 ? "day" : "days"} in {preview.periodName}</p>}
+          {shownDays.map(day => <label key={day.date} className="grid grid-cols-2 items-center gap-2 text-sm">{day.date}
+            <Select value={selected?.find(selection => selection.date === day.date)?.portion ?? day.portion}
+              onChange={event => choosePortion(day.date, Number(event.target.value) as DayPortion)}>
+              {Object.entries(dayPortionLabel).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+            </Select>
+          </label>)}
+        </section> : <p className="text-sm text-muted-foreground">Calculate the working days to select morning or afternoon leave.</p>}
+      </fieldset>
+      <div className="flex flex-wrap justify-end gap-2">
+        <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
+        <Button type="button" variant="outline" disabled={busy || !type || !start || !end}
+          onClick={() => { void calculateOrSave(false) }}>Calculate</Button>
+        <Button type="submit" disabled={busy}>Save draft</Button>
+      </div>
+    </form>
+  </Dialog>
+}

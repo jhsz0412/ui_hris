@@ -36,5 +36,13 @@ export default {
     detail: "Manage leave periods, opening grants, adjustments, and ledger history.",
     icon: Wallet,
     page: lazy(() => import("./LeaveBalanceAdminPage")),
+  }, {
+    path: "/leave/applications",
+    permission: "leave.applications.read",
+    label: "My Leave",
+    title: "My Leave",
+    detail: "Prepare leave applications and view their details.",
+    icon: CalendarDays,
+    page: lazy(() => import("./MyLeavePage")),
   }],
 } satisfies FeatureModule

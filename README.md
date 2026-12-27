@@ -207,6 +207,8 @@ Use React Hook Form and Zod for forms. Keep server data in TanStack Query. Store
 
 Administrators configure Leave Types, the Working Calendar, leave periods, opening grants and adjustments. Leave Balances requires `leave.balances.manage` in the selected company. It includes recent ledger history for each account. My Balances requires `leave.balances.read` and shows balances for the signed-in user's linked employment in the selected company. Balance writes use the explicit write company.
 
+My Leave shows the signed-in user's application drafts. Users with `leave.applications.manage` can save calculated days and add private supporting files after saving a draft. Applying for another employment requires `leave.applications.apply-for-others`. Drafts support full days, mornings and afternoons on eligible working dates.
+
 ## Troubleshooting
 
 | Symptom | Action |
