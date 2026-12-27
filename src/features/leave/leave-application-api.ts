@@ -21,9 +21,11 @@ export type Application = {
   startDate: string; endDate: string; totalDays: number; status: string
 }
 export type Attachment = { id: string; fileName: string; contentType: string; length: number }
+export type HistoryItem = { sequence: number; kind: string; status: string; occurredAtUtc: string; reason?: string | null }
 export type ApplicationDetails = {
   application: Application; periodId: string; reason: string; hasExplicitDays: boolean
   days: Day[]; rowVersion: string; attachments: Attachment[]; submissionError?: string | null
+  originalApplicationId?: string | null; history?: HistoryItem[]; isApplicant?: boolean
 }
 export type ApprovalProgress = {
   requestId: string; status: string; deliveryStatus: string
@@ -45,6 +47,10 @@ export const applicationsApi = {
     apiRequest<ApplicationDetails>(id ? `${root}/${id}` : root, { companyId, method: id ? "PUT" : "POST", body }),
   submit: (companyId: string, id: string, rowVersion: string) =>
     apiRequest<ApplicationDetails>(`${root}/${id}/submit`, { companyId, method: "POST", body: { rowVersion } }),
+  cancel: (companyId: string, id: string) =>
+    apiRequest<ApplicationDetails>(`${root}/${id}/cancel`, { companyId, method: "POST" }),
+  copy: (companyId: string, id: string, body: DraftInput) =>
+    apiRequest<ApplicationDetails>(`${root}/${id}/copy`, { companyId, method: "POST", body }),
   progress: async (company: string, id: string, signal: AbortSignal) =>
     (await apiRequest<ApprovalProgress | undefined>(`${root}/${id}/approval`, { ...leaveReadScope(company), signal })) ?? null,
   discard: (companyId: string, id: string, rowVersion: string) =>
@@ -59,4 +65,39 @@ export const applicationsApi = {
     apiBlobRequest(`${root}/${id}/attachments/${file.id}`, undefined, company),
   removeFile: (companyId: string, id: string, fileId: string, rowVersion: string) =>
     apiRequest<ApplicationDetails>(`${root}/${id}/attachments/${fileId}${versionQuery(rowVersion)}`, { companyId, method: "DELETE" }),
+}
+
+type AdministrationRow = { application: Application; employeeName: string; employeeNumber: string }
+type AdministrationDetails = {
+  item: AdministrationRow; history: HistoryItem[]; approval?: ApprovalProgress | null
+  privateDetails?: ApplicationDetails | null; canCancel: boolean; rowVersion: string; days: Day[]
+}
+type AdministrationOptions = Pick<ApplicationOptions, "employees" | "leaveTypes">
+const administration = "/api/leave/administration"
+
+export const leaveAdministrationApi = {
+  list: (company: string, filters: Record<string, string>, offset: number, signal: AbortSignal) => {
+    const query = new URLSearchParams({ offset: String(offset) })
+    for (const [name, value] of Object.entries(filters)) if (value) query.set(name, value)
+    return apiRequest<AdministrationRow[]>(`${administration}?${query}`, { ...leaveReadScope(company), signal })
+  },
+  options: (company: string, signal: AbortSignal) =>
+    apiRequest<AdministrationOptions>(`${administration}/options`, { ...leaveReadScope(company), signal }),
+  details: (company: string, id: string, signal: AbortSignal) =>
+    apiRequest<AdministrationDetails>(`${administration}/${id}`, { ...leaveReadScope(company), signal }),
+  cancel: (companyId: string, id: string, rowVersion: string, reason: string) =>
+    apiRequest<void>(`${administration}/${id}/cancel-approved`, { companyId, method: "POST", body: { rowVersion, reason } }),
+  download: (company: string, id: string, file: Attachment) =>
+    apiBlobRequest(`${administration}/${id}/attachments/${file.id}`, undefined, company),
+}
+
+export function saveLeaveAttachment(blob: Blob, fileName: string) {
+  const url = URL.createObjectURL(blob)
+  const anchor = document.createElement("a")
+  anchor.href = url
+  anchor.download = fileName
+  document.body.append(anchor)
+  anchor.click()
+  anchor.remove()
+  window.setTimeout(() => URL.revokeObjectURL(url), 1000)
 }

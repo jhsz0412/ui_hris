@@ -211,6 +211,8 @@ My Leave shows the signed-in user's application drafts. Users with `leave.applic
 
 Submit a saved draft from its details. My Leave shows routing and approval progress. Approvers act on their assigned tasks in My Approval Inbox. A balance-bearing application reserves days while it is awaiting a decision.
 
+My Leave supports pending cancellation and copying rejected or cancelled applications into new drafts. Leave Administration requires `leave.administration.read`. Sensitive reasons and files require `leave.administration.sensitive`, and approved cancellation requires `leave.administration.cancel` in the write company.
+
 ## Troubleshooting
 
 | Symptom | Action |

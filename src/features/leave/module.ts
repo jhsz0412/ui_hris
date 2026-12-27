@@ -44,5 +44,13 @@ export default {
     detail: "Prepare leave applications and view their details.",
     icon: CalendarDays,
     page: lazy(() => import("./MyLeavePage")),
+  }, {
+    path: "/leave/administration",
+    permission: "leave.administration.read",
+    label: "Leave Administration",
+    title: "Leave Administration",
+    detail: "Review company applications and manage approved leave cancellations.",
+    icon: CalendarRange,
+    page: lazy(() => import("./LeaveAdministrationPage")),
   }],
 } satisfies FeatureModule

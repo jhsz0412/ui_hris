@@ -8,20 +8,22 @@ import { Select } from "@/components/ui/select"
 import { applicationsApi, dayPortionLabel, type ApplicationDetails, type ApplicationOptions,
   type DayPortion, type DraftInput, type Preview } from "./leave-application-api"
 
-export default function LeaveDraftForm({ company, options, existing, onClose, onSaved }: {
+export default function LeaveDraftForm({ company, options, existing, copyFrom, onClose, onSaved }: {
   company: string; options: ApplicationOptions; existing?: ApplicationDetails; onClose: () => void
-  onSaved: (draft: ApplicationDetails) => void
+  copyFrom?: ApplicationDetails; onSaved: (draft: ApplicationDetails) => void
 }) {
   const id = useId()
   const app = existing?.application
-  const [employee, setEmployee] = useState(app?.employeeId ?? options.employeeId ?? "")
-  const [type, setType] = useState(app?.leaveTypeId ?? "")
-  const [start, setStart] = useState(app?.startDate ?? options.localToday)
-  const [end, setEnd] = useState(app?.endDate ?? options.localToday)
-  const [reason, setReason] = useState(existing?.reason ?? "")
-  const [selected, setSelected] = useState<DraftInput["days"]>(existing?.hasExplicitDays ? existing.days : null)
+  const template = app ?? copyFrom?.application
+  const source = existing ?? copyFrom
+  const [employee, setEmployee] = useState(template?.employeeId ?? options.employeeId ?? "")
+  const [type, setType] = useState(template?.leaveTypeId ?? "")
+  const [start, setStart] = useState(template?.startDate ?? options.localToday)
+  const [end, setEnd] = useState(template?.endDate ?? options.localToday)
+  const [reason, setReason] = useState(source?.reason ?? "")
+  const [selected, setSelected] = useState<DraftInput["days"]>(source?.hasExplicitDays ? source.days : null)
   const [preview, setPreview] = useState<Preview>()
-  const [shownDays, setShownDays] = useState(existing?.days ?? [])
+  const [shownDays, setShownDays] = useState(source?.days ?? [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
 
@@ -45,7 +47,8 @@ export default function LeaveDraftForm({ company, options, existing, onClose, on
     setError("")
     setBusy(true)
     try {
-      if (save) onSaved(await applicationsApi.save(company, payload, app?.id))
+      if (save) onSaved(copyFrom ? await applicationsApi.copy(company, copyFrom.application.id, payload)
+        : await applicationsApi.save(company, payload, app?.id))
       else {
         const result = await applicationsApi.preview(company, payload)
         setPreview(result)
@@ -55,11 +58,11 @@ export default function LeaveDraftForm({ company, options, existing, onClose, on
     finally { setBusy(false) }
   }
 
-  return <Dialog title={existing ? "Edit leave draft" : "New leave draft"} size="lg" onClose={() => { if (!busy) onClose() }}>
+  return <Dialog title={copyFrom ? "Copy to new draft" : existing ? "Edit leave draft" : "New leave draft"} size="lg" onClose={() => { if (!busy) onClose() }}>
     <form className="space-y-4" onSubmit={submit}>
       {error && <Alert variant="destructive">{error}</Alert>}
       <fieldset disabled={busy} className="space-y-4">
-        {!app && options.employees.length > 0 && <FormField label="Applicant" htmlFor={id + "employee"} required>
+        {!template && options.employees.length > 0 && <FormField label="Applicant" htmlFor={id + "employee"} required>
           <Select id={id + "employee"} value={employee} required onChange={event => { setEmployee(event.target.value); resetDays() }}>
             <option value="">Select applicant</option>
             {options.employees.map(item => <option value={item.id} key={item.id}>{item.name} · {item.employeeNumber}</option>)}
