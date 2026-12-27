@@ -1,7 +1,7 @@
 import { Moon, Sun } from "lucide-react"
+import { cn } from "@/lib/utils"
 import { useTheme } from "@/app/providers/theme"
 import { Button } from "@/components/ui/button"
-import { cn } from "@/lib/utils"
 
 export function ThemeToggle({ className }: { className?: string }) {
   const { theme, toggleTheme } = useTheme()
@@ -18,7 +18,7 @@ export function ThemeToggle({ className }: { className?: string }) {
     onClick={toggleTheme}
   >
     {isDark
-      ? <Sun aria-hidden="true"/>
-      : <Moon aria-hidden="true"/>}
+      ? <span key="sun" className="animate-theme-icon"><Sun aria-hidden="true"/></span>
+      : <span key="moon" className="animate-theme-icon"><Moon aria-hidden="true"/></span>}
   </Button>
 }
