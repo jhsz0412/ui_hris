@@ -1,0 +1,139 @@
+import { useState, type FormEvent } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
+import { Alert } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import Dialog from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { PageHeader } from "@/components/ui/page-header"
+import { Select } from "@/components/ui/select"
+import { usePermission } from "@/features/auth/hooks/use-account"
+import { patternsApi, type Pattern, type PatternPreview } from "./scheduling-api"
+import { useSchedulingCompany } from "./use-scheduling-company"
+
+function Editor({ company, pattern, close, saved }: { company: string; pattern?: Pattern; close: () => void; saved: () => void }) {
+  const [code, setCode] = useState(pattern?.code ?? "")
+  const [name, setName] = useState(pattern?.name ?? "")
+  const [kind, setKind] = useState(pattern?.kind ?? 1)
+  const [length, setLength] = useState(pattern?.cycleLength ?? 7)
+  const [active, setActive] = useState(pattern?.isActive ?? true)
+  const [days, setDays] = useState<Record<number, string>>(() =>
+    Object.fromEntries(pattern?.days.map(day => [day.dayNumber, day.isRest ? "rest" : day.shiftRevisionId ?? ""]) ?? []))
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const choices = useQuery({ queryKey: ["scheduling", company, "pattern-shifts"], retry: false,
+    queryFn: ({ signal }) => patternsApi.shifts(company, signal) })
+  async function save(event: FormEvent) {
+    event.preventDefault()
+    setBusy(true)
+    setError("")
+    try {
+      await patternsApi.save(company, { code, name, kind, cycleLength: length, isActive: active, rowVersion: pattern?.rowVersion,
+        days: Array.from({ length }, (_, i) => ({ dayNumber: i + 1, isRest: days[i + 1] === "rest",
+          shiftRevisionId: !days[i + 1] || days[i + 1] === "rest" ? null : days[i + 1] })) }, pattern?.id)
+      saved()
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save schedule pattern.") }
+    finally { setBusy(false) }
+  }
+  return <Dialog title={pattern ? "Edit schedule pattern" : "New schedule pattern"} size="lg" onClose={() => { if (!busy) close() }}>
+    <form onSubmit={save} className="space-y-4">
+      {error && <Alert variant="destructive">{error}</Alert>}
+      {choices.error && <Alert variant="destructive">{choices.error.message}</Alert>}
+      <fieldset className="space-y-4" disabled={busy}>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label>Code<Input required maxLength={30} value={code} onChange={event => setCode(event.target.value)} /></label>
+          <label>Name<Input required maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>
+          <label>Pattern type<Select value={kind} onChange={event => { setKind(Number(event.target.value)); if (event.target.value === "1") setLength(7) }}>
+            <option value={1}>Weekly</option><option value={2}>Rotating</option></Select></label>
+          <label>Cycle days<Input type="number" min={1} max={56} required disabled={kind === 1} value={length} onChange={event => setLength(Number(event.target.value))} /></label>
+          <label>Status<Select value={active ? "active" : "inactive"} onChange={event => setActive(event.target.value === "active")}>
+            <option value="active">Active</option><option value="inactive">Inactive</option></Select></label>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          {Array.from({ length: Math.max(0, Math.min(56, length)) }, (_, i) => i + 1).map(day =>
+            <label key={day}>Day {day}<Select required value={days[day] ?? ""} onChange={event => setDays(current => ({ ...current, [day]: event.target.value }))}>
+              <option value="">Choose shift or rest</option>
+              <option value="rest">Rest day</option>
+              {days[day] && days[day] !== "rest" && !choices.data?.some(shift => shift.revisionId === days[day]) &&
+                <option value={days[day]}>Keep previous shift revision</option>}
+              {choices.data?.map(shift => <option key={shift.revisionId} value={shift.revisionId}>{shift.code} · {shift.name}</option>)}
+            </Select></label>)}
+        </div>
+      </fieldset>
+      <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close} disabled={busy}>Cancel</Button>
+        <Button type="submit" disabled={busy}>Save pattern</Button></div>
+    </form>
+  </Dialog>
+}
+
+function Preview({ company, pattern, close }: { company: string; pattern: Pattern; close: () => void }) {
+  const [rows, setRows] = useState<PatternPreview[]>([])
+  const [error, setError] = useState("")
+  const [busy, setBusy] = useState(false)
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    setBusy(true)
+    setError("")
+    setRows([])
+    try { setRows(await patternsApi.preview(company, pattern.id, String(form.get("anchor")), String(form.get("from")), String(form.get("to")))) }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to preview pattern.") }
+    finally { setBusy(false) }
+  }
+  return <Dialog title={pattern.name} size="lg" onClose={close}>
+    <div className="space-y-4">
+      <p>{pattern.code} · Version {pattern.version} · {pattern.cycleLength} days</p>
+      <p className="text-sm">{pattern.days.map(day => "Day " + day.dayNumber + (day.isRest ? " rest" : " shift")).join(" · ")}</p>
+      <form className="grid gap-2 sm:grid-cols-3" onSubmit={submit}>
+        <label>Cycle day one<Input required type="date" name="anchor" /></label>
+        <label>From<Input required type="date" name="from" /></label>
+        <label>Through<Input required type="date" name="to" /></label>
+        <Button type="submit" disabled={busy}>Preview pattern</Button>
+      </form>
+      {error && <Alert variant="destructive">{error}</Alert>}
+      {rows.length > 0 && <DirectoryRows rows={rows.map(row => ({ ...row, id: row.workDate }))} label="Pattern preview" columns={[
+        { key: "date", label: "Work date", primary: true, cell: row => row.workDate },
+        { key: "day", label: "Cycle day", cell: row => row.cycleDay },
+        { key: "shift", label: "Shift", cell: row => row.isRest ? "Rest day" : row.shiftName },
+        { key: "minutes", label: "Expected minutes", cell: row => row.shift?.expectedMinutes ?? 0 },
+        { key: "time", label: "Local interval", cell: row => row.shift ? row.shift.interval.start + " to " + row.shift.interval.end : "" },
+      ]} />}
+    </div>
+  </Dialog>
+}
+
+function CompanyPatterns({ company, write }: { company: string; write: boolean }) {
+  const [editor, setEditor] = useState<Pattern | "new">()
+  const [preview, setPreview] = useState<Pattern>()
+  const client = useQueryClient()
+  const key = ["scheduling", company, "patterns"]
+  const list = useQuery({ queryKey: key, retry: false, queryFn: ({ signal }) => patternsApi.list(company, signal) })
+  return <>
+    <DirectorySurface title="Company patterns" toolbar={write && <Button onClick={() => setEditor("new")}>New pattern</Button>}>
+      {list.isPending ? <p className="p-4" role="status">Loading patterns…</p> : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+        : !list.data.length ? <p className="p-4">No schedule patterns.</p> : <DirectoryRows label="Schedule patterns" rows={list.data} columns={[
+          { key: "name", label: "Pattern", primary: true, cell: row => row.name },
+          { key: "cycle", label: "Cycle days", cell: row => row.cycleLength },
+          { key: "version", label: "Version", cell: row => row.version },
+          { key: "status", label: "Status", cell: row => row.isActive ? "Active" : "Inactive" },
+          { key: "actions", label: "Actions", actions: true, cell: row => <div className="flex gap-2">
+            <Button variant="outline" size="sm" onClick={() => setPreview(row)}>Details</Button>
+            {write && <Button variant="outline" size="sm" onClick={() => setEditor(row)}>Edit</Button>}
+          </div> },
+        ]} />}
+    </DirectorySurface>
+    {editor && <Editor company={company} pattern={editor === "new" ? undefined : editor} close={() => setEditor(undefined)}
+      saved={() => { setEditor(undefined); void client.invalidateQueries({ queryKey: key }) }} />}
+    {preview && <Preview company={company} pattern={preview} close={() => setPreview(undefined)} />}
+  </>
+}
+
+export default function SchedulePatternsPage() {
+  const { company, writeCompany, generation } = useSchedulingCompany()
+  const manage = usePermission("scheduling.patterns.manage")
+  return <div className="space-y-5">
+    <PageHeader title="Schedule Patterns" description="Create weekly and rotating cycles with shifts and rest days." />
+    {company ? <CompanyPatterns key={generation} company={company} write={manage && writeCompany === company} />
+      : <Alert>Select a company to view its schedule patterns.</Alert>}
+  </div>
+}

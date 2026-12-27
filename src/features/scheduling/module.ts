@@ -12,5 +12,13 @@ export default {
     detail: "Configure company shift times and breaks.",
     icon: CalendarRange,
     page: lazy(() => import("./ShiftDefinitionsPage")),
+  }, {
+    path: "/scheduling/patterns",
+    permission: "scheduling.patterns.read",
+    label: "Schedule Patterns",
+    title: "Schedule Patterns",
+    detail: "Configure weekly and rotating schedules.",
+    icon: CalendarRange,
+    page: lazy(() => import("./SchedulePatternsPage")),
   }],
 } satisfies FeatureModule

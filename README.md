@@ -219,6 +219,8 @@ The Leave screens read one selected company at a time. Changing the selection cl
 
 Shift Definitions shows company shifts, paid and unpaid breaks, expected minutes and dated previews. Creating or editing shifts requires `scheduling.shifts.manage` in the write company.
 
+Schedule Patterns supports weekly and rotating cycles. Each cycle day selects a shift or rest, and previews use an explicit cycle anchor date.
+
 ## Troubleshooting
 
 | Symptom | Action |
