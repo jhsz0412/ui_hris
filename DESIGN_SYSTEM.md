@@ -527,6 +527,17 @@ Coverage expectations for design-system work:
 
 ## 14. Known Caveats
 
+- Combined company reads validate every ID and endpoint permission on the
+  backend. Mutations require one selected write company. Logo images use
+  authenticated API retrieval and private storage; direct image URLs should not
+  be rendered without using the authenticated blob client.
+
+- `/api/users/me` currently returns the union of permissions across selected
+  companies, while the backend requires permission in every selected company
+  for combined operations. Permission checks in the portal are visibility hints;
+  a visible action can still receive a 403 until the permission summary is
+  changed to reflect the backend intersection rule.
+
 - There is no shared `Table` primitive yet; list-based pages use the card/list
   surface pattern above. New table-heavy screens should introduce a shared
   tokenized table component and document it here rather than hand-rolling one.

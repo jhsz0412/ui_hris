@@ -2,6 +2,22 @@
 
 The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, Identity and Organization administration pages (including company management and company switching), and database-driven Navigation with a Menu Items Management page. Identity, Organization and Navigation have working pages. The other 18 business modules have entry points for future development.
 
+## Application shell and company context
+
+The application shell places the company scope control in the sidebar header,
+account actions beside the theme control, and route-based breadcrumbs at the
+start of the main header. The sidebar footer is reserved for HRIS branding.
+The selected company IDs and separate write-company choice are kept in browser
+storage and validated against `/api/companies/available` before they remain
+active.
+
+Read requests send the selected company IDs through `X-Company-Ids`; the API
+validates authorization and the endpoint permission in every selected company
+before applying a combined data scope. Writes use one explicit write company
+through `X-Company-Id`. Company management supports authenticated PNG/JPEG logo
+upload, replacement, display and removal; uploads are limited to 2 MB and
+stored outside the public web root.
+
 [Local setup](#local-setup) · [Configuration](#configuration) · [Verification](#verification) · [Deployment](#deployment) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
 
 ## Local setup
@@ -52,9 +68,9 @@ Use the API origin without a trailing slash or `/api` suffix. The client appends
 
 ## Company selection and management
 
-Every signed-in business request uses an explicitly selected company. The header **Company** selector loads `GET /api/companies/available`, lists only companies the account may access and automatically selects the company when exactly one is available. When several companies are available the user must choose one; protected pages show a selection notice instead of business data until a company is selected.
+The header **Company** selector loads `GET /api/companies/available`, lists only companies the account may access and automatically selects the company when exactly one is available. With several available companies, users can select one or more for combined reads and choose a separate write company. Protected pages show a selection notice instead of business data until at least one company is selected.
 
-Switching companies aborts pending company-scoped requests, clears the TanStack Query cache, resets selections and remounts the protected shell and page so permissions, navigation and data are reloaded for the new company. Late responses from a previous company are discarded. For company-scoped reads, writes and downloads the API client sends `X-Company-Id` and the server checks active membership, company status and company-scoped grants on every request.
+Changing the company selection aborts pending company-scoped requests, clears the TanStack Query cache, resets selections and remounts the protected shell and page so permissions, navigation and data are reloaded. Late responses from a previous selection are discarded. Reads send `X-Company-Ids` for the selected companies; writes and downloads send one explicit `X-Company-Id`. The server checks active membership, company status and company-scoped grants on every request, and combined reads require the endpoint permission in every selected company.
 
 `/organization/companies` requires `companies.read`. Users with `companies.manage` and `identity.group.write` can create, update, activate/deactivate and delete unreferenced companies; deactivating a company denies business access while retaining its history. Membership editing uses `identity.group.write` and `identity.users.read` on the selected company. Company role assignments are made from **Users** on the selected company; roles and permission codes are company-scoped. The System Administrator role receives explicit `identity.group.read`/`identity.group.write` oversight by default for full access across companies; other roles receive oversight only when explicitly assigned. Employee profiles expose company employment actions for transfers, concurrent employment and additional concurrent positions; those actions require authority in the relevant companies and keep history and documents with their owning company.
 
@@ -109,8 +125,8 @@ The 21 business modules live under `src/features`. Folder names use lowercase an
 
 - [Module registry](src/app/config/modules.ts) collects the definitions. A route declares its URL, permission, labels, icon and lazy page import. Empty route arrays keep the 18 future modules out of the router and dashboard quick links. The sidebar itself is not generated from this list; it comes from the backend Navigation module.
 - [AppRouter](src/app/router/AppRouter.tsx) composes protected routes and permission guards. [AppLayout](src/components/layout/AppLayout.tsx) renders the shared shell and database-driven sidebar and breadcrumbs; the dashboard uses module metadata for quick links. Login leads to the dashboard. A required password change takes priority and hides the database navigation until the password is changed.
-- [AppProviders](src/app/providers/AppProviders.tsx) provides the Redux store for local session state and TanStack Query for server data. Scope query keys by module and resource, and by company when data is company-owned. Sign-out and company switches clear cached data. [Company context](src/services/company-context.ts) tracks the selected `X-Company-Id`, request abort signal and generation used to discard stale responses.
-- [API client](src/services/api-client.ts) centralizes the base URL, JSON requests, bearer token, selected company header, cancellation and error handling. Every request includes credentials and `X-HRIS-CSRF: 1`. The server enforces every permission and company boundary. The portal gets effective permissions for the selected company from `/api/users/me`.
+- [AppProviders](src/app/providers/AppProviders.tsx) provides the Redux store for local session state and TanStack Query for server data. Scope query keys by module and resource, and by company when data is company-owned. Sign-out and company switches clear cached data. [Company context](src/services/company-context.ts) tracks selected company IDs, the write-company choice, request abort signal and generation used to discard stale responses.
+- [API client](src/services/api-client.ts) centralizes the base URL, JSON requests, bearer token, company headers, cancellation and error handling. Every request includes credentials and `X-HRIS-CSRF: 1`. The server enforces every permission and company boundary. `/api/users/me` currently returns the union of selected-company permission codes, while combined API operations require permission in every selected company. The portal may therefore display a menu item or control that receives a 403; treat UI permission checks as visibility hints.
 - [Session handling](src/features/auth/api/session.ts) uses `POST /api/users/refresh` on startup and near access-token expiry. The browser manages the HttpOnly cookie. Concurrent requests in a tab share a refresh, and Web Locks serialize cookie changes across tabs in supported browsers. Other browsers serialize within each tab. A protected request can retry once after a 401. Failed renewal or a rejected retry ends the local session. Login, verification and refresh can each return an MFA challenge instead of a session.
 
 ### Database-driven navigation
@@ -177,7 +193,7 @@ Use React Hook Form and Zod for forms. Keep server data in TanStack Query. Store
 | --- | --- |
 | Port 5174 is occupied | Stop the other local server or update Vite and the allowed backend origin together. Vite uses strict port selection. |
 | Cannot reach the server | Check the API health endpoint, browser network errors, TLS and the build-time API URL. |
-| Login succeeds but a link is missing | Check effective permissions and required password changes on `/api/users/me`. Sign in again after role changes. |
+| Login succeeds but a link is missing | Check `/api/users/me`, the selected company set and required password changes. Combined operations need the permission in every selected company. Sign in again after role changes. |
 | Login works but reload requires another sign-in | Check that the browser accepted the refresh cookie, both origins use the same site and the API permits credentialed requests. |
 | HTTP 401 or 403 | A rejected session requires sign-in. For forbidden access, check the matching permission in the table above. |
 | Refreshing a directory gives 404 | Configure the host's browser-route fallback to `index.html`. |
