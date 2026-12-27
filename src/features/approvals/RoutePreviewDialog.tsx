@@ -8,7 +8,7 @@ import { SearchInput } from "@/components/ui/search-input"
 import { Select } from "@/components/ui/select"
 import { completionRules, modes, workflowsApi, type RoutePreview, type WorkflowOptions } from "./workflows-api"
 
-export default function RoutePreviewDialog({ options, onClose }: { options: WorkflowOptions; onClose: () => void }) {
+export default function RoutePreviewDialog({ options, companyId, onClose }: { options: WorkflowOptions; companyId: string; onClose: () => void }) {
   const prefix = useId()
   const [type, setType] = useState("")
   const [applicant, setApplicant] = useState("")
@@ -26,7 +26,7 @@ export default function RoutePreviewDialog({ options, onClose }: { options: Work
     setError("")
     setBusy(true)
     try {
-      setResult(await workflowsApi.preview(type, applicant, date))
+      setResult(await workflowsApi.preview(type, applicant, date, companyId))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to preview the route.")
     } finally {

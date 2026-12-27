@@ -12,5 +12,13 @@ export default {
     detail: "Configure company approval workflows and preview routing.",
     icon: ListTree,
     page: lazy(() => import("./ApprovalWorkflowsPage")),
+  }, {
+    path: "/approvals/inbox",
+    permission: "approvals.inbox.read",
+    label: "My Approval Inbox",
+    title: "My Approval Inbox",
+    detail: "Review assigned approval tasks and decision history.",
+    icon: ListTree,
+    page: lazy(() => import("./MyApprovalInboxPage")),
   }],
 } satisfies FeatureModule

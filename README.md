@@ -4,15 +4,17 @@ The HRIS frontend is a React 19 and TypeScript 6 single-page application built w
 
 ## Approvals
 
-Select one company and open **Administration → Approval Workflows** to view or
-preview company workflows. The page requires `approvals.workflows.read`.
+Choose a company for changes and open **Administration → Approval Workflows**
+to view or preview its workflows. The page requires `approvals.workflows.read`.
 Administrators with `approvals.workflows.manage` can create drafts, set approval
 levels and coverage, save revisions, activate or deactivate workflows, and
 archive them. Use **Preview route** to check which workflow and approvers apply
-to an employee on a business date. Phase 3 adds internal execution services in
-the backend. Phase 4 adds the internal source contract and retryable outcomes
-for future application modules. Application submission and the approver inbox
-remain future portal features.
+to an employee on a business date. **Workspace → My Approval Inbox** shows
+assigned pending tasks, request progress and audit history, and your recorded
+decisions across selected companies. The inbox requires `approvals.inbox.read`.
+To make a decision, choose the task's company for changes and ensure you have
+`approvals.tasks.decide`. Application submission belongs to future consuming
+modules.
 
 ## Application shell and company context
 

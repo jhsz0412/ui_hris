@@ -10,7 +10,9 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { PageHeader } from "@/components/ui/page-header"
 import { SearchInput } from "@/components/ui/search-input"
 import { usePermission } from "@/features/auth/hooks/use-account"
-import { useCompanyIds } from "@/services/company-context"
+import { useCompanies } from "@/features/organization/companies/company-api"
+import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
+import { HttpError } from "@/services/http"
 import RoutePreviewDialog from "./RoutePreviewDialog"
 import WorkflowForm from "./WorkflowForm"
 import {
@@ -34,9 +36,10 @@ function DirectoryNames({ ids, options }: { ids: string[]; options: DirectoryOpt
   </ul>
 }
 
-function WorkflowDetailsDialog({ details, options, canManage, onEdit, onClose, onChanged }: {
+function WorkflowDetailsDialog({ details, options, companyId, canManage, onEdit, onClose, onChanged }: {
   details: WorkflowDetails
   options: WorkflowOptions
+  companyId: string
   canManage: boolean
   onEdit: () => void
   onClose: () => void
@@ -52,8 +55,8 @@ function WorkflowDetailsDialog({ details, options, canManage, onEdit, onClose, o
     setBusy(true)
     setError("")
     try {
-      if (archive) await workflowsApi.archive(workflow.id, rowVersion)
-      else await workflowsApi.setStatus(workflow.id, !workflow.isActive, rowVersion)
+      if (archive) await workflowsApi.archive(workflow.id, rowVersion, companyId)
+      else await workflowsApi.setStatus(workflow.id, !workflow.isActive, rowVersion, companyId)
       onChanged()
       if (archive) onClose()
     } catch (cause) {
@@ -112,15 +115,16 @@ function CompanyWorkflows({ companyId }: { companyId: string }) {
   const [search, setSearch] = useState("")
   const [open, setOpen] = useState<OpenDialog>()
   const canManage = usePermission("approvals.workflows.manage")
+  const companyName = useCompanies().data?.find(company => company.id === companyId)?.displayName
   const client = useQueryClient()
   const key = ["approvals", companyId]
-  const list = useQuery({ queryKey: [...key, "list"], queryFn: ({ signal }) => workflowsApi.list(signal), retry: false })
-  const options = useQuery({ queryKey: [...key, "options"], queryFn: ({ signal }) => workflowsApi.options(signal), retry: false })
+  const list = useQuery({ queryKey: [...key, "list"], queryFn: ({ signal }) => workflowsApi.list(signal, companyId), retry: false })
+  const options = useQuery({ queryKey: [...key, "options"], queryFn: ({ signal }) => workflowsApi.options(signal, companyId), retry: false })
   const selected = open && "id" in open ? open.id : undefined
   const details = useQuery({
     queryKey: [...key, "details", selected],
     enabled: !!selected,
-    queryFn: ({ signal }) => workflowsApi.details(selected!, signal),
+    queryFn: ({ signal }) => workflowsApi.details(selected!, signal, companyId),
     retry: false,
   })
   const names = new Map(options.data?.applicationTypes.map(type => [type.code, type.name]))
@@ -131,7 +135,9 @@ function CompanyWorkflows({ companyId }: { companyId: string }) {
   const reload = () => { void client.invalidateQueries({ queryKey: key }) }
 
   return <div className="space-y-5">
-    <PageHeader title={title} description="Configure company approval rules and preview the route for an employee." actions={<>
+    <PageHeader title={title} description={companyName
+      ? "Configure approval rules and preview employee routes for " + companyName + "."
+      : "Configure company approval rules and preview the route for an employee."} actions={<>
       <Button type="button" variant="outline" disabled={!options.data} onClick={() => setOpen({ kind: "preview" })}>
         <Route aria-hidden="true" /> Preview route
       </Button>
@@ -143,7 +149,9 @@ function CompanyWorkflows({ companyId }: { companyId: string }) {
     <DirectorySurface title="Workflows" summary={list.data ? rows.length + " workflows" : undefined}
       toolbar={<SearchInput label="Search workflows" value={search} onChange={setSearch} />}>
       {list.isPending ? <p role="status" className="p-5 text-sm">Loading workflows…</p>
-        : list.error ? <div className="p-5"><Alert variant="destructive">{list.error.message}</Alert></div>
+        : list.error ? <div className="p-5"><Alert variant="destructive">
+          {list.error instanceof HttpError && list.error.status === 403 ? "You do not have workflow access in this company." : list.error.message}
+        </Alert></div>
         : rows.length ? <DirectoryRows label="Approval workflows" rows={rows} columns={[
           { key: "name", label: "Workflow", primary: true, cell: workflow => <div>
             <span className="font-medium">{workflow.name}</span>
@@ -161,8 +169,8 @@ function CompanyWorkflows({ companyId }: { companyId: string }) {
                 onClick: () => setOpen({ kind: "edit", id: workflow.id }) }] : []} /> },
         ]} /> : <EmptyState icon={<ListTree />} title={search ? "No matching workflows" : "No approval workflows"} />}
     </DirectorySurface>
-    {open?.kind === "preview" && options.data && <RoutePreviewDialog options={options.data} onClose={close} />}
-    {open?.kind === "new" && options.data && <WorkflowForm options={options.data} onClose={close} onSaved={saved => {
+    {open?.kind === "preview" && options.data && <RoutePreviewDialog options={options.data} companyId={companyId} onClose={close} />}
+    {open?.kind === "new" && options.data && <WorkflowForm options={options.data} companyId={companyId} onClose={close} onSaved={saved => {
       reload()
       setOpen({ kind: "view", id: saved.workflow.id })
     }} />}
@@ -171,10 +179,10 @@ function CompanyWorkflows({ companyId }: { companyId: string }) {
         : <p role="status" className="text-sm">Loading workflow…</p>}
     </Dialog>}
     {open?.kind === "view" && details.data && options.data && <WorkflowDetailsDialog key={details.data.rowVersion}
-      details={details.data} options={options.data} canManage={canManage} onEdit={() => setOpen({ kind: "edit", id: open.id })}
+      details={details.data} options={options.data} companyId={companyId} canManage={canManage} onEdit={() => setOpen({ kind: "edit", id: open.id })}
       onClose={close} onChanged={reload} />}
     {open?.kind === "edit" && canManage && details.data && options.data && <WorkflowForm
-      details={details.data} options={options.data} onClose={close} onSaved={saved => {
+      details={details.data} options={options.data} companyId={companyId} onClose={close} onSaved={saved => {
         client.setQueryData([...key, "details", saved.workflow.id], saved)
         reload()
         setOpen({ kind: "view", id: saved.workflow.id })
@@ -184,9 +192,12 @@ function CompanyWorkflows({ companyId }: { companyId: string }) {
 
 export default function ApprovalWorkflowsPage() {
   const companies = useCompanyIds()
-  if (companies.length === 1) return <CompanyWorkflows key={companies[0]} companyId={companies[0]} />
+  const writeCompany = useWriteCompanyId()
+  const generation = useCompanyGeneration()
+  const companyId = companies.length === 1 ? companies[0] : writeCompany
+  if (companyId && companies.includes(companyId)) return <CompanyWorkflows key={generation} companyId={companyId} />
   return <div className="space-y-5">
     <PageHeader title={title} />
-    <Alert>Select one company in the company selector to manage or preview its approval workflows.</Alert>
+    <Alert>Select a company for changes in the company selector to manage or preview its approval workflows.</Alert>
   </div>
 }

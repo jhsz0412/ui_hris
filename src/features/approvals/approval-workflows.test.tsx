@@ -28,7 +28,7 @@ afterEach(() => { vi.restoreAllMocks() })
 it("creates a draft with dynamic department coverage and numbered approval levels", async () => {
   const save = vi.spyOn(workflowsApi, "save").mockResolvedValue(details)
   const saved = vi.fn()
-  render(<WorkflowForm options={options} onClose={vi.fn()} onSaved={saved} />)
+  render(<WorkflowForm options={options} companyId="company-a" onClose={vi.fn()} onSaved={saved} />)
   fireEvent.change(screen.getByRole("combobox", { name: "Application type" }), { target: { value: "OVERTIME" } })
   fireEvent.change(screen.getByRole("textbox", { name: "Workflow code" }), { target: { value: "OT" } })
   fireEvent.change(screen.getByRole("textbox", { name: "Workflow name" }), { target: { value: "Overtime approval" } })
@@ -54,7 +54,7 @@ it("creates a draft with dynamic department coverage and numbered approval level
       { levelNumber: 1, name: "Review", completionRule: 2, allowSelfApproval: false, approverEmployeeIds: ["employee-1"] },
       { levelNumber: 2, name: "Sign off", completionRule: 1, allowSelfApproval: true, approverEmployeeIds: ["employee-2"] },
     ],
-  }), undefined)
+  }), undefined, "company-a")
 })
 
 it("previews a workflow version for the selected applicant and business date", async () => {
@@ -65,7 +65,7 @@ it("previews a workflow version for the selected applicant and business date", a
     applicant: options.employees[0],
     levels: [{ levelNumber: 1, name: "Review", completionRule: 2, allowSelfApproval: false, approvers: [options.employees[1]] }],
   })
-  render(<RoutePreviewDialog options={options} onClose={vi.fn()} />)
+  render(<RoutePreviewDialog options={options} companyId="company-a" onClose={vi.fn()} />)
   fireEvent.change(screen.getByRole("combobox", { name: "Application type" }), { target: { value: "OVERTIME" } })
   fireEvent.change(screen.getByRole("combobox", { name: "Applicant" }), { target: { value: "employee-1" } })
   fireEvent.click(screen.getByRole("button", { name: "Preview route" }))
@@ -73,5 +73,5 @@ it("previews a workflow version for the selected applicant and business date", a
   const result = within(await screen.findByRole("region", { name: "Resolved workflow" }))
   expect(result.getByText(/Version 3/)).toBeTruthy()
   expect(result.getByText("Cruz Reyes (E002)")).toBeTruthy()
-  expect(preview).toHaveBeenCalledWith("OVERTIME", "employee-1", options.businessDate)
+  expect(preview).toHaveBeenCalledWith("OVERTIME", "employee-1", options.businessDate, "company-a")
 })

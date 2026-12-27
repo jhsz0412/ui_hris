@@ -38,7 +38,7 @@ export async function apiRequest<T>(path: string, options: RequestOptions & { on
   if (!isRead && companyContext.ids.length > 1 && !companyId)
     throw new Error("Choose a company for this change in the company selector.")
   const scoped = { ...options, companyId,
-    companyIds: isRead ? companyContext.ids : undefined,
+    companyIds: isRead ? options.companyIds ?? companyContext.ids : undefined,
     signal: AbortSignal.any([companyContext.signal, ...(options.signal ? [options.signal] : [])]) }
   const response = options.anonymous
     ? await send(path, options)

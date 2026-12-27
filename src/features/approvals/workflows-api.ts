@@ -51,18 +51,22 @@ export type RoutePreview = {
   levels: (Omit<WorkflowLevel, "approverEmployeeIds"> & { approvers: DirectoryOption[] })[]
 }
 
+export const workflowReadScope = (companyId?: string) => companyId ? { companyId, companyIds: [companyId] } : {}
+
 export const workflowsApi = {
-  list: (signal?: AbortSignal) => apiRequest<Workflow[]>(root, { signal }),
-  details: (id: string, signal?: AbortSignal) => apiRequest<WorkflowDetails>(root + "/" + id, { signal }),
-  options: (signal?: AbortSignal) => apiRequest<WorkflowOptions>(root + "/options", { signal }),
-  save: (payload: WorkflowPayload, id?: string) => apiRequest<WorkflowDetails>(id ? root + "/" + id : root,
-    { method: id ? "PUT" : "POST", body: payload }),
-  setStatus: (id: string, isActive: boolean, rowVersion: string) =>
-    apiRequest<WorkflowDetails>(root + "/" + id + "/status", { method: "PUT", body: { isActive, rowVersion } }),
-  archive: (id: string, rowVersion: string) =>
-    apiRequest<void>(root + "/" + id + "?" + new URLSearchParams({ rowVersion }).toString(), { method: "DELETE" }),
-  preview: (applicationTypeCode: string, applicantEmployeeId: string, businessDate: string) =>
+  list: (signal?: AbortSignal, companyId?: string) => apiRequest<Workflow[]>(root, { signal, ...workflowReadScope(companyId) }),
+  details: (id: string, signal?: AbortSignal, companyId?: string) =>
+    apiRequest<WorkflowDetails>(root + "/" + id, { signal, ...workflowReadScope(companyId) }),
+  options: (signal?: AbortSignal, companyId?: string) =>
+    apiRequest<WorkflowOptions>(root + "/options", { signal, ...workflowReadScope(companyId) }),
+  save: (payload: WorkflowPayload, id?: string, companyId?: string) => apiRequest<WorkflowDetails>(id ? root + "/" + id : root,
+    { method: id ? "PUT" : "POST", body: payload, companyId }),
+  setStatus: (id: string, isActive: boolean, rowVersion: string, companyId?: string) =>
+    apiRequest<WorkflowDetails>(root + "/" + id + "/status", { method: "PUT", body: { isActive, rowVersion }, companyId }),
+  archive: (id: string, rowVersion: string, companyId?: string) =>
+    apiRequest<void>(root + "/" + id + "?" + new URLSearchParams({ rowVersion }).toString(), { method: "DELETE", companyId }),
+  preview: (applicationTypeCode: string, applicantEmployeeId: string, businessDate: string, companyId?: string) =>
     apiRequest<RoutePreview>(root + "/route-preview?" + new URLSearchParams({
       applicationTypeCode, applicantEmployeeId, ...(businessDate ? { businessDate } : {}),
-    }).toString()),
+    }).toString(), workflowReadScope(companyId)),
 }

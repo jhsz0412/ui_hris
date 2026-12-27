@@ -51,9 +51,10 @@ function DirectoryPicker({ label, options, selected, onChange }: {
   </fieldset>
 }
 
-export default function WorkflowForm({ details, options, onClose, onSaved }: {
+export default function WorkflowForm({ details, options, companyId, onClose, onSaved }: {
   details?: WorkflowDetails
   options: WorkflowOptions
+  companyId: string
   onClose: () => void
   onSaved: (details: WorkflowDetails) => void
 }) {
@@ -101,7 +102,7 @@ export default function WorkflowForm({ details, options, onClose, onSaved }: {
           allowSelfApproval: level.allowSelfApproval, approverEmployeeIds: level.approverEmployeeIds,
         })),
       }
-      onSaved(await workflowsApi.save(payload, initial?.id))
+      onSaved(await workflowsApi.save(payload, initial?.id, companyId))
     } catch (cause) {
       setError(cause instanceof Error ? cause.message : "Unable to save the workflow.")
     } finally {
@@ -117,16 +118,21 @@ export default function WorkflowForm({ details, options, onClose, onSaved }: {
           <Select id={prefix + "type"} value={draft.applicationTypeCode} disabled={!!details || busy} required
             onChange={event => field("applicationTypeCode", event.target.value)}>
             <option value="">Choose application type</option>
-            {options.applicationTypes.map(type => <option key={type.code} value={type.code} disabled={!type.isEnabled}>{type.name}</option>)}
+            {options.applicationTypes.map(type => <option key={type.code} value={type.code} disabled={!type.isEnabled}>
+              {type.isConsumerAvailable ? type.name : type.name + " (future integration)"}
+            </option>)}
           </Select>
         </FormField>
         <FormField label="Workflow code" htmlFor={prefix + "code"} required>
           <Input id={prefix + "code"} required maxLength={50} value={draft.code} disabled={!!details || busy}
             onChange={event => field("code", event.target.value)} />
         </FormField>
-        <FormField label="Workflow name" htmlFor={prefix + "name"} className="sm:col-span-2" required>
+        <FormField label="Workflow name" htmlFor={prefix + "name"} required>
           <Input id={prefix + "name"} required maxLength={150} value={draft.name} disabled={busy}
             onChange={event => field("name", event.target.value)} />
+        </FormField>
+        <FormField label="Status" htmlFor={prefix + "status"} description="Activation is managed from workflow details.">
+          <Input id={prefix + "status"} readOnly value={initial?.isActive ? "Active" : "Inactive"} />
         </FormField>
         <FormField label="Approval mode" htmlFor={prefix + "mode"}>
           <Select id={prefix + "mode"} value={draft.approvalMode} disabled={busy}

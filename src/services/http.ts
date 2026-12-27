@@ -82,10 +82,19 @@ export function sendUpload(
   })
 }
 
+export class HttpError extends Error {
+  readonly status: number
+
+  constructor(message: string, status: number) {
+    super(message)
+    this.status = status
+  }
+}
+
 export async function throwResponseError(response: Response): Promise<never> {
   const error = await response.json().catch(() => null)
   const validation = Object.values<string[]>(error?.errors ?? {}).flat()[0]
-  throw new Error(validation || error?.message || error?.title || "Request failed. Please try again.")
+  throw new HttpError(validation || error?.message || error?.title || "Request failed. Please try again.", response.status)
 }
 
 export async function readResponse<T>(response: Response): Promise<T> {
