@@ -1,5 +1,6 @@
 import { configureStore, createSlice, type PayloadAction } from "@reduxjs/toolkit"
 import { shallowEqual, useSelector } from "react-redux"
+import { companyContext } from "@/services/company-context"
 
 export type Session = { accessToken: string; expiresUtc: string; userId?: string }
 export type Challenge = { challengeToken: string; requiresEnrollment: boolean }
@@ -27,4 +28,11 @@ const auth = createSlice({
 
 export const { signedIn, signedOut, challenged, renewed } = auth.actions
 export const store = configureStore({ reducer: auth.reducer, devTools: false })
+let sessionGeneration = store.getState().generation
+store.subscribe(() => {
+  if (sessionGeneration !== store.getState().generation) {
+    sessionGeneration = store.getState().generation
+    companyContext.select(null, true)
+  }
+})
 export const useAuth = () => useSelector(({ session, challenge, notice }: State) => ({ session, challenge, notice }), shallowEqual)

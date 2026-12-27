@@ -1,4 +1,5 @@
 import { apiRequest } from "@/services/api-client"
+import { companyContext } from "@/services/company-context"
 import { getPagedResult } from "@/features/identity/directory"
 import {
   issuedServiceCredentialSchema,
@@ -71,6 +72,6 @@ export function revokeServiceCredential(id: string, credentialId: string, rowVer
 export function setServiceAccountPermissions(id: string, grants: ServicePermissionGrant[], rowVersion: string) {
   return apiRequest<void>(`/api/service-accounts/${id}/permissions`, {
     method: "PUT",
-    body: { grants, rowVersion },
+    body: { grants: grants.map(grant => ({ ...grant, companyId: companyContext.id })), rowVersion },
   })
 }

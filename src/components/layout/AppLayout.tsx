@@ -9,6 +9,7 @@ import { cn } from "@/lib/utils"
 import { accounts } from "@/features/auth/api/accounts"
 import { useAccount } from "@/features/auth/hooks/use-account"
 import SidebarNavigation from "@/features/navigation/components/SidebarNavigation"
+import CompanySwitcher from "@/features/organization/companies/CompanySwitcher"
 
 const collapsedStorageKey = "hris.sidebar.collapsed"
 
@@ -75,6 +76,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <Menu />
       </Button>
       <strong className="text-lg font-bold text-primary">HRIS</strong>
+      <CompanySwitcher />
       <div className="ml-auto flex min-w-0 items-center gap-2">
         {account && <span className="truncate text-sm text-muted-foreground">{account.username}</span>}
         <ThemeToggle />
@@ -150,6 +152,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
 
     <div className="flex min-w-0 flex-1 flex-col">
       <header className="flex items-center justify-between gap-3 border-b border-border bg-card px-4 py-3 sm:px-6">
+        <div className="hidden md:block"><CompanySwitcher /></div>
         <Breadcrumbs enabled={navigationEnabled} />
         <ThemeToggle />
       </header>
