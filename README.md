@@ -1,6 +1,6 @@
 # HRIS staff portal
 
-The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, Identity and Organization administration pages, and database-driven Navigation with a Menu Items Management page. Identity, Organization and Navigation have working pages. The other 18 business modules have entry points for future development.
+The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, Identity and Organization administration pages (including company management and company switching), and database-driven Navigation with a Menu Items Management page. Identity, Organization and Navigation have working pages. The other 18 business modules have entry points for future development.
 
 [Local setup](#local-setup) · [Configuration](#configuration) · [Verification](#verification) · [Deployment](#deployment) · [Architecture](#architecture) · [Troubleshooting](#troubleshooting)
 
@@ -25,7 +25,7 @@ npm ci
 npm run dev
 ```
 
-Open [http://localhost:5174](http://localhost:5174). Sign in with an active account. The initial username is `administrator` and the password is chosen during backend setup. After any required verification, sign-in opens `/dashboard` unless a mandatory password change redirects to `/account`.
+Open [http://localhost:5174](http://localhost:5174). Sign in with an active account. The initial username is `administrator` and the password is chosen during backend setup. After any required verification, sign-in opens `/dashboard` unless a mandatory password change redirects to `/account`. With one authorized company it is selected automatically; with several, choose one in the header **Company** selector.
 
 ## Configuration
 
@@ -49,6 +49,14 @@ Use the API origin without a trailing slash or `/api` suffix. The client appends
 - A mandatory password change limits navigation to **Account** until you change your password. New passwords must be 12 to 128 characters. Changing your password ends the session.
 - **Forgot password?** requests a reset email. The portal gives the same success message regardless of account existence. Email links use `/reset-password#token=…`, `/verify-email#token=…` or `/accept-invitation#token=…`. The portal reads the fragment into memory and removes it from the address bar. If you reload before finishing, reopen the original link. Email verification requires a button click.
 - Sign-out immediately clears the local session and requests server revocation. If revocation fails, the portal warns you and uses a non-secret sign-out flag to prevent automatic restoration where browser storage is available. On a shared computer, clear site data if revocation cannot be confirmed.
+
+## Company selection and management
+
+Every signed-in business request uses an explicitly selected company. The header **Company** selector loads `GET /api/companies/available`, lists only companies the account may access and automatically selects the company when exactly one is available. When several companies are available the user must choose one; protected pages show a selection notice instead of business data until a company is selected.
+
+Switching companies aborts pending company-scoped requests, clears the TanStack Query cache, resets selections and remounts the protected shell and page so permissions, navigation and data are reloaded for the new company. Late responses from a previous company are discarded. For company-scoped reads, writes and downloads the API client sends `X-Company-Id` and the server checks active membership, company status and company-scoped grants on every request.
+
+`/organization/companies` requires `companies.read`. Users with `companies.manage` and `identity.group.write` can create, update, activate/deactivate and delete unreferenced companies; deactivating a company denies business access while retaining its history. Membership editing uses `identity.group.write` and `identity.users.read` on the selected company. Company role assignments are made from **Users** on the selected company; roles and permission codes are company-scoped. The System Administrator role receives explicit `identity.group.read`/`identity.group.write` oversight by default for full access across companies; other roles receive oversight only when explicitly assigned. Employee profiles expose company employment actions for transfers, concurrent employment and additional concurrent positions; those actions require authority in the relevant companies and keep history and documents with their owning company.
 
 ## Verification
 
@@ -101,8 +109,8 @@ The 21 business modules live under `src/features`. Folder names use lowercase an
 
 - [Module registry](src/app/config/modules.ts) collects the definitions. A route declares its URL, permission, labels, icon and lazy page import. Empty route arrays keep the 18 future modules out of the router and dashboard quick links. The sidebar itself is not generated from this list; it comes from the backend Navigation module.
 - [AppRouter](src/app/router/AppRouter.tsx) composes protected routes and permission guards. [AppLayout](src/components/layout/AppLayout.tsx) renders the shared shell and database-driven sidebar and breadcrumbs; the dashboard uses module metadata for quick links. Login leads to the dashboard. A required password change takes priority and hides the database navigation until the password is changed.
-- [AppProviders](src/app/providers/AppProviders.tsx) provides the Redux store for local session state and TanStack Query for server data. Scope query keys by module and resource. Sign-out clears cached data.
-- [API client](src/services/api-client.ts) centralizes the base URL, JSON requests, bearer token, cancellation and error handling. Every request includes credentials and `X-HRIS-CSRF: 1`. The server enforces every permission. The portal gets effective permissions from `/api/users/me`.
+- [AppProviders](src/app/providers/AppProviders.tsx) provides the Redux store for local session state and TanStack Query for server data. Scope query keys by module and resource, and by company when data is company-owned. Sign-out and company switches clear cached data. [Company context](src/services/company-context.ts) tracks the selected `X-Company-Id`, request abort signal and generation used to discard stale responses.
+- [API client](src/services/api-client.ts) centralizes the base URL, JSON requests, bearer token, selected company header, cancellation and error handling. Every request includes credentials and `X-HRIS-CSRF: 1`. The server enforces every permission and company boundary. The portal gets effective permissions for the selected company from `/api/users/me`.
 - [Session handling](src/features/auth/api/session.ts) uses `POST /api/users/refresh` on startup and near access-token expiry. The browser manages the HttpOnly cookie. Concurrent requests in a tab share a refresh, and Web Locks serialize cookie changes across tabs in supported browsers. Other browsers serialize within each tab. A protected request can retry once after a 401. Failed renewal or a rejected retry ends the local session. Login, verification and refresh can each return an MFA challenge instead of a session.
 
 ### Database-driven navigation
@@ -135,6 +143,7 @@ Paginated lists (Users, Service accounts and Identity audit) request `page` and 
 | Identity | /identity/service-accounts | /api/service-accounts | identity.services.manage |
 | Identity | /identity/audit | /api/identity/audit | identity.audit.read |
 | Organization | /organization/employees | /api/organization/employees | employees.read |
+| Organization | /organization/companies | /api/companies and /api/company-memberships | companies.read |
 | Organization | /organization/departments | /api/organization/departments | departments.read |
 | Organization | /organization/positions | /api/organization/positions | positions.read |
 | Organization | /organization/employment-classifications | /api/organization/employment-types and /employment-statuses | employment.read |
