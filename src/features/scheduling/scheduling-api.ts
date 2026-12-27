@@ -34,3 +34,39 @@ export const patternsApi = {
   preview: (company: string, id: string, anchor: string, from: string, to: string) =>
     apiRequest<PatternPreview[]>(patternsRoot + "/" + id + "/preview?" + new URLSearchParams({ anchor, from, to }), schedulingRead(company)),
 }
+
+export type ScheduleEmployee = { id: string; name: string; number: string; departmentId: string | null }
+export type ScheduleOptions = { employees: ScheduleEmployee[]; departments: { id: string; name: string }[];
+  patterns: { revisionId: string; name: string; version: number }[]; localToday: string }
+export type AssignmentInput = { employeeIds: string[]; patternVersionId: string; cycleAnchorDate: string;
+  effectiveFrom: string; effectiveTo: string | null; rowVersion?: string }
+export type Assignment = Omit<AssignmentInput, "employeeIds"> & { id: string; employeeId: string }
+export type ScheduleDay = {
+  employeeId: string; workDate: string; status: number; isPublished: boolean; shiftName?: string | null
+  timeZoneId?: string | null; startsAt?: string | null; endsAt?: string | null; expectedMinutes: number
+  revisionId?: string | null; breaks: { interval: Interval; isPaid: boolean }[]
+}
+export type PublicationInput = { employeeIds: string[]; from: string; to: string }
+export type Publication = { days: ScheduleDay[]; errors: string[]; created: number }
+const schedulesRoot = "/api/scheduling/schedules"
+function scheduleQuery(employees: string[], values: Record<string, string>) {
+  const query = new URLSearchParams(values)
+  employees.forEach(id => query.append("employeeIds", id))
+  return query
+}
+
+export const schedulesApi = {
+  options: (company: string, signal?: AbortSignal) => apiRequest<ScheduleOptions>(schedulesRoot + "/options", schedulingRead(company, signal)),
+  assignments: (company: string, employee: string, signal?: AbortSignal) =>
+    apiRequest<Assignment[]>(schedulesRoot + "/assignments/" + employee, schedulingRead(company, signal)),
+  targets: (companyId: string, employeeIds: string[], departmentId: string | null) =>
+    apiRequest<ScheduleEmployee[]>(schedulesRoot + "/assignment-targets?" + scheduleQuery(employeeIds, departmentId ? { departmentId } : {}),
+      schedulingRead(companyId)),
+  assign: (companyId: string, body: AssignmentInput, id?: string) =>
+    apiRequest<Assignment[]>(schedulesRoot + "/assignments" + (id ? "/" + id : ""), { companyId, method: id ? "PUT" : "POST", body }),
+  publish: (companyId: string, body: PublicationInput, preview: boolean) => preview
+    ? apiRequest<Publication>(schedulesRoot + "/publication-preview?" + scheduleQuery(body.employeeIds, { from: body.from, to: body.to }), schedulingRead(companyId))
+    : apiRequest<Publication>(schedulesRoot + "/publish", { companyId, method: "POST", body }),
+  mine: (company: string, from: string, to: string, signal?: AbortSignal) =>
+    apiRequest<ScheduleDay[]>(schedulesRoot + "/mine?" + new URLSearchParams({ from, to }), schedulingRead(company, signal)),
+}

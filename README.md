@@ -221,6 +221,8 @@ Shift Definitions shows company shifts, paid and unpaid breaks, expected minutes
 
 Schedule Patterns supports weekly and rotating cycles. Each cycle day selects a shift or rest, and previews use an explicit cycle anchor date.
 
+Schedule Administration previews company employments and publishes work dates. My Schedule shows the signed-in employment's published work, rest, and missing coverage.
+
 ## Troubleshooting
 
 | Symptom | Action |

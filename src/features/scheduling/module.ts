@@ -20,5 +20,21 @@ export default {
     detail: "Configure weekly and rotating schedules.",
     icon: CalendarRange,
     page: lazy(() => import("./SchedulePatternsPage")),
+  }, {
+    path: "/scheduling/administration",
+    permission: "scheduling.schedules.read",
+    label: "Schedule Administration",
+    title: "Schedule Administration",
+    detail: "Assign and publish company schedules.",
+    icon: CalendarRange,
+    page: lazy(() => import("./ScheduleAdministrationPage")),
+  }, {
+    path: "/scheduling/mine",
+    permission: "scheduling.mine.read",
+    label: "My Schedule",
+    title: "My Schedule",
+    detail: "View published shifts and rest days.",
+    icon: CalendarRange,
+    page: lazy(() => import("./MySchedulePage")),
   }],
 } satisfies FeatureModule
