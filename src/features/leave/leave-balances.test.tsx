@@ -3,6 +3,7 @@ import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { companyContext } from "@/services/company-context"
 import LeaveBalanceAdminPage from "./LeaveBalanceAdminPage"
+import MyLeaveBalancesPage from "./MyLeaveBalancesPage"
 import { balanceApi } from "./leave-balance-api"
 
 afterEach(() => { companyContext.select(null); vi.restoreAllMocks() })
@@ -32,4 +33,23 @@ it("keeps the opening grant key on retry and closes the editor on company switch
   expect(change.mock.calls[0][2].idempotencyKey).toBe(change.mock.calls[1][2].idempotencyKey)
   act(() => companyContext.select("company-b"))
   expect(screen.queryByRole("dialog")).toBeNull()
+})
+
+it("clears previous-company balances while the next company's read is pending", async () => {
+  companyContext.select("company-a")
+  const balance = {
+    employeeId: "employment-a", employeeName: "Jamie", employeeNumber: "A01", leaveTypeId: "type-a", leaveTypeName: "Company A vacation",
+    leavePeriodId: "period-a", leavePeriodName: "January", periodStartDate: "2027-01-01", periodEndDate: "2027-01-31",
+    grantedDays: 3, adjustedDays: 0, reservedDays: 0, consumedDays: 0, availableDays: 3,
+  }
+  let resolveNext: (rows: typeof balance[]) => void = () => undefined
+  const next = new Promise<typeof balance[]>(resolve => { resolveNext = resolve })
+  vi.spyOn(balanceApi, "mine").mockImplementation(company => company === "company-a" ? Promise.resolve([balance]) : next)
+  render(<QueryClientProvider client={new QueryClient()}><MyLeaveBalancesPage /></QueryClientProvider>)
+  await screen.findByText("Company A vacation")
+  act(() => companyContext.select("company-b"))
+  await screen.findByRole("status")
+  expect(screen.queryByText("Company A vacation")).toBeNull()
+  resolveNext([{ ...balance, employeeId: "employment-b", leavePeriodId: "period-b", leaveTypeName: "Company B vacation" }])
+  await screen.findByText("Company B vacation")
 })

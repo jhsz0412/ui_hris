@@ -213,6 +213,8 @@ Submit a saved draft from its details. My Leave shows routing and approval progr
 
 My Leave supports pending cancellation and copying rejected or cancelled applications into new drafts. Leave Administration requires `leave.administration.read`. Sensitive reasons and files require `leave.administration.sensitive`, and approved cancellation requires `leave.administration.cancel` in the write company.
 
+The Leave screens read one selected company at a time. Changing the selection clears open application and balance details. The [Leave management guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/LEAVE_MANAGEMENT.md) lists the backend permissions, lifecycle and database setup commands.
+
 ## Troubleshooting
 
 | Symptom | Action |
