@@ -1,0 +1,179 @@
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
+import { Alert } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import Dialog from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { PageHeader } from "@/components/ui/page-header"
+import { Select } from "@/components/ui/select"
+import { balanceApi, type Balance, type Period } from "./leave-balance-api"
+import { BalanceTable } from "./MyLeaveBalancesPage"
+import { useLeaveCompany } from "./use-leave-company"
+
+type Options = Awaited<ReturnType<typeof balanceApi.options>>
+type Editor = { kind: "period" | "delete"; period?: Period } | { kind: "grants" | "adjustments"; balance?: Balance }
+
+function SaveDialog({ title, children, save, onClose }: {
+  title: string; children: ReactNode; save: (data: FormData) => Promise<unknown>; onClose: () => void
+}) {
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (busy) return
+    const data = new FormData(event.currentTarget)
+    setError("")
+    setBusy(true)
+    try { await save(data); onClose() }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "The change could not be saved.") }
+    finally { setBusy(false) }
+  }
+  return <Dialog title={title} onClose={() => { if (!busy) onClose() }}>
+    <form onSubmit={submit} className="space-y-4">
+      {error && <Alert variant="destructive">{error}</Alert>}
+      <fieldset disabled={busy} className="space-y-3">{children}</fieldset>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Confirm"}</Button>
+      </div>
+    </form>
+  </Dialog>
+}
+
+function BalanceEditor({ company, editor, options, refresh, close }: {
+  company: string; editor: Editor; options: Options; refresh: () => void; close: () => void
+}) {
+  const id = useId()
+  const [type, setType] = useState("")
+  const request = useRef<{ payload: string; key: string } | null>(null)
+  const types = options.leaveTypes.filter(item => item.requiresBalance)
+  const get = (data: FormData, key: string) => String(data.get(key) ?? "")
+  if (editor.kind === "delete" && editor.period) {
+    const period = editor.period
+    return <SaveDialog title="Delete leave period" onClose={close} save={async () => {
+      await balanceApi.deletePeriod(company, period); refresh()
+    }}><p>Delete {period.name}?</p></SaveDialog>
+  }
+  if (editor.kind === "period") {
+    const period = editor.period
+    return <SaveDialog title={period ? "Edit leave period" : "New leave period"} onClose={close} save={async data => {
+      await balanceApi.savePeriod(company, { leaveTypeId: period?.leaveTypeId ?? get(data, "type"),
+        name: get(data, "name"), startDate: get(data, "start"), endDate: get(data, "end"), rowVersion: period?.rowVersion }, period?.id)
+      refresh()
+    }}>
+      <label className="block" htmlFor={id + "type"}>Leave type</label>
+      <Select id={id + "type"} name="type" defaultValue={period?.leaveTypeId ?? ""} disabled={!!period} required>
+        <option value="">Select leave type</option>
+        {types.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </Select>
+      <label className="block" htmlFor={id + "name"}>Period name</label>
+      <Input id={id + "name"} name="name" maxLength={100} defaultValue={period?.name} required />
+      <label className="block" htmlFor={id + "start"}>Start date</label>
+      <Input id={id + "start"} name="start" type="date" defaultValue={period?.startDate} required />
+      <label className="block" htmlFor={id + "end"}>End date</label>
+      <Input id={id + "end"} name="end" type="date" defaultValue={period?.endDate} required />
+    </SaveDialog>
+  }
+  if (editor.kind !== "grants" && editor.kind !== "adjustments") return null
+  const { balance, kind } = editor
+  return <SaveDialog title={kind === "grants" ? "Opening grant" : "Adjust balance"} onClose={close} save={async data => {
+    const change = {
+      employeeId: balance?.employeeId ?? get(data, "employee"), leaveTypeId: balance?.leaveTypeId ?? type,
+      leavePeriodId: balance?.leavePeriodId ?? get(data, "period"), days: Number(get(data, "days")), reason: get(data, "reason").trim(),
+    }
+    const payload = JSON.stringify(change)
+    if (request.current?.payload !== payload) request.current = { payload, key: crypto.randomUUID() }
+    await balanceApi.change(company, kind, { ...change, idempotencyKey: request.current.key })
+    refresh()
+  }}>
+    {balance ? <p>{balance.employeeName} · {balance.leaveTypeName} · {balance.leavePeriodName}</p> : <>
+      <label className="block" htmlFor={id + "employee"}>Employee</label>
+      <Select id={id + "employee"} name="employee" required>
+        <option value="">Select employee</option>
+        {options.employees.map(item => <option key={item.id} value={item.id}>{item.name} · {item.employeeNumber}</option>)}
+      </Select>
+      <label className="block" htmlFor={id + "type"}>Leave type</label>
+      <Select id={id + "type"} value={type} onChange={event => setType(event.target.value)} required>
+        <option value="">Select leave type</option>
+        {types.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </Select>
+      <label className="block" htmlFor={id + "period"}>Leave period</label>
+      <Select key={type} id={id + "period"} name="period" required>
+        <option value="">Select leave period</option>
+        {options.periods.filter(item => item.leaveTypeId === type).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </Select>
+    </>}
+    <label className="block" htmlFor={id + "days"}>Days</label>
+    <Input id={id + "days"} name="days" type="number" step="0.01" min={kind === "grants" ? 0.01 : -100000} max={100000} required />
+    <label className="block" htmlFor={id + "reason"}>Reason</label>
+    <Input id={id + "reason"} name="reason" maxLength={500} required />
+  </SaveDialog>
+}
+
+function Ledger({ company, balance, close }: { company: string; balance: Balance; close: () => void }) {
+  const history = useQuery({ queryKey: ["leave-balances", company, "history", balance.employeeId, balance.leavePeriodId], retry: false,
+    queryFn: ({ signal }) => balanceApi.history(company, signal, balance) })
+  return <Dialog title="Balance history" size="lg" onClose={close}>
+    <p className="mb-4">{balance.employeeName} · {balance.leaveTypeName} · {balance.leavePeriodName}</p>
+    {history.isPending ? <p role="status">Loading ledger…</p> : history.error ? <Alert variant="destructive">{history.error.message}</Alert>
+      : !history.data.length ? <p>No ledger entries.</p> : <DirectoryRows label="Recent ledger entries" rows={history.data} columns={[
+        { key: "entry", label: "Entry", primary: true, cell: row => row.entryType === "OpeningGrant" ? "Opening grant" : row.entryType },
+        { key: "days", label: "Days", cell: row => row.grantedDelta + row.adjustedDelta - row.reservedDelta - row.consumedDelta },
+        { key: "reason", label: "Reason", cell: row => row.reason ?? "" },
+        { key: "date", label: "Recorded", cell: row => new Date(row.createdAtUtc).toLocaleString() },
+      ]} />}
+  </Dialog>
+}
+
+function CompanyBalances({ company, canWrite }: { company: string; canWrite: boolean }) {
+  const [employee, setEmployee] = useState("")
+  const [editor, setEditor] = useState<Editor>()
+  const [history, setHistory] = useState<Balance>()
+  const client = useQueryClient()
+  const options = useQuery({ queryKey: ["leave-balances", company, "options"], retry: false,
+    queryFn: ({ signal }) => balanceApi.options(company, signal) })
+  const balances = useQuery({ queryKey: ["leave-balances", company, "list", employee], retry: false,
+    queryFn: ({ signal }) => balanceApi.list(company, signal, employee) })
+  const refresh = () => { void client.invalidateQueries({ queryKey: ["leave-balances", company] }) }
+  const error = options.error ?? balances.error
+  if (error) return <Alert variant="destructive">{error.message}</Alert>
+  if (!options.data || !balances.data) return <p role="status">Loading leave balances…</p>
+  return <>
+    {!canWrite && <Alert>Choose this company as the write company to make changes.</Alert>}
+    <DirectorySurface title="Leave periods" toolbar={canWrite && <Button onClick={() => setEditor({ kind: "period" })}>New period</Button>}>
+      {options.data.periods.length ? <DirectoryRows label="Leave periods" rows={options.data.periods} columns={[
+        { key: "name", label: "Period", primary: true, cell: period => period.name },
+        { key: "type", label: "Leave type", cell: period => period.leaveTypeName },
+        { key: "dates", label: "Dates", cell: period => `${period.startDate} to ${period.endDate}` },
+        ...(canWrite ? [{ key: "actions", label: "Actions", actions: true, cell: (period: Period) => <div className="flex gap-2">
+          <Button variant="outline" size="sm" onClick={() => setEditor({ kind: "period", period })}>Edit</Button>
+          <Button variant="outline" size="sm" onClick={() => setEditor({ kind: "delete", period })}>Delete</Button>
+        </div> }] : []),
+      ]} /> : <p className="p-4">No leave periods.</p>}
+    </DirectorySurface>
+    <DirectorySurface title="Employee balances" toolbar={<div className="flex flex-wrap items-center gap-2">
+      <Select aria-label="Filter by employee" className="w-auto" value={employee} onChange={event => setEmployee(event.target.value)}>
+        <option value="">All employees</option>
+        {options.data.employees.map(item => <option key={item.id} value={item.id}>{item.name} · {item.employeeNumber}</option>)}
+      </Select>
+      {canWrite && <Button onClick={() => setEditor({ kind: "grants" })}>Opening grant</Button>}
+    </div>}>
+      <BalanceTable rows={balances.data} action={balance => <div className="flex gap-2">
+        <Button variant="outline" size="sm" onClick={() => setHistory(balance)}>History</Button>
+        {canWrite && <Button variant="outline" size="sm" onClick={() => setEditor({ kind: "adjustments", balance })}>Adjust</Button>}
+      </div>} />
+    </DirectorySurface>
+    {editor && canWrite && <BalanceEditor company={company} editor={editor} options={options.data} refresh={refresh} close={() => setEditor(undefined)} />}
+    {history && <Ledger company={company} balance={history} close={() => setHistory(undefined)} />}
+  </>
+}
+
+export default function LeaveBalanceAdminPage() {
+  const { company, writeCompany, generation } = useLeaveCompany()
+  return <div className="space-y-5">
+    <PageHeader title="Leave Balances" description="Manage leave periods, opening grants, adjustments, and ledger history." />
+    {company ? <CompanyBalances key={`${company}/${generation}`} company={company} canWrite={writeCompany === company} />
+      : <Alert>Select a company to administer leave balances.</Alert>}
+  </div>
+}

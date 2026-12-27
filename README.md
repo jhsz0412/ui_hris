@@ -203,6 +203,10 @@ src/features/organization/
 
 Use React Hook Form and Zod for forms. Keep server data in TanStack Query. Store only local application state in Redux. Access tokens and pending MFA challenges exist only in memory. Startup removes the legacy `hris.session` entry from session storage. Permission checks in the browser control visibility. The API must authorize every operation.
 
+## Leave
+
+Administrators configure Leave Types, the Working Calendar, leave periods, opening grants and adjustments. Leave Balances requires `leave.balances.manage` in the selected company. It includes recent ledger history for each account. My Balances requires `leave.balances.read` and shows balances for the signed-in user's linked employment in the selected company. Balance writes use the explicit write company.
+
 ## Troubleshooting
 
 | Symptom | Action |

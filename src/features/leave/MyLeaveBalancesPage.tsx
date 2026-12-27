@@ -1,0 +1,40 @@
+import { useQuery } from "@tanstack/react-query"
+import { Wallet } from "lucide-react"
+import type { ReactNode } from "react"
+import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
+import { Alert } from "@/components/ui/alert"
+import { EmptyState } from "@/components/ui/empty-state"
+import { PageHeader } from "@/components/ui/page-header"
+import { balanceApi, type Balance } from "./leave-balance-api"
+import { useLeaveCompany } from "./use-leave-company"
+
+export function BalanceTable({ rows, action }: { rows: Balance[]; action?: (row: Balance) => ReactNode }) {
+  if (!rows.length) return <EmptyState icon={<Wallet />} title="No leave balances" />
+  return <DirectoryRows label="Leave balances" rows={rows.map(row => ({ ...row, id: `${row.employeeId}/${row.leavePeriodId}` }))}
+    columns={[
+      { key: "type", label: "Leave type", primary: true, cell: row => row.leaveTypeName },
+      ...(action ? [{ key: "employee", label: "Employee", cell: (row: Balance) => row.employeeName }] : []),
+      { key: "period", label: "Period", cell: row => <><div>{row.leavePeriodName}</div><small>{row.periodStartDate} to {row.periodEndDate}</small></> },
+      { key: "granted", label: "Granted", cell: row => row.grantedDays },
+      { key: "adjusted", label: "Adjusted", cell: row => row.adjustedDays },
+      { key: "reserved", label: "Reserved", cell: row => row.reservedDays },
+      { key: "consumed", label: "Consumed", cell: row => row.consumedDays },
+      { key: "available", label: "Available", cell: row => <strong>{row.availableDays}</strong> },
+      ...(action ? [{ key: "actions", label: "Actions", actions: true, cell: action }] : []),
+    ]} />
+}
+
+export default function MyLeaveBalancesPage() {
+  const { company, generation } = useLeaveCompany()
+  const balances = useQuery({ queryKey: ["leave-balances", company, generation, "me"], enabled: !!company,
+    queryFn: ({ signal }) => balanceApi.mine(company!, signal), retry: false })
+  return <div className="space-y-5">
+    <PageHeader title="My Balances" description="Leave entitlements and available days for your company employment." />
+    {!company ? <Alert>Select a company to view your leave balances.</Alert>
+      : <DirectorySurface title="Leave balances">
+        {balances.isPending ? <p className="p-4" role="status">Loading balances…</p>
+          : balances.error ? <Alert variant="destructive">{balances.error.message}</Alert>
+          : <BalanceTable rows={balances.data} />}
+      </DirectorySurface>}
+  </div>
+}
