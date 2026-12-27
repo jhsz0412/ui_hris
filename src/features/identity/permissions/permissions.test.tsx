@@ -145,6 +145,19 @@ afterEach(() => {
   store.dispatch(signedOut(""))
 })
 
+async function permissionAction(code: string, action: "Edit" | "Delete") {
+  const label = `${action} permission ${code}`
+  const visibleAction = screen.queryByRole("menuitem", { name: label })
+  if (visibleAction) return visibleAction
+  const openMenu = screen.queryByRole("menu")
+  if (openMenu) {
+    fireEvent.keyDown(openMenu, { key: "Escape" })
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+  }
+  fireEvent.click(screen.getByRole("button", { name: `More actions for ${code}` }))
+  return screen.findByRole("menuitem", { name: label })
+}
+
 it("renders permission statistics and filters the directory", async () => {
   store.dispatch(signedIn(session()))
   installBackend()
@@ -152,10 +165,8 @@ it("renders permission statistics and filters the directory", async () => {
 
   expect(await screen.findByRole("heading", { name: "Permissions", level: 1 })).toBeTruthy()
   expect(await screen.findByText("Showing 4 of 4 permissions")).toBeTruthy()
-  expect(screen.getByText("Total permissions").nextElementSibling?.textContent).toBe("4")
-  expect(screen.getByText("Active permissions").nextElementSibling?.textContent).toBe("3")
-  expect(screen.getByText("Inactive permissions").nextElementSibling?.textContent).toBe("1")
-  expect(screen.getByText("Modules").nextElementSibling?.textContent).toBe("3")
+  expect(within(screen.getByRole("list", { name: "Permissions" })).getAllByText("Active")).toHaveLength(3)
+  expect(within(screen.getByRole("list", { name: "Permissions" })).getAllByText("Inactive")).toHaveLength(1)
   expect(screen.getAllByText("System")).toHaveLength(2)
 
   const search = screen.getByRole("searchbox", { name: "Search permissions" })
@@ -233,14 +244,14 @@ it("edits system metadata while protecting system permissions and immutable code
   start()
 
   await screen.findByText("Showing 4 of 4 permissions")
-  const systemDelete = screen.getByRole("button", { name: "Delete permission identity.users.read" })
-  expect(systemDelete.hasAttribute("disabled")).toBe(true)
+  const systemDelete = (await permissionAction("identity.users.read", "Delete"))
+  expect(systemDelete.getAttribute("aria-disabled") === "true").toBe(true)
   expect(systemDelete.getAttribute("title")).toBe("System permissions cannot be deleted.")
-  const activeCustomDelete = screen.getByRole("button", { name: "Delete permission inventory.reports.read" })
-  expect(activeCustomDelete.hasAttribute("disabled")).toBe(true)
+  const activeCustomDelete = (await permissionAction("inventory.reports.read", "Delete"))
+  expect(activeCustomDelete.getAttribute("aria-disabled") === "true").toBe(true)
   expect(activeCustomDelete.getAttribute("title")).toBe("Deactivate this permission before deleting it.")
 
-  fireEvent.click(screen.getByRole("button", { name: "Edit permission identity.users.read" }))
+  fireEvent.click((await permissionAction("identity.users.read", "Edit")))
   const systemDialog = within(screen.getByRole("dialog", { name: "Edit permission" }))
   expect(systemDialog.getByRole("status").textContent).toContain("system permission")
   const codeInput = systemDialog.getByLabelText("Permission code") as HTMLInputElement
@@ -266,7 +277,7 @@ it("edits system metadata while protecting system permissions and immutable code
     rowVersion: "rv1",
   })
 
-  fireEvent.click(screen.getByRole("button", { name: "Edit permission reports.custom.read" }))
+  fireEvent.click((await permissionAction("reports.custom.read", "Edit")))
   const customDialog = within(screen.getByRole("dialog", { name: "Edit permission" }))
   const customActive = customDialog.getByRole("checkbox", { name: "Active" }) as HTMLInputElement
   expect(customActive.disabled).toBe(false)
@@ -296,10 +307,10 @@ it("confirms deletion, surfaces server conflicts, and removes the permission aft
   start()
 
   await screen.findByText("Showing 4 of 4 permissions")
-  expect(screen.getByRole("button", { name: "Delete permission reports.custom.read" })
-    .hasAttribute("disabled")).toBe(false)
+  expect((await permissionAction("reports.custom.read", "Delete"))
+    .getAttribute("aria-disabled")).not.toBe("true")
 
-  fireEvent.click(screen.getByRole("button", { name: "Delete permission reports.custom.read" }))
+  fireEvent.click((await permissionAction("reports.custom.read", "Delete")))
   const dialog = within(screen.getByRole("dialog", { name: "Delete permission" }))
   expect(dialog.getByText("reports.custom.read")).toBeTruthy()
   fireEvent.click(dialog.getByRole("button", { name: "Delete permission" }))
@@ -326,8 +337,7 @@ it("shows a read-only directory without management controls", async () => {
   expect(await screen.findByText("Showing 4 of 4 permissions")).toBeTruthy()
   expect(screen.getByText(/read-only access/).textContent).toContain("Contact an administrator")
   expect(screen.queryByRole("button", { name: "New permission" })).toBeNull()
-  expect(screen.queryByRole("button", { name: /^Edit permission / })).toBeNull()
-  expect(screen.queryByRole("button", { name: /^Delete permission / })).toBeNull()
+  expect(screen.queryByRole("button", { name: /^More actions for / })).toBeNull()
 })
 
 it("shows an error state and recovers after retry", async () => {

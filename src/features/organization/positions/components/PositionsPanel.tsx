@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react"
-import { BriefcaseBusiness, Info, Pencil, Plus, Power, PowerOff, Trash2 } from "lucide-react"
+import { BriefcaseBusiness, Pencil, Plus, Power, PowerOff, Trash2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -66,38 +67,17 @@ type RowActionsProps = {
 }
 
 function RowActions({ position, canManage, statusPending, onView, onEdit, onToggleStatus, onDelete }: RowActionsProps) {
-  return <div className="flex shrink-0 items-center gap-0.5">
-    <Button type="button" variant="ghost" size="icon-xs"
-      className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-      aria-label={`View details for ${position.title}`} title="View details"
-      onClick={() => onView(position)}>
-      <Info size={14} aria-hidden="true"/>
-    </Button>
-    {canManage && <>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-        aria-label={`Edit ${position.title}`} title="Edit position"
-        onClick={() => onEdit(position)}>
-        <Pencil size={14} aria-hidden="true"/>
-      </Button>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-        aria-label={position.isActive ? `Deactivate ${position.title}` : `Activate ${position.title}`}
-        title={position.isActive ? "Deactivate position" : "Activate position"}
-        disabled={statusPending}
-        onClick={() => onToggleStatus(position)}>
-        {position.isActive
-          ? <PowerOff size={14} aria-hidden="true"/>
-          : <Power size={14} aria-hidden="true"/>}
-      </Button>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-        aria-label={`Delete ${position.title}`} title="Delete position"
-        onClick={() => onDelete(position)}>
-        <Trash2 size={14} aria-hidden="true"/>
-      </Button>
-    </>}
-  </div>
+  const label = position.title
+  return <DirectoryActions label={label} onView={() => onView(position)}
+    actions={canManage ? [
+      { label: "Edit position", ariaLabel: `Edit ${label}`, icon: <Pencil/>, onClick: () => onEdit(position) },
+      { label: position.isActive ? "Deactivate" : "Activate",
+        ariaLabel: `${position.isActive ? "Deactivate" : "Activate"} ${label}`,
+        icon: position.isActive ? <PowerOff/> : <Power/>, disabled: statusPending,
+        onClick: () => onToggleStatus(position) },
+      { label: "Delete position", ariaLabel: `Delete ${label}`, icon: <Trash2/>, destructive: true,
+        onClick: () => onDelete(position) },
+    ] : []}/>
 }
 
 function distinctValues(values: Array<string | null | undefined>, selected: string): string[] {
@@ -230,90 +210,66 @@ export default function PositionsPanel() {
           disabled={positionsQuery.isFetching}>Retry</Button>
       </div> :
       <>
-        {positions.length > 0 && <>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-            <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-              {positions.length} {positions.length === 1 ? "position" : "positions"}
-            </span>
-            <span className="rounded-full bg-success-subtle px-2.5 py-1 text-success-subtle-foreground">
-              {activeCount} active
-            </span>
-            {inactiveCount > 0 && <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-              {inactiveCount} inactive
-            </span>}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchInput className="w-full max-w-xs" label="Search positions"
-              placeholder="Search code, title, level or classification"
-              value={search} onChange={setSearch} inputClassName="h-8"/>
-            <Select aria-label="Filter positions by status" className="w-36"
-              value={statusFilter}
-              onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
-              <option value="all">All statuses</option>
-              <option value="active">Active only</option>
-              <option value="inactive">Inactive only</option>
-            </Select>
-            <Select aria-label="Filter by job level" className="w-40"
-              value={levelFilter} onChange={event => setLevelFilter(event.target.value)}>
-              <option value="all">All job levels</option>
-              {levelOptions.map(level => <option key={level} value={level}>{level}</option>)}
-            </Select>
-            <Select aria-label="Filter by job classification" className="w-48"
-              value={classificationFilter} onChange={event => setClassificationFilter(event.target.value)}>
-              <option value="all">All classifications</option>
-              {classificationOptions.map(classification =>
-                <option key={classification} value={classification}>{classification}</option>)}
-            </Select>
-          </div>
-        </>}
-
-        {!positions.length && <EmptyState
+        {!positions.length ? <EmptyState
           icon={<BriefcaseBusiness size={20} aria-hidden="true"/>}
           title="No positions yet."
           description="Create the first position to define the roles used across departments."
           action={canManage && <Button type="button" onClick={openCreate}>
             <Plus size={16} aria-hidden="true"/> New position
           </Button>}
-        />}
-
-        {positions.length > 0 && !visible.length && <EmptyState
-          title="No matching results."
-          description={hasFilters
-            ? "Try adjusting your search terms or filters."
-            : "No positions match the current view."}
-        />}
-
-        {visible.length > 0 && <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
-          {visible.map(position =>
-            <li key={position.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {position.code && <Badge variant="outline" className="font-mono text-[11px]">
-                    {position.code}
-                  </Badge>}
-                  <button type="button" onClick={() => openDetails(position)}
-                    className="break-words text-left font-medium text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
-                    {position.title}
-                  </button>
-                  <Badge variant={position.isActive ? "success" : "muted"}>
-                    {position.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                  {position.jobLevel && <Badge variant="info">{position.jobLevel}</Badge>}
-                  {position.jobClassification && <Badge variant="outline">{position.jobClassification}</Badge>}
-                </div>
-                <p className="mt-1 break-words text-sm text-muted-foreground">
-                  {position.activeAssignmentCount} active {position.activeAssignmentCount === 1 ? "department assignment" : "department assignments"}
-                  {" · "}
-                  {position.activeEmployeeCount} active {position.activeEmployeeCount === 1 ? "employee" : "employees"}
-                </p>
+        /> : <DirectorySurface title="Position directory"
+          summary={hasFilters ? `${visible.length} of ${positions.length} shown` :
+            `${positions.length} ${positions.length === 1 ? "position" : "positions"} · ${activeCount} active${inactiveCount ? ` · ${inactiveCount} inactive` : ""}`}
+          toolbar={<>
+            <SearchInput className="w-full min-w-0 sm:w-64" label="Search positions"
+              placeholder="Search positions" value={search} onChange={setSearch} inputClassName="h-9"/>
+            <Select aria-label="Filter positions by status" className="h-9 w-full sm:w-36"
+              value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
+              <option value="all">All statuses</option>
+              <option value="active">Active only</option>
+              <option value="inactive">Inactive only</option>
+            </Select>
+            <Select aria-label="Filter by job level" className="h-9 w-full sm:w-40"
+              value={levelFilter} onChange={event => setLevelFilter(event.target.value)}>
+              <option value="all">All job levels</option>
+              {levelOptions.map(level => <option key={level} value={level}>{level}</option>)}
+            </Select>
+            <Select aria-label="Filter by job classification" className="h-9 w-full sm:w-48"
+              value={classificationFilter} onChange={event => setClassificationFilter(event.target.value)}>
+              <option value="all">All classifications</option>
+              {classificationOptions.map(classification =>
+                <option key={classification} value={classification}>{classification}</option>)}
+            </Select>
+          </>}>
+          {!visible.length ? <div className="p-5 sm:p-6"><EmptyState
+            title="No matching results."
+            description="Try adjusting your search terms or filters."
+            action={<Button type="button" variant="outline" onClick={() => {
+              setSearch(""); setStatusFilter("all"); setLevelFilter("all"); setClassificationFilter("all")
+            }}>Clear filters</Button>}
+          /></div> : <DirectoryRows rows={visible} label="Positions" columns={[
+            { key: "position", label: "Position", primary: true, cell: position => <>
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <button type="button" onClick={() => openDetails(position)}
+                  className="min-w-0 break-words rounded-sm text-left text-sm font-semibold text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {position.title}
+                </button>
+                {position.code && <span className="break-all font-mono text-xs text-muted-foreground">{position.code}</span>}
               </div>
+              {position.description && <p className="mt-1 line-clamp-2 break-words text-sm text-muted-foreground">{position.description}</p>}
+            </> },
+            { key: "level", label: "Job level", width: "7rem", cell: position => position.jobLevel || "Not set" },
+            { key: "classification", label: "Classification", width: "8rem", cell: position => position.jobClassification || "Not set" },
+            { key: "assignments", label: "Active assignments", width: "6rem", cell: position => position.activeAssignmentCount },
+            { key: "employees", label: "Active employees", width: "6rem", cell: position => position.activeEmployeeCount },
+            { key: "state", label: "State", width: "6rem", cell: position => <DirectoryState active={position.isActive}/> },
+            { key: "actions", label: "Actions", width: "5rem", actions: true, cell: position =>
               <RowActions position={position} canManage={canManage}
                 statusPending={statusMutation.isPending && statusMutation.variables?.id === position.id}
                 onView={openDetails} onEdit={openEdit}
-                onToggleStatus={target => toggleStatus(target)} onDelete={requestDelete}/>
-            </li>)}
-        </ul>}
+                onToggleStatus={target => toggleStatus(target)} onDelete={requestDelete}/> },
+          ]}/>}
+        </DirectorySurface>}
       </>}
 
     {formDialog && <PositionFormDialog

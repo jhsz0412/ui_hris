@@ -435,7 +435,8 @@ it("creates a user, assigns roles with department scopes, and deletes the user",
   })
 
   fireEvent.click(screen.getByRole("button", { name: "Close" }))
-  fireEvent.click(await screen.findByRole("button", { name: "Delete user bob" }))
+  fireEvent.click(await screen.findByRole("button", { name: "More actions for bob" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete user bob" }))
   const dialog = within(await screen.findByRole("dialog", { name: "Delete user" }))
   fireEvent.click(dialog.getByRole("button", { name: "Delete user" }))
   expect(await screen.findByText("User deleted.")).toBeTruthy()
@@ -491,7 +492,8 @@ it("creates, edits, assigns permissions to, and deletes a role", async () => {
   expect(await screen.findByText("Reviewer")).toBeTruthy()
   expect(await screen.findByText("Role created.")).toBeTruthy()
 
-  fireEvent.click(screen.getByRole("button", { name: "Edit role Reviewer" }))
+  fireEvent.click(await screen.findByRole("button", { name: "More actions for Reviewer" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit role Reviewer" }))
   fireEvent.click(await screen.findByLabelText(/identity\.audit\.read/))
   fireEvent.click(screen.getByRole("button", { name: "Save role" }))
   expect(await screen.findByText("Role updated.")).toBeTruthy()
@@ -499,7 +501,8 @@ it("creates, edits, assigns permissions to, and deletes a role", async () => {
     String(u).includes(`/api/roles/${reviewerId}/permissions`) && init?.method === "PUT")!
   expect(JSON.parse(permissionsCall[1]!.body as string)).toEqual({ ids: [permId], rowVersion: "rv3" })
 
-  fireEvent.click(await screen.findByRole("button", { name: "Delete role Reviewer" }))
+  fireEvent.click(await screen.findByRole("button", { name: "More actions for Reviewer" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete role Reviewer" }))
   const dialog = within(await screen.findByRole("dialog", { name: "Delete role" }))
   fireEvent.click(dialog.getByRole("button", { name: "Delete role" }))
   expect(await screen.findByText("Role deleted.")).toBeTruthy()

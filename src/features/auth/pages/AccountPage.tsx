@@ -2,6 +2,8 @@ import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
+import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
+import { Badge } from "@/components/ui/badge"
 import { changePasswordSchema } from "@/features/auth/schemas/change-password-schema"
 import { endSession } from "@/features/auth/api/session"
 import { Enrollment } from "@/features/auth/components/Mfa"
@@ -36,39 +38,44 @@ function SessionsSection() {
     onSuccess: () => endSession("Signed out from all devices."),
   })
 
-  return <section className="space-y-4 border-t border-border pt-6">
-    <div className="flex flex-wrap items-center justify-between gap-2">
-      <h2 className="text-xl font-semibold text-foreground">Active sessions</h2>
+  return <DirectorySurface title="Active sessions"
+    summary={sessions.data ? `${sessions.data.total} ${sessions.data.total === 1 ? "session" : "sessions"} recorded` : "Review device activity and manage access."}
+    toolbar={
       <Button variant="destructive" size="sm" disabled={logoutAll.isPending} onClick={() => logoutAll.mutate()}>
         {logoutAll.isPending ? "Signing out…" : "Sign out all devices"}
       </Button>
-    </div>
-    {logoutAll.error && <Alert variant="destructive">{logoutAll.error.message}</Alert>}
-    {revoke.error && <Alert variant="destructive">{revoke.error.message}</Alert>}
-    {sessions.isPending ? <p role="status">Loading sessions…</p> :
-      sessions.isError ? <div className="space-y-3">
+    }
+    footer={sessions.data && !sessions.isError && <Pagination page={page} pageSize={sessionPageSize} total={sessions.data.total} onChange={setPage} />}>
+    {logoutAll.error && <Alert variant="destructive" className="m-5">{logoutAll.error.message}</Alert>}
+    {revoke.error && <Alert variant="destructive" className="m-5">{revoke.error.message}</Alert>}
+    {sessions.isPending ? <p role="status" className="p-5 sm:p-6">Loading sessions…</p> :
+      sessions.isError ? <div className="space-y-3 p-5 sm:p-6">
         <Alert variant="destructive">{sessions.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => sessions.refetch()} disabled={sessions.isFetching}>Retry</Button>
       </div> :
       <>
-        {sessions.data.items.length > 0 && <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
-          {sessions.data.items.map(s => <li key={s.id} className="flex flex-wrap items-center justify-between gap-3 py-3 text-sm">
-            <div className="min-w-0">
-              <p className="font-medium text-foreground">{s.deviceLabel || s.authenticationMethod}{s.mfaSatisfiedAtUtc ? " · MFA" : ""}</p>
-              <p className="text-xs text-muted-foreground sm:text-sm">
-                Started {new Date(s.authenticatedAtUtc).toLocaleString()} · Last active {new Date(s.lastActivityAtUtc).toLocaleString()}
-              </p>
+        {sessions.data.items.length > 0 && <DirectoryRows rows={sessions.data.items} label="Recorded sessions" columns={[
+          { key: "device", label: "Device", primary: true, cell: session => <div>
+            <p className="font-semibold">{session.deviceLabel || session.authenticationMethod}</p>
+            <div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
+              {session.deviceLabel && <span>{session.authenticationMethod}</span>}
+              {session.mfaSatisfiedAtUtc && <Badge variant="muted">MFA</Badge>}
             </div>
-            {s.revokedAtUtc ? <span className="text-muted-foreground">Revoked</span> :
-              <Button variant="outline" size="sm" disabled={revoke.isPending} onClick={() => revoke.mutate(s.id)}>
-                Revoke
-              </Button>}
-          </li>)}
-        </ul>}
-        {!sessions.data.items.length && <p role="status">No sessions recorded.</p>}
-        <Pagination page={page} pageSize={sessionPageSize} total={sessions.data.total} onChange={setPage} />
+          </div> },
+          { key: "started", label: "Started", width: "11rem", cell: session =>
+            <time dateTime={session.authenticatedAtUtc}>{new Date(session.authenticatedAtUtc).toLocaleString()}</time> },
+          { key: "activity", label: "Last active", width: "11rem", cell: session =>
+            <time dateTime={session.lastActivityAtUtc}>{new Date(session.lastActivityAtUtc).toLocaleString()}</time> },
+          { key: "state", label: "State", width: "6rem", cell: session =>
+            <DirectoryState active={!session.revokedAtUtc} inactiveLabel="Revoked"/> },
+          { key: "actions", label: "Actions", actions: true, width: "6rem", cell: session => !session.revokedAtUtc &&
+            <Button variant="outline" size="sm" disabled={revoke.isPending} onClick={() => revoke.mutate(session.id)}>
+              Revoke
+            </Button> },
+        ]}/>}
+        {!sessions.data.items.length && <p role="status" className="p-5 sm:p-6">No sessions recorded.</p>}
       </>}
-  </section>
+  </DirectorySurface>
 }
 
 function SecurityActionsSection() {

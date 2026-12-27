@@ -491,8 +491,9 @@ it("protects system menu fields in the edit dialog", async () => {
   start("/navigation/menus")
   await screen.findByRole("heading", { name: "Menu Items Management" })
 
-  expect(main().getByRole("button", { name: "Delete item Dashboard" }).hasAttribute("disabled")).toBe(true)
-  fireEvent.click(main().getByRole("button", { name: "Edit item Dashboard" }))
+  fireEvent.click(main().getByRole("button", { name: "More actions for item Dashboard" }))
+  expect((await screen.findByRole("menuitem", { name: "Delete item Dashboard" })).getAttribute("aria-disabled")).toBe("true")
+  fireEvent.click(screen.getByRole("menuitem", { name: "Edit item Dashboard" }))
 
   const dialog = within(screen.getByRole("dialog", { name: "Edit menu item" }))
   expect(dialog.getByRole("status").textContent).toContain("protected")
@@ -512,10 +513,28 @@ it("shows read-only management state without mutations", async () => {
   expect((await main().findByRole("status")).textContent).toContain("read-only")
   expect(main().queryByRole("button", { name: "New section" })).toBeNull()
   expect(main().queryByRole("button", { name: "New item" })).toBeNull()
-  expect(main().queryByRole("button", { name: "Edit section Administration" })).toBeNull()
-  expect(main().queryByRole("button", { name: "Edit item Identity" })).toBeNull()
+  expect(main().queryByRole("button", { name: "More actions for section Administration" })).toBeNull()
+  expect(main().queryByRole("button", { name: "More actions for item Identity" })).toBeNull()
+  fireEvent.click(main().getByRole("button", { name: "Show details for Users" }))
+  expect(main().getByText("identity.users.read")).toBeTruthy()
   expect(main().queryByRole("tab", { name: "Preview" })).toBeNull()
   expect(main().queryByRole("tab", { name: "Audit history" })).toBeNull()
+})
+
+it("opens section controls from the overflow menu and preserves tree collapse", async () => {
+  store.dispatch(signedIn(session()))
+  installBackend({ permissions: managePermissions })
+  start("/navigation/menus")
+  await screen.findByRole("heading", { name: "Menu Items Management" })
+
+  fireEvent.click(main().getByRole("button", { name: "Collapse Identity" }))
+  expect(main().queryByText("Users")).toBeNull()
+  fireEvent.click(main().getByRole("button", { name: "Expand Identity" }))
+  expect(main().getByText("Users")).toBeTruthy()
+
+  fireEvent.click(main().getByRole("button", { name: "More actions for section Administration" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit section Administration" }))
+  expect(await screen.findByRole("dialog", { name: "Edit menu section" })).toBeTruthy()
 })
 
 it("shows a forbidden state when the read permission is missing", async () => {

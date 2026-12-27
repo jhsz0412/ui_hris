@@ -242,6 +242,24 @@ function start(path = "/organization/employment-classifications") {
   </AppProviders>)
 }
 
+function rowFor(name: string) {
+  const row = screen.getByRole("button", { name }).closest("li")
+  if (!row) throw new Error(`Row not found for ${name}`)
+  return row
+}
+
+async function rowAction(label: string, action: string) {
+  const visibleAction = screen.queryByRole("menuitem", { name: action })
+  if (visibleAction) return visibleAction
+  const openMenu = screen.queryByRole("menu")
+  if (openMenu) {
+    fireEvent.keyDown(openMenu, { key: "Escape" })
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+  }
+  fireEvent.click(screen.getByRole("button", { name: `More actions for ${label}` }))
+  return screen.findByRole("menuitem", { name: action })
+}
+
 afterEach(() => {
   vi.unstubAllGlobals()
   localStorage.removeItem("hris.signedOut")
@@ -257,7 +275,10 @@ it("shows employment types and statuses, searches, filters and opens details", a
   expect(await screen.findByRole("button", { name: "Permanent" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Contractual" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Casual" })).toBeTruthy()
-  expect(screen.getByText(/1 active employee · 2 employee records · Regular open-ended employment\./)).toBeTruthy()
+  const permanentRow = within(rowFor("Permanent"))
+  expect(permanentRow.getByText("Regular open-ended employment.")).toBeTruthy()
+  expect(permanentRow.getByText("2 records")).toBeTruthy()
+  expect(permanentRow.getByText("1 active")).toBeTruthy()
 
   const typeSearch = screen.getByRole("searchbox", { name: "Search employment types" })
   fireEvent.change(typeSearch, { target: { value: "fixed-term" } })
@@ -286,13 +307,19 @@ it("shows employment types and statuses, searches, filters and opens details", a
   expect(screen.getByRole("button", { name: "On Leave" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Resigned" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Inactive" })).toBeTruthy()
-  expect(screen.getByText(/1 employee record · 2 allowed transitions · Currently employed and active\./)).toBeTruthy()
+  expect(screen.getByRole("heading", { name: "Status directory" })).toBeTruthy()
+  expect(screen.getByText("Currently employed and active.")).toBeTruthy()
+  expect(screen.getByRole("button", { name: "View details for Active" })).toBeTruthy()
 
   const statusSearch = screen.getByRole("searchbox", { name: "Search employment statuses" })
   fireEvent.change(statusSearch, { target: { value: "leave" } })
   expect(screen.getByRole("button", { name: "On Leave" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Active" })).toBeNull()
   fireEvent.change(statusSearch, { target: { value: "" } })
+  fireEvent.change(statusSearch, { target: { value: "absent" } })
+  expect(screen.getByText("No matching results.")).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
+  expect(screen.getByRole("button", { name: "Active" })).toBeTruthy()
 
   fireEvent.change(screen.getByLabelText("Filter employment statuses by status"), { target: { value: "inactive" } })
   expect(screen.getByRole("button", { name: "Inactive" })).toBeTruthy()
@@ -336,6 +363,7 @@ it("keeps read-only users from mutating employment classifications", async () =>
   expect(screen.queryByRole("button", { name: "New employment status" })).toBeNull()
   expect(screen.queryByRole("button", { name: "Edit Active" })).toBeNull()
   expect(screen.queryByRole("button", { name: "Delete Active" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "More actions for Active" })).toBeNull()
 
   fireEvent.click(screen.getByRole("button", { name: "View details for Active" }))
   const statusDialog = within(screen.getByRole("dialog", { name: "Active" }))
@@ -378,7 +406,7 @@ it("validates and manages employment types with concurrency and dependency guard
     isActive: true, sortOrder: 7,
   })
 
-  fireEvent.click(screen.getByRole("button", { name: "Edit Part Time" }))
+  fireEvent.click(await rowAction("Part Time", "Edit Part Time"))
   const editDialog = within(screen.getByRole("dialog", { name: "Edit employment type" }))
   fireEvent.change(editDialog.getByLabelText(/Employment type name/), { target: { value: "Part Time Staff" } })
   fireEvent.change(editDialog.getByLabelText("Sort order"), { target: { value: "9" } })
@@ -393,18 +421,18 @@ it("validates and manages employment types with concurrency and dependency guard
     isActive: true, sortOrder: 9, rowVersion: "rv-new",
   })
 
-  fireEvent.click(screen.getByRole("button", { name: "Deactivate Part Time Staff" }))
+  fireEvent.click(await rowAction("Part Time Staff", "Deactivate Part Time Staff"))
   expect(await screen.findByText('Employment type "Part Time Staff" deactivated.')).toBeTruthy()
   const statusCalls = api.mock.calls.filter(([url]) =>
     String(url).includes("/employment-types/") && String(url).endsWith("/status"))
   expect(JSON.parse(String(statusCalls.at(-1)![1]!.body))).toEqual({ isActive: false, rowVersion: "rv-new-next" })
-  fireEvent.click(await screen.findByRole("button", { name: "Activate Part Time Staff" }))
+  fireEvent.click(await rowAction("Part Time Staff", "Activate Part Time Staff"))
   expect(await screen.findByText('Employment type "Part Time Staff" activated.')).toBeTruthy()
 
-  fireEvent.click(screen.getByRole("button", { name: "Deactivate Permanent" }))
+  fireEvent.click(await rowAction("Permanent", "Deactivate Permanent"))
   expect(await screen.findByText("Reassign active employees before deactivating this employment type.")).toBeTruthy()
 
-  fireEvent.click(screen.getByRole("button", { name: "Delete Permanent" }))
+  fireEvent.click(await rowAction("Permanent", "Delete Permanent"))
   const blockedConfirm = within(screen.getByRole("dialog", { name: "Delete employment type" }))
   fireEvent.click(blockedConfirm.getByRole("button", { name: "Delete employment type" }))
   expect(await blockedConfirm.findByText(
@@ -412,7 +440,7 @@ it("validates and manages employment types with concurrency and dependency guard
   fireEvent.click(blockedConfirm.getByRole("button", { name: "Cancel" }))
   expect(screen.queryByRole("dialog")).toBeNull()
 
-  fireEvent.click(screen.getByRole("button", { name: "Delete Part Time Staff" }))
+  fireEvent.click(await rowAction("Part Time Staff", "Delete Part Time Staff"))
   const deleteDialog = within(screen.getByRole("dialog", { name: "Delete employment type" }))
   fireEvent.click(deleteDialog.getByRole("button", { name: "Delete employment type" }))
   expect(await screen.findByText('Employment type "Part Time Staff" deleted.')).toBeTruthy()
@@ -455,7 +483,8 @@ it("validates and manages employment statuses, transitions and dependency guards
     allowedTransitionIds: ["status-active", "status-onleave"],
   })
 
-  fireEvent.click(screen.getByRole("button", { name: "Edit Sabbatical" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Sabbatical" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit Sabbatical" }))
   const editDialog = within(screen.getByRole("dialog", { name: "Edit employment status" }))
   expect(editDialog.queryByLabelText(/SABBATICAL Sabbatical/)).toBeNull()
   fireEvent.click(editDialog.getByLabelText(/ON-LEAVE On Leave/))
@@ -471,25 +500,30 @@ it("validates and manages employment statuses, transitions and dependency guards
     allowedTransitionIds: ["status-active"], rowVersion: "status-new",
   })
 
-  fireEvent.click(screen.getByRole("button", { name: "Deactivate Active" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Active" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Deactivate Active" }))
   expect(await screen.findByText("Reassign active employees before deactivating this employment status.")).toBeTruthy()
 
-  fireEvent.click(screen.getByRole("button", { name: "Deactivate Sabbatical" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Sabbatical" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Deactivate Sabbatical" }))
   expect(await screen.findByText('Employment status "Sabbatical" deactivated.')).toBeTruthy()
   const statusCalls = api.mock.calls.filter(([url]) =>
     String(url).includes("/employment-statuses/") && String(url).endsWith("/status"))
   expect(JSON.parse(String(statusCalls.at(-1)![1]!.body))).toEqual({ isActive: false, rowVersion: "status-new-next" })
-  fireEvent.click(await screen.findByRole("button", { name: "Activate Sabbatical" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Sabbatical" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Activate Sabbatical" }))
   expect(await screen.findByText('Employment status "Sabbatical" activated.')).toBeTruthy()
 
-  fireEvent.click(screen.getByRole("button", { name: "Delete Active" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Active" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete Active" }))
   const blockedConfirm = within(screen.getByRole("dialog", { name: "Delete employment status" }))
   fireEvent.click(blockedConfirm.getByRole("button", { name: "Delete employment status" }))
   expect(await blockedConfirm.findByText(
     "Employment statuses referenced by employee records cannot be deleted. Deactivate it instead.")).toBeTruthy()
   fireEvent.click(blockedConfirm.getByRole("button", { name: "Cancel" }))
 
-  fireEvent.click(screen.getByRole("button", { name: "Delete Sabbatical" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Sabbatical" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete Sabbatical" }))
   const deleteDialog = within(screen.getByRole("dialog", { name: "Delete employment status" }))
   fireEvent.click(deleteDialog.getByRole("button", { name: "Delete employment status" }))
   expect(await screen.findByText('Employment status "Sabbatical" deleted.')).toBeTruthy()
@@ -509,7 +543,10 @@ it("integrates employment reference names into the employee directory and filter
 
   start("/organization/employees")
   expect(await screen.findByText("System Administrator")).toBeTruthy()
-  expect(screen.getByText("ADM-1 · Permanent · Active")).toBeTruthy()
+  const employeeRow = within(screen.getByRole("link", { name: "System Administrator" }).closest("li")!)
+  expect(employeeRow.getByText("ADM-1")).toBeTruthy()
+  expect(employeeRow.getByText("Permanent")).toBeTruthy()
+  expect(employeeRow.getByText("Active")).toBeTruthy()
 })
 
 it("blocks the employment classifications page without employment.read", async () => {

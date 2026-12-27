@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react"
-import { Info, Pencil, Plus, Power, PowerOff, ShieldCheck, Trash2 } from "lucide-react"
+import { Pencil, Plus, Power, PowerOff, ShieldCheck, Trash2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -70,47 +71,13 @@ type RowActionsProps = {
   onDelete: (employmentStatus: EmploymentStatus) => void
 }
 
-function RowActions({
-  employmentStatus,
-  canManage,
-  statusPending,
-  onView,
-  onEdit,
-  onToggleStatus,
-  onDelete,
-}: RowActionsProps) {
-  return <div className="flex shrink-0 items-center gap-0.5">
-    <Button type="button" variant="ghost" size="icon-xs"
-      className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-      aria-label={`View details for ${employmentStatus.name}`} title="View details"
-      onClick={() => onView(employmentStatus)}>
-      <Info size={14} aria-hidden="true"/>
-    </Button>
-    {canManage && <>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-        aria-label={`Edit ${employmentStatus.name}`} title="Edit employment status"
-        onClick={() => onEdit(employmentStatus)}>
-        <Pencil size={14} aria-hidden="true"/>
-      </Button>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-        aria-label={employmentStatus.isActive ? `Deactivate ${employmentStatus.name}` : `Activate ${employmentStatus.name}`}
-        title={employmentStatus.isActive ? "Deactivate employment status" : "Activate employment status"}
-        disabled={statusPending}
-        onClick={() => onToggleStatus(employmentStatus)}>
-        {employmentStatus.isActive
-          ? <PowerOff size={14} aria-hidden="true"/>
-          : <Power size={14} aria-hidden="true"/>}
-      </Button>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-        aria-label={`Delete ${employmentStatus.name}`} title="Delete employment status"
-        onClick={() => onDelete(employmentStatus)}>
-        <Trash2 size={14} aria-hidden="true"/>
-      </Button>
-    </>}
-  </div>
+function RowActions({ employmentStatus, canManage, statusPending, onView, onEdit, onToggleStatus, onDelete }: RowActionsProps) {
+  return <DirectoryActions label={employmentStatus.name} onView={() => onView(employmentStatus)} actions={canManage ? [
+    { label: "Edit status", ariaLabel: `Edit ${employmentStatus.name}`, icon: <Pencil/>, onClick: () => onEdit(employmentStatus) },
+    { label: employmentStatus.isActive ? "Deactivate" : "Activate", ariaLabel: `${employmentStatus.isActive ? "Deactivate" : "Activate"} ${employmentStatus.name}`,
+      icon: employmentStatus.isActive ? <PowerOff/> : <Power/>, disabled: statusPending, onClick: () => onToggleStatus(employmentStatus) },
+    { label: "Delete status", ariaLabel: `Delete ${employmentStatus.name}`, icon: <Trash2/>, destructive: true, onClick: () => onDelete(employmentStatus) },
+  ] : []}/>
 }
 
 export default function EmploymentStatusesPanel() {
@@ -212,7 +179,7 @@ export default function EmploymentStatusesPanel() {
   return <div className="space-y-6">
     <PageHeader
       title="Employment statuses"
-      description="Define employment statuses, access rules and the transitions allowed between statuses."
+      description="Manage the stages of employment and the access each stage provides."
       actions={canManage && <Button type="button" onClick={openCreate}>
         <Plus size={16} aria-hidden="true"/> New employment status
       </Button>}
@@ -228,40 +195,6 @@ export default function EmploymentStatusesPanel() {
           disabled={statusesQuery.isFetching}>Retry</Button>
       </div> :
       <>
-        {statuses.length > 0 && <>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-            <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-              {statuses.length} {statuses.length === 1 ? "employment status" : "employment statuses"}
-            </span>
-            <span className="rounded-full bg-success-subtle px-2.5 py-1 text-success-subtle-foreground">
-              {activeCount} active
-            </span>
-            {inactiveCount > 0 && <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-              {inactiveCount} inactive
-            </span>}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchInput className="w-full max-w-xs" label="Search employment statuses"
-              placeholder="Search code, name or description"
-              value={search} onChange={setSearch} inputClassName="h-8"/>
-            <Select aria-label="Filter employment statuses by status" className="w-36"
-              value={statusFilter}
-              onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
-              <option value="all">All statuses</option>
-              <option value="active">Active only</option>
-              <option value="inactive">Inactive only</option>
-            </Select>
-            <Select aria-label="Filter employment statuses by access" className="w-40"
-              value={accessFilter}
-              onChange={event => setAccessFilter(event.target.value as AccessFilter)}>
-              <option value="all">All access rules</option>
-              <option value="access">Allows access</option>
-              <option value="no-access">No access</option>
-            </Select>
-          </div>
-        </>}
-
         {!statuses.length && <EmptyState
           icon={<ShieldCheck size={20} aria-hidden="true"/>}
           title="No employment statuses yet."
@@ -271,46 +204,39 @@ export default function EmploymentStatusesPanel() {
           </Button>}
         />}
 
-        {statuses.length > 0 && !visible.length && <EmptyState
-          title="No matching results."
-          description={hasFilters
-            ? "Try adjusting your search terms or filters."
-            : "No employment statuses match the current view."}
-        />}
-
-        {visible.length > 0 && <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
-          {visible.map(status =>
-            <li key={status.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {status.code && <Badge variant="outline" className="font-mono text-[11px]">
-                    {status.code}
-                  </Badge>}
-                  <button type="button" onClick={() => openDetails(status)}
-                    className="break-words text-left font-medium text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
-                    {status.name}
-                  </button>
-                  <Badge variant={status.isActive ? "success" : "muted"}>
-                    {status.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                  <Badge variant={status.allowsAccess ? "info" : "muted"}>
-                    {status.allowsAccess ? "Allows access" : "No access"}
-                  </Badge>
-                  <Badge variant="outline">Order {status.sortOrder}</Badge>
-                </div>
-                <p className="mt-1 break-words text-sm text-muted-foreground">
-                  {status.employeeCount} {status.employeeCount === 1 ? "employee record" : "employee records"}
-                  {" · "}
-                  {status.allowedTransitionIds.length} allowed {status.allowedTransitionIds.length === 1 ? "transition" : "transitions"}
-                  {status.description ? ` · ${status.description}` : ""}
-                </p>
+        {statuses.length > 0 && <DirectorySurface title="Status directory"
+          summary={hasFilters ? `${visible.length} of ${statuses.length} shown` : `${statuses.length} statuses · ${activeCount} active${inactiveCount ? ` · ${inactiveCount} inactive` : ""}`}
+          toolbar={<>
+            <SearchInput className="w-full sm:w-64" label="Search employment statuses"
+              placeholder="Search statuses" value={search} onChange={setSearch} inputClassName="h-9"/>
+            <Select aria-label="Filter employment statuses by status" className="h-9 w-full sm:w-36"
+              value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
+              <option value="all">All statuses</option><option value="active">Active only</option><option value="inactive">Inactive only</option>
+            </Select>
+            <Select aria-label="Filter employment statuses by access" className="h-9 w-full sm:w-40"
+              value={accessFilter} onChange={event => setAccessFilter(event.target.value as AccessFilter)}>
+              <option value="all">All access rules</option><option value="access">Allows access</option><option value="no-access">No access</option>
+            </Select>
+          </>}>
+          {visible.length ? <DirectoryRows rows={visible} label="Employment statuses" columns={[
+            { key: "name", label: "Status", primary: true, cell: item => <>
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <button type="button" onClick={() => openDetails(item)}
+                  className="rounded-sm text-left font-semibold hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item.name}</button>
+                {item.code && <span className="font-mono text-xs text-muted-foreground">{item.code}</span>}
               </div>
-              <RowActions employmentStatus={status} canManage={canManage}
-                statusPending={statusMutation.isPending && statusMutation.variables?.id === status.id}
-                onView={openDetails} onEdit={openEdit}
-                onToggleStatus={target => toggleStatus(target)} onDelete={requestDelete}/>
-            </li>)}
-        </ul>}
+              {item.description && <p className="mt-1 line-clamp-2 text-muted-foreground">{item.description}</p>}
+            </> },
+            { key: "employees", label: "Employees", width: "8rem", cell: item => <span>{item.employeeCount} {item.employeeCount === 1 ? "record" : "records"}</span> },
+            { key: "access", label: "System access", width: "8rem", cell: item => item.allowsAccess ? "Access allowed" : "No access" },
+            { key: "state", label: "State", width: "6rem", cell: item => <DirectoryState active={item.isActive}/> },
+            { key: "actions", label: "Actions", width: "5rem", actions: true, cell: item => <RowActions employmentStatus={item} canManage={canManage}
+              statusPending={statusMutation.isPending && statusMutation.variables?.id === item.id}
+              onView={openDetails} onEdit={openEdit} onToggleStatus={target => toggleStatus(target)} onDelete={requestDelete}/> },
+          ]}/> : <div className="p-5 sm:p-6"><EmptyState title="No matching results."
+            description="Try adjusting your search terms or filters."
+            action={<Button variant="outline" onClick={() => { setSearch(""); setStatusFilter("all"); setAccessFilter("all"); }}>Clear filters</Button>}/></div>}
+        </DirectorySurface>}
       </>}
 
     {formDialog && <EmploymentStatusFormDialog

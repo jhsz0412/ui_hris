@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react"
-import { Info, Pencil, Plus, Power, PowerOff, Tags, Trash2 } from "lucide-react"
+import { Pencil, Plus, Power, PowerOff, Tags, Trash2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -70,38 +71,12 @@ type RowActionsProps = {
 }
 
 function RowActions({ employmentType, canManage, statusPending, onView, onEdit, onToggleStatus, onDelete }: RowActionsProps) {
-  return <div className="flex shrink-0 items-center gap-0.5">
-    <Button type="button" variant="ghost" size="icon-xs"
-      className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-      aria-label={`View details for ${employmentType.name}`} title="View details"
-      onClick={() => onView(employmentType)}>
-      <Info size={14} aria-hidden="true"/>
-    </Button>
-    {canManage && <>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-        aria-label={`Edit ${employmentType.name}`} title="Edit employment type"
-        onClick={() => onEdit(employmentType)}>
-        <Pencil size={14} aria-hidden="true"/>
-      </Button>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-        aria-label={employmentType.isActive ? `Deactivate ${employmentType.name}` : `Activate ${employmentType.name}`}
-        title={employmentType.isActive ? "Deactivate employment type" : "Activate employment type"}
-        disabled={statusPending}
-        onClick={() => onToggleStatus(employmentType)}>
-        {employmentType.isActive
-          ? <PowerOff size={14} aria-hidden="true"/>
-          : <Power size={14} aria-hidden="true"/>}
-      </Button>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-        aria-label={`Delete ${employmentType.name}`} title="Delete employment type"
-        onClick={() => onDelete(employmentType)}>
-        <Trash2 size={14} aria-hidden="true"/>
-      </Button>
-    </>}
-  </div>
+  return <DirectoryActions label={employmentType.name} onView={() => onView(employmentType)} actions={canManage ? [
+    { label: "Edit type", ariaLabel: `Edit ${employmentType.name}`, icon: <Pencil/>, onClick: () => onEdit(employmentType) },
+    { label: employmentType.isActive ? "Deactivate" : "Activate", ariaLabel: `${employmentType.isActive ? "Deactivate" : "Activate"} ${employmentType.name}`,
+      icon: employmentType.isActive ? <PowerOff/> : <Power/>, disabled: statusPending, onClick: () => onToggleStatus(employmentType) },
+    { label: "Delete type", ariaLabel: `Delete ${employmentType.name}`, icon: <Trash2/>, destructive: true, onClick: () => onDelete(employmentType) },
+  ] : []}/>
 }
 
 export default function EmploymentTypesPanel() {
@@ -200,7 +175,7 @@ export default function EmploymentTypesPanel() {
   return <div className="space-y-6">
     <PageHeader
       title="Employment types"
-      description="Define employment types with unique codes, display order and active status."
+      description="Manage the employment arrangements available to your people."
       actions={canManage && <Button type="button" onClick={openCreate}>
         <Plus size={16} aria-hidden="true"/> New employment type
       </Button>}
@@ -216,33 +191,6 @@ export default function EmploymentTypesPanel() {
           disabled={typesQuery.isFetching}>Retry</Button>
       </div> :
       <>
-        {types.length > 0 && <>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-            <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-              {types.length} {types.length === 1 ? "employment type" : "employment types"}
-            </span>
-            <span className="rounded-full bg-success-subtle px-2.5 py-1 text-success-subtle-foreground">
-              {activeCount} active
-            </span>
-            {inactiveCount > 0 && <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-              {inactiveCount} inactive
-            </span>}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchInput className="w-full max-w-xs" label="Search employment types"
-              placeholder="Search code, name or description"
-              value={search} onChange={setSearch} inputClassName="h-8"/>
-            <Select aria-label="Filter employment types by status" className="w-36"
-              value={statusFilter}
-              onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
-              <option value="all">All statuses</option>
-              <option value="active">Active only</option>
-              <option value="inactive">Inactive only</option>
-            </Select>
-          </div>
-        </>}
-
         {!types.length && <EmptyState
           icon={<Tags size={20} aria-hidden="true"/>}
           title="No employment types yet."
@@ -252,43 +200,37 @@ export default function EmploymentTypesPanel() {
           </Button>}
         />}
 
-        {types.length > 0 && !visible.length && <EmptyState
-          title="No matching results."
-          description={hasFilters
-            ? "Try adjusting your search terms or filters."
-            : "No employment types match the current view."}
-        />}
-
-        {visible.length > 0 && <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
-          {visible.map(type =>
-            <li key={type.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {type.code && <Badge variant="outline" className="font-mono text-[11px]">
-                    {type.code}
-                  </Badge>}
-                  <button type="button" onClick={() => openDetails(type)}
-                    className="break-words text-left font-medium text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
-                    {type.name}
-                  </button>
-                  <Badge variant={type.isActive ? "success" : "muted"}>
-                    {type.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                  <Badge variant="outline">Order {type.sortOrder}</Badge>
-                </div>
-                <p className="mt-1 break-words text-sm text-muted-foreground">
-                  {type.activeEmployeeCount} active {type.activeEmployeeCount === 1 ? "employee" : "employees"}
-                  {" · "}
-                  {type.employeeCount} {type.employeeCount === 1 ? "employee record" : "employee records"}
-                  {type.description ? ` · ${type.description}` : ""}
-                </p>
+        {types.length > 0 && <DirectorySurface title="Type directory"
+          summary={hasFilters ? `${visible.length} of ${types.length} shown` : `${types.length} types · ${activeCount} active${inactiveCount ? ` · ${inactiveCount} inactive` : ""}`}
+          toolbar={<>
+            <SearchInput className="w-full sm:w-64" label="Search employment types"
+              placeholder="Search types" value={search} onChange={setSearch} inputClassName="h-9"/>
+            <Select aria-label="Filter employment types by status" className="h-9 w-full sm:w-36"
+              value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
+              <option value="all">All statuses</option><option value="active">Active only</option><option value="inactive">Inactive only</option>
+            </Select>
+          </>}>
+          {visible.length ? <DirectoryRows rows={visible} label="Employment types" columns={[
+            { key: "name", label: "Type", primary: true, cell: item => <>
+              <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <button type="button" onClick={() => openDetails(item)}
+                  className="rounded-sm text-left font-semibold hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item.name}</button>
+                {item.code && <span className="font-mono text-xs text-muted-foreground">{item.code}</span>}
               </div>
-              <RowActions employmentType={type} canManage={canManage}
-                statusPending={statusMutation.isPending && statusMutation.variables?.id === type.id}
-                onView={openDetails} onEdit={openEdit}
-                onToggleStatus={target => toggleStatus(target)} onDelete={requestDelete}/>
-            </li>)}
-        </ul>}
+              {item.description && <p className="mt-1 line-clamp-2 text-muted-foreground">{item.description}</p>}
+            </> },
+            { key: "employees", label: "Employees", width: "8rem", cell: item => <>
+              <p>{item.employeeCount} {item.employeeCount === 1 ? "record" : "records"}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{item.activeEmployeeCount} active</p>
+            </> },
+            { key: "state", label: "State", width: "6rem", cell: item => <DirectoryState active={item.isActive}/> },
+            { key: "actions", label: "Actions", width: "5rem", actions: true, cell: item => <RowActions employmentType={item} canManage={canManage}
+              statusPending={statusMutation.isPending && statusMutation.variables?.id === item.id}
+              onView={openDetails} onEdit={openEdit} onToggleStatus={target => toggleStatus(target)} onDelete={requestDelete}/> },
+          ]}/> : <div className="p-5 sm:p-6"><EmptyState title="No matching results."
+            description="Try adjusting your search terms or filters."
+            action={<Button variant="outline" onClick={() => { setSearch(""); setStatusFilter("all"); }}>Clear filters</Button>}/></div>}
+        </DirectorySurface>}
       </>}
 
     {formDialog && <EmploymentTypeFormDialog

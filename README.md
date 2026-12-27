@@ -116,12 +116,14 @@ Keep employee exports, private documents and credentials outside `public/` and t
 | --- | --- |
 | `src/app` | Module registry, providers, React Router guards and Redux Toolkit session state |
 | `src/features` | Business modules plus shared authentication and dashboard features |
-| `src/components` | Shared layout with database-driven sidebar and breadcrumbs, directory view and shadcn/ui controls using Base UI and Tailwind CSS |
+| `src/components` | Shared layout with database-driven sidebar and breadcrumbs, responsive directory components (`DirectorySurface`, `DirectoryRows`, `DirectoryState`, `DirectoryActions`) and UI controls using Base UI and Tailwind CSS |
 | `src/services` | HTTP transport and session rejection handling |
 | `src/types`, `src/lib` | Shared TypeScript contracts and utilities |
 | `src/test` | Vitest and React Testing Library setup |
 
 The 21 business modules live under `src/features`. Folder names use lowercase and hyphens, so PersonnelActions maps to `personnel-actions` and EmployeeRelations maps to `employee-relations`. Each module exports one typed definition from `module.ts`. The shared `auth` and `dashboard` features support all modules.
+
+Directory and list pages across Identity, Organization, Navigation and Account use the shared responsive directory pattern in `src/components/directory/` (`DirectorySurface`, `DirectoryRows`, `DirectoryState` and `DirectoryActions`). See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for the component contract, row/action conventions and responsive layout rules.
 
 - [Module registry](src/app/config/modules.ts) collects the definitions. A route declares its URL, permission, labels, icon and lazy page import. Empty route arrays keep the 18 future modules out of the router and dashboard quick links. The sidebar itself is not generated from this list; it comes from the backend Navigation module.
 - [AppRouter](src/app/router/AppRouter.tsx) composes protected routes and permission guards. [AppLayout](src/components/layout/AppLayout.tsx) renders the shared shell and database-driven sidebar and breadcrumbs; the dashboard uses module metadata for quick links. Login leads to the dashboard. A required password change takes priority and hides the database navigation until the password is changed.
@@ -139,7 +141,7 @@ The 21 business modules live under `src/features`. Folder names use lowercase an
 
 `/navigation/menus` requires `navigation.menus.read` and renders `NavigationMenusPage`. The page has three tabs: **Structure**, **Preview** (with `navigation.preview.read`) and **Audit history** (with `navigation.audit.read`).
 
-- **Structure** lists sections and nested items with search, counts and inactive/hidden badges. With `navigation.sections.manage` and `navigation.menus.manage`, users can create, edit and delete sections and items through dialogs. Without either management permission the page displays a read-only notice and hides edit controls.
+- **Structure** lists sections and nested items inside the shared directory surface with search, counts and inactive/hidden badges. Item rows use an eye details toggle plus an overflow menu; section headers use an overflow menu. With `navigation.sections.manage` and `navigation.menus.manage`, users can create, edit and delete sections and items through dialogs. Without either management permission the page displays a read-only notice and hides edit controls.
 - Section and item dialogs validate inputs. The item dialog includes a searchable PascalCase Lucide icon picker, menu type selection (group, internal link or external link), a registered-route selector for internal links, external HTTPS URL input, active/visible/searchable/new-tab flags and a searchable permission selector with All/Any match mode. Seeded system items protect their code, type, route, visibility and active state, and hide deletion.
 - Drag-and-drop reorders sections and items and lets items be nested under groups in the same section. Drops send the complete ordered positions to `POST /api/navigation/items/reorder` or all section IDs to `POST /api/navigation/sections/reorder`, update grouped subtrees together and reject self-containment or cyclic drops client-side. The API revalidates hierarchy, system-menu rules and row concurrency.
 - **Preview** shows the live signed-in navigation tree. With `navigation.preview.read`, selecting one or more active roles calls `POST /api/navigation/preview` and shows the combined permission codes and the menu tree those roles would receive.
@@ -149,7 +151,7 @@ The 21 business modules live under `src/features`. Folder names use lowercase an
 
 The table lists the primary read request and page permission for each working route. Identity pages expose write actions only when the account also has the matching management permissions; the API always rechecks every permission. The sidebar and breadcrumbs are driven by Navigation, not this table.
 
-Paginated lists (Users, Service accounts and Identity audit) request `page` and `pageSize` (25) and expect `{ items, total }`. Array-based lists (Roles, Permissions, all Organization pages) are filtered on the client. Employment types and statuses expose `employment.manage` write controls, allowed status transitions, and shared `useEmploymentReferences` helpers for employee forms. The employee directory displays employment type and status names returned by the API.
+Paginated lists (Users, Service accounts and Identity audit) request `page` and `pageSize` (25) and expect `{ items, total }`. Array-based lists (Roles, Permissions, all Organization pages) are filtered on the client. Directory pages place their title, live summary, compact search/filter toolbar and optional pagination footer in `DirectorySurface`; rows use aligned/labelled `DirectoryRows` columns, quiet `DirectoryState` badges and an eye view button plus `More actions for <row>` overflow menu from `DirectoryActions` (legacy `DirectoryList` is unused). Employment types and statuses expose `employment.manage` write controls, allowed status transitions, and shared `useEmploymentReferences` helpers for employee forms. The employee directory displays employment type and status names returned by the API.
 
 | Module | Route | Primary backend GET | Permission |
 | --- | --- | --- | --- |

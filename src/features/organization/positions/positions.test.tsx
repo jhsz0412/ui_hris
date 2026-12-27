@@ -251,6 +251,11 @@ function installBackend(config: { permissions?: string[] } = {}) {
   return { api, state }
 }
 
+function directoryValue(name: string, label: string) {
+  const row = within(screen.getByRole("button", { name }).closest("li")!)
+  return row.getByText(label).parentElement?.textContent?.replace(label, "")
+}
+
 function start() {
   render(<AppProviders>
     <MemoryRouter initialEntries={["/organization/positions"]}><AppRouter/></MemoryRouter>
@@ -272,7 +277,8 @@ it("shows positions, searches and filters by status, level and classification, a
   expect(await screen.findByRole("button", { name: "HR Officer" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Manager" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Legacy Operator" })).toBeTruthy()
-  expect(screen.getByText(/2 active department assignments · 1 active employee/)).toBeTruthy()
+  expect(directoryValue("HR Officer", "Active assignments")).toBe("2")
+  expect(directoryValue("HR Officer", "Active employees")).toBe("1")
 
   // Department assignments are loaded lazily when their tab is opened.
   expect(api.mock.calls.some(([url]) => String(url).includes("/department-positions"))).toBe(false)
@@ -320,8 +326,9 @@ it("keeps read-only users from mutating positions and department assignments", a
 
   await screen.findByRole("button", { name: "HR Officer" })
   expect(screen.queryByRole("button", { name: "New position" })).toBeNull()
-  expect(screen.queryByRole("button", { name: "Edit HR Officer" })).toBeNull()
-  expect(screen.queryByRole("button", { name: "Delete HR Officer" })).toBeNull()
+  expect(screen.queryByRole("button", { name: /More actions for/ })).toBeNull()
+  expect(screen.queryByRole("menuitem", { name: "Edit HR Officer" })).toBeNull()
+  expect(screen.queryByRole("menuitem", { name: "Delete HR Officer" })).toBeNull()
 
   fireEvent.click(screen.getByRole("button", { name: "View details for HR Officer" }))
   const positionDialog = within(screen.getByRole("dialog", { name: "HR Officer" }))
@@ -333,8 +340,9 @@ it("keeps read-only users from mutating positions and department assignments", a
   expect(await screen.findByRole("heading", { name: "Department assignments", level: 1 })).toBeTruthy()
   await screen.findByRole("button", { name: "HR Officer" })
   expect(screen.queryByRole("button", { name: "New assignment" })).toBeNull()
-  expect(screen.queryByRole("button", { name: /Edit HR Officer in Human Resources/ })).toBeNull()
-  expect(screen.queryByRole("button", { name: /Delete HR Officer in Human Resources/ })).toBeNull()
+  expect(screen.queryByRole("button", { name: /More actions for/ })).toBeNull()
+  expect(screen.queryByRole("menuitem", { name: /Edit HR Officer in Human Resources/ })).toBeNull()
+  expect(screen.queryByRole("menuitem", { name: /Delete HR Officer in Human Resources/ })).toBeNull()
 
   fireEvent.click(screen.getByRole("button", { name: "View details for HR Officer in Human Resources" }))
   const assignmentDialog = within(screen.getByRole("dialog", { name: "HR Officer · Human Resources" }))
@@ -395,7 +403,8 @@ it("edits, toggles status, and guards deletion of positions", async () => {
   await screen.findByRole("button", { name: "HR Officer" })
 
   // A position with active department assignments cannot be deactivated.
-  fireEvent.click(screen.getByRole("button", { name: "Deactivate HR Officer" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for HR Officer" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Deactivate HR Officer" }))
   expect(await screen.findByText(
     "Deactivate or remove active department-position assignments before deactivating this position.")).toBeTruthy()
 
@@ -407,15 +416,18 @@ it("edits, toggles status, and guards deletion of positions", async () => {
   fireEvent.click(createDialog.getByRole("button", { name: "Create position" }))
   await screen.findByRole("button", { name: "IT Support" })
 
-  fireEvent.click(screen.getByRole("button", { name: "Deactivate IT Support" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for IT Support" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Deactivate IT Support" }))
   expect(await screen.findByText('Position "IT Support" deactivated.')).toBeTruthy()
   const statusCalls = api.mock.calls.filter(([url]) => String(url).includes("/positions/") && String(url).endsWith("/status"))
   expect(JSON.parse(String(statusCalls.at(-1)![1]!.body))).toEqual({ isActive: false, rowVersion: "rv-new" })
-  fireEvent.click(await screen.findByRole("button", { name: "Activate IT Support" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for IT Support" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Activate IT Support" }))
   expect(await screen.findByText('Position "IT Support" activated.')).toBeTruthy()
 
   // Edit details and submit the optimistic-concurrency rowVersion.
-  fireEvent.click(screen.getByRole("button", { name: "Edit IT Support" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for IT Support" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit IT Support" }))
   const editDialog = within(screen.getByRole("dialog", { name: "Edit position" }))
   expect((editDialog.getByLabelText(/Position code/) as HTMLInputElement).value).toBe("IT-SUPPORT")
   fireEvent.change(editDialog.getByLabelText(/Job title/), { target: { value: "IT Support Lead" } })
@@ -440,7 +452,8 @@ it("edits, toggles status, and guards deletion of positions", async () => {
   expect(updatedId).toBeTruthy()
 
   // Deletion failures stay visible in the confirmation dialog.
-  fireEvent.click(screen.getByRole("button", { name: "Delete HR Officer" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for HR Officer" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete HR Officer" }))
   const blockedConfirm = within(screen.getByRole("dialog", { name: "Delete position" }))
   fireEvent.click(blockedConfirm.getByRole("button", { name: "Delete position" }))
   expect(await blockedConfirm.findByText(
@@ -449,7 +462,8 @@ it("edits, toggles status, and guards deletion of positions", async () => {
   expect(screen.queryByRole("dialog")).toBeNull()
 
   // Unreferenced positions can be deleted.
-  fireEvent.click(screen.getByRole("button", { name: "Delete IT Support Lead" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for IT Support Lead" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete IT Support Lead" }))
   const confirm = within(screen.getByRole("dialog", { name: "Delete position" }))
   fireEvent.click(confirm.getByRole("button", { name: "Delete position" }))
   expect(await screen.findByText('Position "IT Support Lead" deleted.')).toBeTruthy()
@@ -468,8 +482,10 @@ it("manages department assignments with lazy loading, filters, headcount validat
   expect(await screen.findByRole("heading", { name: "Department assignments", level: 1 })).toBeTruthy()
   expect(await screen.findByRole("button", { name: "HR Officer" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Manager" })).toBeTruthy()
-  expect(screen.getByText(/Authorized headcount: 2 · 1 active employee \(2 total records\)/)).toBeTruthy()
-  expect(screen.getByText(/Authorized headcount: Not set · 0 active employees/)).toBeTruthy()
+  expect(directoryValue("HR Officer", "Authorized headcount")).toBe("2")
+  expect(directoryValue("HR Officer", "Active employees")).toBe("1")
+  expect(directoryValue("Manager", "Authorized headcount")).toBe("Not set")
+  expect(directoryValue("Manager", "Active employees")).toBe("0")
   expect(api.mock.calls.filter(([url]) => String(url).endsWith("/api/organization/department-positions"))).toHaveLength(1)
 
   // Search and filters.
@@ -525,7 +541,10 @@ it("manages department assignments with lazy loading, filters, headcount validat
   fireEvent.click(createDialog.getByRole("button", { name: "Create assignment" }))
   expect(await screen.findByText('Position "Manager" assigned to Human Resources.')).toBeTruthy()
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-  expect(await screen.findByRole("button", { name: "Edit Manager in Human Resources" })).toBeTruthy()
+  fireEvent.click(await screen.findByRole("button", { name: "More actions for Manager in Human Resources" }))
+  expect(await screen.findByRole("menuitem", { name: "Edit Manager in Human Resources" })).toBeTruthy()
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" })
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
   const assignmentPosts = api.mock.calls.filter(([url, init]) =>
     String(url).endsWith("/api/organization/department-positions") && init?.method === "POST")
   expect(JSON.parse(String(assignmentPosts.at(-1)![1]!.body))).toEqual({
@@ -536,7 +555,8 @@ it("manages department assignments with lazy loading, filters, headcount validat
   })
 
   // Edit: department and position are locked when employees reference the assignment.
-  fireEvent.click(screen.getByRole("button", { name: "Edit HR Officer in Human Resources" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for HR Officer in Human Resources" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit HR Officer in Human Resources" }))
   const editDialog = within(screen.getByRole("dialog", { name: "Edit department assignment" }))
   const editDepartment = await editDialog.findByLabelText(/^Department/) as HTMLSelectElement
   const editPosition = editDialog.getByLabelText(/^Position/) as HTMLSelectElement
@@ -548,7 +568,8 @@ it("manages department assignments with lazy loading, filters, headcount validat
 
   expect(await screen.findByText("Department assignment updated.")).toBeTruthy()
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-  expect(await screen.findByText(/Authorized headcount: 5 · 1 active employee/)).toBeTruthy()
+  await waitFor(() => expect(directoryValue("HR Officer", "Authorized headcount")).toBe("5"))
+  expect(directoryValue("HR Officer", "Active employees")).toBe("1")
   const assignmentPut = api.mock.calls.find(([url, init]) =>
     String(url).includes("/api/organization/department-positions/") && !String(url).endsWith("/status") &&
     init?.method === "PUT")!
@@ -561,20 +582,24 @@ it("manages department assignments with lazy loading, filters, headcount validat
   })
 
   // Status: active employees block deactivation; unreferenced assignments can toggle both ways.
-  fireEvent.click(screen.getByRole("button", { name: "Deactivate HR Officer in Human Resources" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for HR Officer in Human Resources" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Deactivate HR Officer in Human Resources" }))
   expect(await screen.findByText(
     "Reassign active employees before deactivating this department-position assignment.")).toBeTruthy()
 
-  fireEvent.click(screen.getByRole("button", { name: "Activate Manager in Administration" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Manager in Administration" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Activate Manager in Administration" }))
   expect(await screen.findByText('Assignment "Manager" in Administration activated.')).toBeTruthy()
-  fireEvent.click(await screen.findByRole("button", { name: "Deactivate Manager in Administration" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Manager in Administration" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Deactivate Manager in Administration" }))
   expect(await screen.findByText('Assignment "Manager" in Administration deactivated.')).toBeTruthy()
   const statusCalls = api.mock.calls.filter(([url]) => String(url).includes("/department-positions/") &&
     String(url).endsWith("/status"))
   expect(JSON.parse(String(statusCalls.at(-1)![1]!.body))).toEqual({ isActive: false, rowVersion: "asg2-rv-next" })
 
   // Delete guards and deletion of an unreferenced assignment.
-  fireEvent.click(screen.getByRole("button", { name: "Delete HR Officer in Human Resources" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for HR Officer in Human Resources" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete HR Officer in Human Resources" }))
   const blockedConfirm = within(screen.getByRole("dialog", { name: "Delete department assignment" }))
   fireEvent.click(blockedConfirm.getByRole("button", { name: "Delete assignment" }))
   expect(await blockedConfirm.findByText(
@@ -582,10 +607,11 @@ it("manages department assignments with lazy loading, filters, headcount validat
   fireEvent.click(blockedConfirm.getByRole("button", { name: "Cancel" }))
   expect(screen.queryByRole("dialog")).toBeNull()
 
-  fireEvent.click(screen.getByRole("button", { name: "Delete Manager in Administration" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Manager in Administration" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete Manager in Administration" }))
   const confirm = within(screen.getByRole("dialog", { name: "Delete department assignment" }))
   fireEvent.click(confirm.getByRole("button", { name: "Delete assignment" }))
   expect(await screen.findByText('Assignment "Manager" in Administration deleted.')).toBeTruthy()
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
-  await waitFor(() => expect(screen.queryByRole("button", { name: "Delete Manager in Administration" })).toBeNull())
+  await waitFor(() => expect(screen.queryByRole("button", { name: "More actions for Manager in Administration" })).toBeNull())
 })

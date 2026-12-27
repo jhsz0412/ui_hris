@@ -1,5 +1,11 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Pencil, Plus, Trash2 } from "lucide-react"
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
+import { EmptyState } from "@/components/ui/empty-state"
+import { SearchInput } from "@/components/ui/search-input"
+import { Select } from "@/components/ui/select"
 import { apiRequest, apiUpload } from "@/services/api-client"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { Button } from "@/components/ui/button"
@@ -21,6 +27,12 @@ export default function CompaniesPage() {
   const companies = useQuery({ queryKey: ["companies", "management"], queryFn: () => apiRequest<Company[]>("/api/companies") })
   const [editing, setEditing] = useState<Company | null>(null)
   const [deleting, setDeleting] = useState<Company | null>(null)
+  const [viewing, setViewing] = useState<Company | null>(null)
+  const [search, setSearch] = useState("")
+  const [state, setState] = useState("all")
+  const rows = (companies.data ?? []).filter(company =>
+    (state === "all" || company.isActive === (state === "active")) &&
+    [company.code, company.displayName, company.legalName].some(value => value.toLowerCase().includes(search.trim().toLowerCase())))
   const save = useMutation({ mutationFn: (company: Company) => apiRequest("/api/companies" + (company.id ? "/" + company.id : ""), {
     method: company.id ? "PUT" : "POST", body: company,
   }), onSuccess: async () => { setEditing(null); await client.invalidateQueries({ queryKey: ["companies"] }) } })
@@ -39,17 +51,43 @@ export default function CompaniesPage() {
       await client.invalidateQueries({ queryKey: ["companies"] }); await client.invalidateQueries({ queryKey: ["company-logo"] })
     } })
   return <div className="space-y-6">
-    <PageHeader title="Companies" description="Company configuration and authorized access." actions={canManage && canCreate && <Button onClick={() => { save.reset(); setEditing({ ...blank }) }}>Add company</Button>} />
+    <PageHeader title="Companies" description="Manage your companies and their authorized access." actions={canManage && canCreate && <Button onClick={() => { save.reset(); setEditing({ ...blank }) }}><Plus size={16} aria-hidden="true"/> Add company</Button>} />
     {companies.isPending && <p role="status">Loading companies…</p>}
     {companies.isError && <Alert variant="destructive">{companies.error.message}<Button onClick={() => void companies.refetch()}>Retry</Button></Alert>}
-    <div className="overflow-x-auto rounded-lg border border-border bg-card"><table className="w-full text-left text-sm">
-      <thead className="bg-muted"><tr>{["Code", "Company", "Country / currency", "Status", "Actions"].map(label => <th key={label} className="p-3">{label}</th>)}</tr></thead>
-      <tbody>{companies.data?.map(company => <tr key={company.id} className="border-t border-border">
-        <td className="p-3">{company.code}</td><td className="p-3"><div className="flex items-center gap-3"><CompanyLogo logoUrl={company.logoUrl} name={company.displayName} className="size-9 shrink-0 rounded-md" /><div><strong>{company.displayName}</strong><p className="text-muted-foreground">{company.legalName}</p></div></div></td>
-        <td className="p-3">{company.country} / {company.currency}</td><td className="p-3">{company.isActive ? "Active" : "Inactive"}</td>
-        <td className="flex gap-2 p-3">{canManage && <><Button variant="outline" onClick={() => { save.reset(); setEditing({ ...company }) }}>Edit</Button><Button variant="outline" onClick={() => { remove.reset(); setDeleting(company) }}>Delete</Button></>}</td>
-      </tr>)}</tbody>
-    </table></div>
+    {companies.data && <DirectorySurface title="Company directory"
+      summary={`${rows.length} of ${companies.data.length} companies`}
+      toolbar={<>
+        <SearchInput className="w-full sm:w-64" label="Search companies" placeholder="Search company name or code" value={search} onChange={setSearch} inputClassName="h-9"/>
+        <Select className="h-9 w-full sm:w-36" aria-label="Filter companies by status" value={state} onChange={event => setState(event.target.value)}>
+          <option value="all">All statuses</option><option value="active">Active only</option><option value="inactive">Inactive only</option>
+        </Select>
+      </>}>
+      {rows.length ? <DirectoryRows rows={rows} label="Companies" columns={[
+        { key: "company", label: "Company", primary: true, cell: company => <div className="flex min-w-0 items-center gap-3">
+          <CompanyLogo logoUrl={company.logoUrl} name={company.displayName} className="size-9 shrink-0 rounded-md"/>
+          <div className="min-w-0"><button type="button" onClick={() => setViewing(company)} className="rounded-sm text-left font-semibold hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{company.displayName}</button>
+            <p className="mt-0.5 text-xs text-muted-foreground">{company.legalName}</p>
+          </div>
+        </div> },
+        { key: "code", label: "Code", width: "7rem", cell: company => <span className="font-mono text-xs text-muted-foreground">{company.code}</span> },
+        { key: "region", label: "Country / currency", width: "10rem", cell: company => `${company.country} / ${company.currency}` },
+        { key: "state", label: "State", width: "6rem", cell: company => <DirectoryState active={company.isActive}/> },
+        { key: "actions", label: "Actions", width: "5rem", actions: true, cell: company => <DirectoryActions label={company.displayName} onView={() => setViewing(company)} actions={canManage ? [
+          { label: "Edit company", icon: <Pencil/>, onClick: () => { save.reset(); setEditing({ ...company }) } },
+          { label: "Delete company", icon: <Trash2/>, destructive: true, onClick: () => { remove.reset(); setDeleting(company) } },
+        ] : []}/> },
+      ]}/> : <div className="p-5"><EmptyState title={companies.data.length ? "No matching results." : "No companies yet."}
+        description={companies.data.length ? "Try adjusting your search or filters." : "Add a company to get started."}
+        action={(search || state !== "all") && <Button variant="outline" onClick={() => { setSearch(""); setState("all") }}>Clear filters</Button>}/></div>}
+    </DirectorySurface>}
+    {viewing && <Dialog title={viewing.displayName} description={`Company code ${viewing.code}`} onClose={() => setViewing(null)}>
+      <dl className="grid gap-4 sm:grid-cols-2">
+        {fields.filter(([key]) => key !== "code" && key !== "displayName").map(([key, label]) => <div key={key} className="min-w-0">
+          <dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 break-words text-sm">{viewing[key] || "Not provided"}</dd>
+        </div>)}
+        <div><dt className="mb-1 text-xs text-muted-foreground">State</dt><dd><DirectoryState active={viewing.isActive}/></dd></div>
+      </dl>
+    </Dialog>}
     {editing && <Dialog title={editing.id ? "Edit company" : "Add company"} onClose={() => { if (!save.isPending) setEditing(null) }}>
       <form className="space-y-4" onSubmit={event => { event.preventDefault(); save.mutate(editing) }}>
         {fields.map(([key, label]) => <label key={key} className="block space-y-1 text-sm">{label}<Input required={key !== "address"} value={editing[key] ?? ""} onChange={event => setEditing({ ...editing, [key]: event.target.value })} /></label>)}

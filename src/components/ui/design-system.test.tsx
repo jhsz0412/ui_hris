@@ -2,6 +2,8 @@ import { useState } from "react"
 import { expect, it, vi } from "vitest"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import Dialog from "@/components/ui/dialog"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
@@ -108,4 +110,44 @@ it("connects labels, descriptions, and errors through shared form primitives", (
   expect(screen.getByLabelText(/Email/).id).toBe("email")
   expect(screen.getByText("We never share it.")).toBeTruthy()
   expect(screen.getByRole("alert").textContent).toBe("Email is required.")
+})
+
+it("renders the shared directory surface, rows, state badges, and action menu", async () => {
+  const onView = vi.fn()
+  const onEdit = vi.fn()
+  render(<DirectorySurface title="Record directory" summary="2 records"
+    toolbar={<button type="button">Filter</button>} footer={<p>Footer note</p>}>
+    <DirectoryRows rows={[
+      { id: "a", name: "Alpha", active: true },
+      { id: "b", name: "Beta", active: false },
+    ]} label="Records" columns={[
+      { key: "name", label: "Name", primary: true, cell: row => row.name },
+      { key: "state", label: "State", width: "6rem", cell: row => <DirectoryState active={row.active}/> },
+      { key: "actions", label: "Actions", width: "5rem", actions: true, cell: row => <DirectoryActions
+        label={row.name} onView={() => onView(row.name)}
+        actions={row.id === "a" ? [
+          { label: "Edit", ariaLabel: `Edit ${row.name}`, onClick: () => onEdit(row.name) },
+        ] : []}/> },
+    ]}/>
+  </DirectorySurface>)
+
+  expect(screen.getByRole("region", { name: "Record directory" })).toBeTruthy()
+  expect(screen.getByRole("heading", { name: "Record directory" })).toBeTruthy()
+  expect(screen.getByText("2 records").getAttribute("aria-live")).toBe("polite")
+  expect(screen.getByRole("button", { name: "Filter" })).toBeTruthy()
+  expect(screen.getByText("Footer note")).toBeTruthy()
+
+  const rows = within(screen.getByRole("list", { name: "Records" })).getAllByRole("listitem")
+  expect(rows).toHaveLength(2)
+  expect(within(rows[0]).getByText("Alpha")).toBeTruthy()
+  expect(within(rows[0]).getByText("Active")).toBeTruthy()
+  expect(within(rows[1]).getByText("Beta")).toBeTruthy()
+  expect(within(rows[1]).getByText("Inactive")).toBeTruthy()
+  expect(within(rows[1]).queryByRole("button", { name: "More actions for Beta" })).toBeNull()
+
+  fireEvent.click(within(rows[0]).getByRole("button", { name: "View details for Alpha" }))
+  expect(onView).toHaveBeenCalledWith("Alpha")
+  fireEvent.click(within(rows[0]).getByRole("button", { name: "More actions for Alpha" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit Alpha" }))
+  expect(onEdit).toHaveBeenCalledWith("Alpha")
 })

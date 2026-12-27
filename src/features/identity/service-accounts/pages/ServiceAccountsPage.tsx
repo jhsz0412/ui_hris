@@ -1,3 +1,5 @@
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -274,6 +276,7 @@ export default function ServiceAccountsPage() {
   return <div className="space-y-6">
     <PageHeader
       title="Service accounts"
+      description="Manage application identities, credentials, and permission scopes."
       actions={(
         <Button variant={showCreate ? "outline" : "default"} onClick={() => setShowCreate(v => !v)}>
           {showCreate ? "Hide create form" : "New service account"}
@@ -297,29 +300,27 @@ export default function ServiceAccountsPage() {
         <Alert variant="destructive">{accounts.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => accounts.refetch()} disabled={accounts.isFetching}>Retry</Button>
       </div> :
-      <>
-        <SearchInput label="Search service accounts" placeholder="Search service accounts" value={search}
-          onChange={value => { setPage(1); setSearch(value) }}/>
-        <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
-          {accounts.data.items.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 py-4">
-            <div className="min-w-0">
-              <p className="font-medium text-foreground">{item.name}</p>
-              <p className="font-mono text-xs text-muted-foreground">{item.clientId}</p>
-            </div>
-            <div className="flex items-center gap-3">
-              <Badge variant={item.isActive ? "success" : "destructive"}>
-                {item.isActive ? "Active" : "Inactive"}
-              </Badge>
-              <Button variant="outline" size="sm" onClick={() => setSelectedId(item.id)}>Manage</Button>
-            </div>
-          </li>)}
-        </ul>
-        {!accounts.data.items.length && <EmptyState
+      <DirectorySurface title="Service account directory"
+        summary={`Showing ${accounts.data.items.length} of ${accounts.data.total} ${accounts.data.total === 1 ? "service account" : "service accounts"}`}
+        toolbar={<SearchInput label="Search service accounts" placeholder="Search service accounts" value={search}
+          inputClassName="h-9" className="w-full sm:w-64" onChange={value => { setPage(1); setSearch(value) }}/>}
+        footer={<Pagination page={page} pageSize={identityPageSize} total={accounts.data.total} onChange={setPage}/>}
+      >
+        {accounts.data.items.length > 0 ? <DirectoryRows rows={accounts.data.items} label="Service accounts" columns={[
+          { key: "account", label: "Service account", primary: true, cell: item => <>
+            <p className="font-semibold">{item.name}</p>
+            <p className="mt-0.5 break-all font-mono text-xs text-muted-foreground">{item.clientId}</p>
+            {item.description && <p className="mt-1 text-muted-foreground">{item.description}</p>}
+          </> },
+          { key: "state", label: "State", width: "6rem", cell: item => <DirectoryState active={item.isActive}/> },
+          { key: "actions", label: "Actions", width: "4rem", actions: true, cell: item =>
+            <DirectoryActions label={item.name} onView={() => setSelectedId(item.id)} viewLabel={`Manage service account ${item.name}`}/>
+          },
+        ]}/> : <div className="p-5 sm:p-6"><EmptyState
           title={search ? "No matching results." : "No records yet."}
           description={search ? "Try adjusting your search terms." : "Create a service account to get started."}
           action={<Button onClick={() => setShowCreate(true)}>Create service account</Button>}
-        />}
-        <Pagination page={page} pageSize={identityPageSize} total={accounts.data.total} onChange={setPage} />
-      </>}
+        /></div>}
+      </DirectorySurface>}
   </div>
 }

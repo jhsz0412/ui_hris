@@ -1,8 +1,10 @@
 import { useMemo, useState } from "react"
-import { Archive, ContactRound, ExternalLink, Info, Pencil, Plus } from "lucide-react"
+import { Archive, ContactRound, Pencil, Plus, SlidersHorizontal } from "lucide-react"
 import { Link } from "react-router-dom"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { PageHeader } from "@/components/ui/page-header"
@@ -33,18 +35,6 @@ type ArchiveFilter = "active" | "all" | "archived"
 
 const PAGE_SIZE_OPTIONS = [10, 20, 50, 100]
 
-function employeeDetailLine(employee: Employee): string {
-  return [
-    employee.employeeNumber,
-    employee.departmentName,
-    employee.positionName,
-    employee.employmentTypeName,
-    employee.employmentStatusName,
-    employee.supervisorName ? `Supervisor: ${employee.supervisorName}` : null,
-    employee.workLocationName ? `Location: ${employee.workLocationName}` : null,
-  ].filter(Boolean).join(" · ")
-}
-
 function initials(employee: Employee): string {
   const value = `${employee.firstName.trim().charAt(0)}${employee.lastName.trim().charAt(0)}`.toUpperCase()
   return value || "?"
@@ -66,6 +56,7 @@ export default function EmployeesPage() {
   const [page, setPage] = useState(1)
   const [pageSize, setPageSize] = useState(20)
   const [search, setSearch] = useState("")
+  const [showFilters, setShowFilters] = useState(false)
   const [departmentFilter, setDepartmentFilter] = useState("")
   const [positionFilter, setPositionFilter] = useState("")
   const [employmentTypeFilter, setEmploymentTypeFilter] = useState("")
@@ -106,7 +97,7 @@ export default function EmployeesPage() {
     search.trim() || departmentFilter || positionFilter || employmentTypeFilter ||
     employmentStatusFilter || archiveFilter !== "active",
   )
-  const showControls = total > 0 || hasFilters
+  const advancedFilterCount = [positionFilter, employmentTypeFilter, employmentStatusFilter].filter(Boolean).length
 
   function clearFeedback() {
     setNotice("")
@@ -188,158 +179,89 @@ export default function EmployeesPage() {
           <Alert variant="destructive" role="alert">{directoryQuery.error.message}</Alert>
         )}
 
-        {total > 0 && <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-          <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-            {total} {total === 1 ? "employee" : "employees"}
-          </span>
-        </div>}
-
-        {showControls && <div className="flex flex-wrap items-center gap-2">
-          <SearchInput className="w-full max-w-xs" label="Search employees"
-            placeholder="Search employee number or name"
-            value={search} onChange={changeSearch} inputClassName="h-8"/>
-          {canReadDepartments && (
-            <Select aria-label="Filter by department" className="w-44"
-              value={departmentFilter}
-              onChange={event => { setDepartmentFilter(event.target.value); setPage(1) }}>
+        <DirectorySurface title="Employee directory" summary={`${total} ${total === 1 ? "employee" : "employees"}`}
+          toolbar={<>
+            <SearchInput className="w-full sm:w-64" label="Search employees" placeholder="Search employee number or name"
+              value={search} onChange={changeSearch} inputClassName="h-9"/>
+            {canReadDepartments && <Select aria-label="Filter by department" className="h-9 w-full sm:w-44"
+              value={departmentFilter} onChange={event => { setDepartmentFilter(event.target.value); setPage(1) }}>
               <option value="">All departments</option>
-              {(departmentsQuery.data ?? []).map(department => (
-                <option key={department.id} value={department.id}>
-                  {department.code ? `${department.code} · ` : ""}{department.name}
-                  {department.isActive ? "" : " (inactive)"}
-                </option>
-              ))}
+              {(departmentsQuery.data ?? []).map(department => <option key={department.id} value={department.id}>
+                {department.code ? `${department.code} · ` : ""}{department.name}{department.isActive ? "" : " (inactive)"}
+              </option>)}
+            </Select>}
+            <Select aria-label="Filter by archive status" className="h-9 w-full sm:w-40" value={archiveFilter}
+              onChange={event => { setArchiveFilter(event.target.value as ArchiveFilter); setPage(1) }}>
+              <option value="active">Active records</option><option value="all">All records</option><option value="archived">Archived only</option>
             </Select>
-          )}
-          {canReadPositions && (
-            <Select aria-label="Filter by position" className="w-44"
-              value={positionFilter}
-              onChange={event => { setPositionFilter(event.target.value); setPage(1) }}>
+            {(canReadPositions || canReadEmployment) && <Button variant="outline" className="h-9" aria-expanded={showFilters}
+              aria-controls="employee-more-filters" onClick={() => setShowFilters(value => !value)}>
+              <SlidersHorizontal size={16} aria-hidden="true"/> More filters{advancedFilterCount > 0 && ` (${advancedFilterCount})`}
+            </Button>}
+            {hasFilters && <Button variant="ghost" className="h-9" onClick={() => {
+              setSearch(""); setDepartmentFilter(""); setPositionFilter(""); setEmploymentTypeFilter(""); setEmploymentStatusFilter(""); setArchiveFilter("active"); setPage(1)
+            }}>Clear filters</Button>}
+          </>}
+          footer={<div className="flex flex-wrap items-center justify-between gap-3">
+            <Select aria-label="Rows per page" className="w-32" value={String(pageSize)}
+              onChange={event => { setPageSize(Number(event.target.value)); setPage(1) }}>
+              {PAGE_SIZE_OPTIONS.map(size => <option key={size} value={size}>{size} per page</option>)}
+            </Select>
+            {total > 0 && <Pagination page={page} pageSize={pageSize} total={total} onChange={setPage}/>}
+          </div>}>
+          {showFilters && <div id="employee-more-filters" className="grid gap-3 border-b border-border bg-muted/20 px-5 py-4 sm:grid-cols-2 sm:px-6 xl:grid-cols-3">
+            {canReadPositions && <Select aria-label="Filter by position" className="h-9"
+              value={positionFilter} onChange={event => { setPositionFilter(event.target.value); setPage(1) }}>
               <option value="">All positions</option>
-              {(positionsQuery.data ?? []).map(position => (
-                <option key={position.id} value={position.id}>
-                  {position.code ? `${position.code} · ` : ""}{position.title}
-                  {position.isActive ? "" : " (inactive)"}
-                </option>
-              ))}
-            </Select>
-          )}
-          {canReadEmployment && (
-            <Select aria-label="Filter by employment type" className="w-44"
-              value={employmentTypeFilter}
-              onChange={event => { setEmploymentTypeFilter(event.target.value); setPage(1) }}>
+              {(positionsQuery.data ?? []).map(position => <option key={position.id} value={position.id}>
+                {position.code ? `${position.code} · ` : ""}{position.title}{position.isActive ? "" : " (inactive)"}
+              </option>)}
+            </Select>}
+            {canReadEmployment && <Select aria-label="Filter by employment type" className="h-9"
+              value={employmentTypeFilter} onChange={event => { setEmploymentTypeFilter(event.target.value); setPage(1) }}>
               <option value="">All employment types</option>
-              {(employmentTypesQuery.data ?? []).map(type => (
-                <option key={type.id} value={type.id}>
-                  {type.code ? `${type.code} · ` : ""}{type.name}
-                  {type.isActive ? "" : " (inactive)"}
-                </option>
-              ))}
-            </Select>
-          )}
-          {canReadEmployment && (
-            <Select aria-label="Filter by employment status" className="w-44"
-              value={employmentStatusFilter}
-              onChange={event => { setEmploymentStatusFilter(event.target.value); setPage(1) }}>
+              {(employmentTypesQuery.data ?? []).map(type => <option key={type.id} value={type.id}>
+                {type.code ? `${type.code} · ` : ""}{type.name}{type.isActive ? "" : " (inactive)"}
+              </option>)}
+            </Select>}
+            {canReadEmployment && <Select aria-label="Filter by employment status" className="h-9"
+              value={employmentStatusFilter} onChange={event => { setEmploymentStatusFilter(event.target.value); setPage(1) }}>
               <option value="">All employment statuses</option>
-              {(employmentStatusesQuery.data ?? []).map(status => (
-                <option key={status.id} value={status.id}>
-                  {status.code ? `${status.code} · ` : ""}{status.name}
-                  {status.isActive ? "" : " (inactive)"}
-                </option>
-              ))}
-            </Select>
-          )}
-          <Select aria-label="Filter by archive status" className="w-40"
-            value={archiveFilter}
-            onChange={event => { setArchiveFilter(event.target.value as ArchiveFilter); setPage(1) }}>
-            <option value="active">Active records</option>
-            <option value="all">All records</option>
-            <option value="archived">Archived only</option>
-          </Select>
-          <Select aria-label="Rows per page" className="w-32"
-            value={String(pageSize)}
-            onChange={event => { setPageSize(Number(event.target.value)); setPage(1) }}>
-            {PAGE_SIZE_OPTIONS.map(size => (
-              <option key={size} value={size}>{size} per page</option>
-            ))}
-          </Select>
-        </div>}
-
-        {total === 0 && !hasFilters && <EmptyState
-          icon={<ContactRound size={20} aria-hidden="true"/>}
-          title="No employees yet."
-          description="Register the first employee to start building the employee master directory."
-          action={canManage && <Button type="button" onClick={openCreate}>
-            <Plus size={16} aria-hidden="true"/> New employee
-          </Button>}
-        />}
-
-        {total === 0 && hasFilters && <EmptyState
-          title="No matching results."
-          description="Try adjusting your search terms or filters."
-        />}
-
-        {employees.length > 0 && <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
-          {employees.map(employee => {
-            const name = formatEmployeeName(employee)
-            return <li key={employee.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div className="flex min-w-0 flex-1 items-start gap-3">
-                {employee.profilePhoto ? (
-                  <img src={employee.profilePhoto} alt="" className="size-9 shrink-0 rounded-full border border-border object-cover"/>
-                ) : (
-                  <span aria-hidden="true"
-                    className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">
-                    {initials(employee)}
-                  </span>
-                )}
-                <div className="min-w-0 flex-1">
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <Badge variant="outline" className="font-mono text-[11px]">{employee.employeeNumber}</Badge>
-                    <Link to={`/organization/employees/${employee.id}`}
-                      className="break-words rounded-sm text-left font-medium text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
-                      {name}
-                    </Link>
-                    {employee.isArchived && <Badge variant="muted">Archived</Badge>}
-                  </div>
-                  <p className="mt-1 break-words text-sm text-muted-foreground">
-                    {employeeDetailLine(employee)}
-                  </p>
-                </div>
+              {(employmentStatusesQuery.data ?? []).map(status => <option key={status.id} value={status.id}>
+                {status.code ? `${status.code} · ` : ""}{status.name}{status.isActive ? "" : " (inactive)"}
+              </option>)}
+            </Select>}
+          </div>}
+          {employees.length ? <DirectoryRows rows={employees} label="Employees" columns={[
+            { key: "employee", label: "Employee", primary: true, cell: employee => <div className="flex min-w-0 items-center gap-3">
+              {employee.profilePhoto
+                ? <img src={employee.profilePhoto} alt="" className="size-9 shrink-0 rounded-full border border-border object-cover"/>
+                : <span aria-hidden="true" className="flex size-9 shrink-0 items-center justify-center rounded-full bg-muted text-xs font-semibold text-muted-foreground">{initials(employee)}</span>}
+              <div className="min-w-0">
+                <Link to={`/organization/employees/${employee.id}`} title="Open employee profile"
+                  className="rounded-sm font-semibold hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{formatEmployeeName(employee)}</Link>
+                <p className="mt-0.5 font-mono text-xs text-muted-foreground">{employee.employeeNumber}</p>
+                {employee.isArchived && <Badge variant="muted" className="mt-1">Archived</Badge>}
               </div>
-              <div className="flex shrink-0 items-center gap-0.5">
-                <Link to={`/organization/employees/${employee.id}`}
-                  className="inline-flex size-7 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
-                  aria-label={`Open profile for ${name}`} title="Open 201 profile">
-                  <ExternalLink size={14} aria-hidden="true"/>
-                </Link>
-                <Button type="button" variant="ghost" size="icon-xs"
-                  className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                  aria-label={`View details for ${name}`} title="Quick details"
-                  onClick={() => openDetails(employee)}>
-                  <Info size={14} aria-hidden="true"/>
-                </Button>
-                {canManage && !employee.isArchived && <>
-                  <Button type="button" variant="ghost" size="icon-xs"
-                    className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                    aria-label={`Edit ${name}`} title="Edit employee"
-                    onClick={() => openEdit(employee)}>
-                    <Pencil size={14} aria-hidden="true"/>
-                  </Button>
-                  <Button type="button" variant="ghost" size="icon-xs"
-                    className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                    aria-label={`Archive ${name}`} title="Archive employee"
-                    onClick={() => requestArchive(employee)}>
-                    <Archive size={14} aria-hidden="true"/>
-                  </Button>
-                </>}
-              </div>
-            </li>
-          })}
-        </ul>}
-
-        {total > 0 && <Pagination page={page} pageSize={pageSize} total={total}
-          onChange={nextPage => setPage(nextPage)}/>}
+            </div> },
+            { key: "assignment", label: "Assignment", width: "minmax(0,1fr)", cell: employee => <>
+              <p>{employee.positionName || "No position assigned"}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{employee.departmentName || "No department assigned"}</p>
+            </> },
+            { key: "employment", label: "Employment", width: "minmax(0,0.75fr)", cell: employee => <>
+              <p>{employee.employmentTypeName || "Not specified"}</p>
+              <p className="mt-0.5 text-xs text-muted-foreground">{employee.employmentStatusName || "No status assigned"}</p>
+            </> },
+            { key: "actions", label: "Actions", width: "5rem", actions: true, cell: employee => <DirectoryActions
+              label={formatEmployeeName(employee)} onView={() => openDetails(employee)} actions={canManage && !employee.isArchived ? [
+                { label: "Edit employee", ariaLabel: `Edit ${formatEmployeeName(employee)}`, icon: <Pencil/>, onClick: () => openEdit(employee) },
+                { label: "Archive employee", ariaLabel: `Archive ${formatEmployeeName(employee)}`, icon: <Archive/>, destructive: true, onClick: () => requestArchive(employee) },
+              ] : []}/> },
+          ]}/> : <div className="p-5 sm:p-6"><EmptyState icon={<ContactRound size={20} aria-hidden="true"/>}
+            title={hasFilters ? "No matching results." : "No employees yet."}
+            description={hasFilters ? "Try adjusting your search terms or filters." : "Register the first employee to start building the employee master directory."}
+            action={!hasFilters && canManage && <Button onClick={openCreate}><Plus size={16} aria-hidden="true"/> New employee</Button>}/></div>}
+        </DirectorySurface>
       </>}
 
     {formDialog && <EmployeeFormDialog

@@ -1,11 +1,10 @@
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { useState } from "react"
-import { KeyRound, Layers, Pencil, Plus, Power, PowerOff, SearchX, Trash2 } from "lucide-react"
+import { KeyRound, Pencil, Plus, SearchX, Trash2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
-import { FormField, Label } from "@/components/ui/form-field"
 import { PageHeader } from "@/components/ui/page-header"
 import { SearchInput } from "@/components/ui/search-input"
 import { Select } from "@/components/ui/select"
@@ -24,24 +23,6 @@ const statusOptions: { value: StatusFilter; label: string }[] = [
   { value: "inactive", label: "Inactive" },
 ]
 
-function StatCard({ label, value, icon }: {
-  label: string
-  value: number
-  icon: React.ReactNode
-}) {
-  return <Card>
-    <CardContent className="flex items-center justify-between gap-4 p-5">
-      <div>
-        <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">{value}</p>
-      </div>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground" aria-hidden="true">
-        {icon}
-      </span>
-    </CardContent>
-  </Card>
-}
-
 export default function PermissionsPage() {
   const canManage = usePermission("identity.permissions.manage")
   const { query } = usePermissions()
@@ -54,8 +35,6 @@ export default function PermissionsPage() {
 
   const permissions = query.data ?? []
   const total = permissions.length
-  const active = permissions.filter(permission => permission.isActive).length
-  const inactive = total - active
   const modules = Array.from(new Set(permissions
     .map(permission => permission.module.trim())
     .filter(Boolean)))
@@ -106,116 +85,42 @@ export default function PermissionsPage() {
           Retry
         </Button>
       </div> :
-      <>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Total permissions" value={total} icon={<KeyRound size={18}/>}/>
-          <StatCard label="Active permissions" value={active} icon={<Power size={18}/>}/>
-          <StatCard label="Inactive permissions" value={inactive} icon={<PowerOff size={18}/>}/>
-          <StatCard label="Modules" value={modules.length} icon={<Layers size={18}/>}/>
-        </div>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_14rem_12rem_auto] lg:items-end">
-              <div className="space-y-1">
-                <Label htmlFor="permission-search">Search permissions</Label>
-                <SearchInput
-                  id="permission-search"
-                  label="Search permissions"
-                  placeholder="Search code, name, module, or description"
-                  value={search}
-                  onChange={setSearch}
-                  inputClassName="h-8"
-                />
-              </div>
-              <FormField label="Module" htmlFor="permission-module-filter">
-                <Select
-                  id="permission-module-filter"
-                  value={activeModule}
-                  onChange={event => setModuleFilter(event.target.value)}
-                >
-                  <option value="all">All modules</option>
-                  {modules.map(module => <option key={module} value={module}>{module}</option>)}
-                </Select>
-              </FormField>
-              <FormField label="Status" htmlFor="permission-status-filter">
-                <Select
-                  id="permission-status-filter"
-                  value={statusFilter}
-                  onChange={event => setStatusFilter(event.target.value as StatusFilter)}
-                >
-                  {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </Select>
-              </FormField>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={clearFilters}
-                disabled={!hasFilters}
-                className="justify-self-start lg:justify-self-end"
-              >
-                Clear filters
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">Permission directory</h2>
-            <p className="text-sm text-muted-foreground" aria-live="polite">{filteredCountLabel}</p>
-          </div>
-        </div>
-
-        {rows.length > 0 ? <ul className="space-y-3" aria-label="Permissions">
-          {rows.map(permission => {
-            const deleteDisabled = permission.isSystem || permission.isActive
-            const deleteTitle = permission.isSystem
-              ? "System permissions cannot be deleted."
-              : permission.isActive
-                ? "Deactivate this permission before deleting it."
-                : undefined
-            return <li key={permission.id} className="rounded-xl border border-border bg-card p-4 shadow-sm">
-              <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-                <div className="min-w-0 space-y-2">
-                  <div className="flex flex-wrap items-center gap-2">
-                    <code className="break-all font-mono text-sm font-semibold text-foreground">{permission.code}</code>
-                    {permission.module && <Badge variant="outline">{permission.module}</Badge>}
-                    {permission.isSystem && <Badge variant="info">System</Badge>}
-                    <Badge variant={permission.isActive ? "success" : "destructive"}>
-                      {permission.isActive ? "Active" : "Inactive"}
-                    </Badge>
-                  </div>
-                  {permission.name && <p className="font-medium text-foreground">{permission.name}</p>}
-                  {permission.description && <p className="max-w-3xl text-sm text-muted-foreground">{permission.description}</p>}
-                </div>
-
-                {canManage && <div className="flex shrink-0 flex-wrap items-center gap-2">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    aria-label={`Edit permission ${permission.code}`}
-                    onClick={() => setFormState({ mode: "edit", permission })}
-                  >
-                    <Pencil size={14} aria-hidden="true"/> Edit
-                  </Button>
-                  <Button
-                    type="button"
-                    variant="destructive"
-                    size="sm"
-                    aria-label={`Delete permission ${permission.code}`}
-                    title={deleteTitle}
-                    disabled={deleteDisabled}
-                    onClick={() => setDeleteTarget(permission)}
-                  >
-                    <Trash2 size={14} aria-hidden="true"/> Delete
-                  </Button>
-                </div>}
-              </div>
-            </li>
-          })}
-        </ul> : <EmptyState
+      <DirectorySurface title="Permission directory" summary={filteredCountLabel}
+        toolbar={<>
+          <SearchInput id="permission-search" label="Search permissions" placeholder="Search permissions"
+            value={search} onChange={setSearch} inputClassName="h-9" className="w-full sm:w-64"/>
+          <Select id="permission-module-filter" aria-label="Module" className="h-9 w-full sm:w-36"
+            value={activeModule} onChange={event => setModuleFilter(event.target.value)}>
+            <option value="all">All modules</option>
+            {modules.map(module => <option key={module} value={module}>{module}</option>)}
+          </Select>
+          <Select id="permission-status-filter" aria-label="Status" className="h-9 w-full sm:w-36"
+            value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
+            {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </Select>
+          {hasFilters && <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>Clear filters</Button>}
+        </>}
+      >
+        {rows.length > 0 ? <DirectoryRows rows={rows} label="Permissions" columns={[
+          { key: "permission", label: "Permission", primary: true, cell: permission => <>
+            <p className="font-semibold">{permission.name || permission.code}</p>
+            {permission.name && <code className="mt-0.5 block break-all font-mono text-xs text-muted-foreground">{permission.code}</code>}
+            {permission.description && <p className="mt-1 text-muted-foreground">{permission.description}</p>}
+          </> },
+          { key: "module", label: "Module", width: "8rem", cell: permission => permission.module || "Unassigned" },
+          { key: "type", label: "Type", width: "6rem", cell: permission => permission.isSystem ? "System" : "Custom" },
+          { key: "state", label: "State", width: "6rem", cell: permission => <DirectoryState active={permission.isActive}/> },
+          { key: "actions", label: "Actions", width: "4rem", actions: true, cell: permission => canManage &&
+            <DirectoryActions label={permission.code} actions={[
+              { label: "Edit permission", ariaLabel: `Edit permission ${permission.code}`, icon: <Pencil/>,
+                onClick: () => setFormState({ mode: "edit", permission }) },
+              { label: "Delete permission", ariaLabel: `Delete permission ${permission.code}`, icon: <Trash2/>, destructive: true,
+                disabled: permission.isSystem || permission.isActive,
+                title: permission.isSystem ? "System permissions cannot be deleted." : permission.isActive ? "Deactivate this permission before deleting it." : undefined,
+                onClick: () => setDeleteTarget(permission) },
+            ]}/>
+          },
+        ]}/> : <div className="p-5 sm:p-6"><EmptyState
           icon={hasFilters ? <SearchX size={22} aria-hidden="true"/> : <KeyRound size={22} aria-hidden="true"/>}
           title={hasFilters ? "No matching results." : "No permissions yet."}
           description={hasFilters
@@ -226,8 +131,8 @@ export default function PermissionsPage() {
             : canManage
               ? <Button onClick={() => setFormState({ mode: "create" })}><Plus size={15} aria-hidden="true"/> Create permission</Button>
               : undefined}
-        />}
-      </>}
+        /></div>}
+      </DirectorySurface>}
 
     {formState && <PermissionFormDialog
       key={formState.mode === "edit" ? `${formState.permission.id}-${formState.permission.rowVersion}` : "create"}

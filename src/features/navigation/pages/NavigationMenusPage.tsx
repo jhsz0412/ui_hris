@@ -3,18 +3,19 @@ import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
   ChevronRight,
   GripVertical,
-  Info,
   Layers,
-  ListTree,
   Lock,
   Pencil,
   Plus,
   Trash2,
 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { SearchInput } from "@/components/ui/search-input"
+import { PageHeader } from "@/components/ui/page-header"
 import { cn } from "@/lib/utils"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import AuditPanel from "@/features/navigation/components/AuditPanel"
@@ -101,7 +102,6 @@ function ConfirmDeleteDialog({ pending, busy, onCancel, onConfirm }: {
 
 type ItemRowProps = {
   item: MenuItem
-  depth: number
   allItems: MenuItem[]
   canManage: boolean
   collapsed: Record<string, boolean>
@@ -114,7 +114,7 @@ type ItemRowProps = {
   visibleIds: Set<string> | null
 }
 
-function ItemRow({ item, depth, allItems, canManage, collapsed, onToggleCollapse, onEdit, onDelete,
+function ItemRow({ item, allItems, canManage, collapsed, onToggleCollapse, onEdit, onDelete,
   draggedItemId, setDraggedItemId, onDropOnItem, visibleIds }: ItemRowProps) {
   const [showDetails, setShowDetails] = useState(false)
   const children = allItems
@@ -151,13 +151,12 @@ function ItemRow({ item, depth, allItems, canManage, collapsed, onToggleCollapse
       onDragEnd={() => setDraggedItemId(null)}
       onDragOver={event => { if (draggedItemId) event.preventDefault() }}
       onDrop={drop}
-      style={{ marginLeft: depth * 22 }}
       className="group/item">
       <div className={cn(
-        "flex items-center gap-2 rounded-lg border border-border bg-card px-2 py-1.5 transition",
+        "flex min-w-0 items-center gap-2 rounded-lg px-2 py-3 transition-colors",
         draggedItemId === item.id
-          ? "border-primary/60 opacity-60 shadow-sm"
-          : "hover:border-input hover:shadow-sm",
+          ? "bg-accent opacity-60"
+          : "hover:bg-surface-hover",
       )}>
         {canManage && <GripVertical size={15} aria-hidden="true"
           className="shrink-0 cursor-grab text-muted-foreground transition-colors group-hover/item:text-foreground"/>}
@@ -174,39 +173,29 @@ function ItemRow({ item, depth, allItems, canManage, collapsed, onToggleCollapse
         </span>
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5">
-            <span className="truncate text-sm font-medium text-foreground">{item.label}</span>
+            <button type="button" onClick={() => setShowDetails(current => !current)} aria-expanded={showDetails}
+              className="break-words rounded-sm text-left text-sm font-semibold text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{item.label}</button>
             {item.isSystem && <span title="System menu" aria-label="System menu" className="text-muted-foreground">
               <Lock size={11} aria-hidden="true"/>
             </span>}
-            {!item.isActive && <Badge variant="destructive" className="text-[10px] px-1.5 py-0.5">Inactive</Badge>}
-            {!item.isVisible && <Badge variant="warning" className="text-[10px] px-1.5 py-0.5">Hidden</Badge>}
+            {!item.isActive && <Badge variant="muted">Inactive</Badge>}
+            {!item.isVisible && <Badge variant="muted">Hidden</Badge>}
           </div>
-          <p className="truncate text-[11px] text-muted-foreground">{subtitle}</p>
+          <p className="mt-0.5 break-all text-xs text-muted-foreground">{subtitle}</p>
         </div>
-        <div className="flex shrink-0 items-center gap-0.5">
-          <Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground hover:bg-surface-hover hover:text-foreground"
-            aria-label={showDetails ? `Hide details for ${item.label}` : `Show details for ${item.label}`}
-            aria-expanded={showDetails}
-            onClick={() => setShowDetails(current => !current)}>
-            <Info size={14}/>
-          </Button>
-          {canManage && <>
-            <Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-              aria-label={`Edit item ${item.label}`} title="Edit item" onClick={() => onEdit(item)}>
-              <Pencil size={14}/>
-            </Button>
-            <Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-              aria-label={`Delete item ${item.label}`} title={item.isSystem ? "System menus cannot be deleted." : "Delete item"}
-              disabled={item.isSystem} onClick={() => onDelete(item)}>
-              <Trash2 size={14}/>
-            </Button>
-          </>}
-        </div>
+        <DirectoryActions label={`item ${item.label}`} onView={() => setShowDetails(current => !current)}
+          viewLabel={showDetails ? `Hide details for ${item.label}` : `Show details for ${item.label}`}
+          actions={canManage ? [
+            { label: "Edit item", ariaLabel: `Edit item ${item.label}`, icon: <Pencil/>, onClick: () => onEdit(item) },
+            { label: "Delete item", ariaLabel: `Delete item ${item.label}`, icon: <Trash2/>,
+              title: item.isSystem ? "System menus cannot be deleted." : "Delete item",
+              disabled: item.isSystem, destructive: true, onClick: () => onDelete(item) },
+          ] : []}/>
       </div>
-      {showDetails && <dl className="ml-9 mt-1 grid gap-x-4 gap-y-1.5 rounded-lg bg-muted p-2 text-[11px] text-muted-foreground sm:grid-cols-3">
+      {showDetails && <dl className="mb-3 ml-9 grid gap-3 rounded-lg bg-muted/50 p-3 text-xs text-muted-foreground sm:grid-cols-3">
         <div>
           <dt className="font-medium text-muted-foreground/80">Code</dt>
-          <dd className="font-mono">{item.code}</dd>
+          <dd className="break-all font-mono text-foreground">{item.code}</dd>
         </div>
         <div>
           <dt className="font-medium text-muted-foreground/80">Order</dt>
@@ -218,8 +207,8 @@ function ItemRow({ item, depth, allItems, canManage, collapsed, onToggleCollapse
         </div>
       </dl>}
     </div>
-    {hasChildren && isOpen && <ul className="ml-[10px] mt-1.5 space-y-1.5 border-l border-border pl-2">
-      {children.map(child => <ItemRow key={child.id} item={child} depth={depth + 1} allItems={allItems}
+    {hasChildren && isOpen && <ul className="ml-4 border-l border-border pl-2 sm:ml-6">
+      {children.map(child => <ItemRow key={child.id} item={child} allItems={allItems}
         canManage={canManage} collapsed={collapsed} onToggleCollapse={onToggleCollapse} onEdit={onEdit}
         onDelete={onDelete} draggedItemId={draggedItemId} setDraggedItemId={setDraggedItemId}
         onDropOnItem={onDropOnItem} visibleIds={visibleIds}/>)}
@@ -469,30 +458,9 @@ export default function NavigationMenusPage() {
   }
 
   return <div className="space-y-6">
-    <div className="flex flex-wrap items-start justify-between gap-4">
-      <div className="space-y-2">
-        <div className="flex items-center gap-2.5">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground">
-            <ListTree size={18} aria-hidden="true"/>
-          </span>
-          <h1>Menu Items Management</h1>
-        </div>
-        <p className="max-w-2xl text-sm text-muted-foreground">
-          Organize the sidebar sections, items, and permissions shown to your users.
-        </p>
-        <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-          <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-            {sections.length} {sections.length === 1 ? "section" : "sections"}
-          </span>
-          <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-            {items.length} {items.length === 1 ? "item" : "items"}
-          </span>
-          {attentionCount > 0 && <span className="rounded-full bg-warning-subtle px-2.5 py-1 text-warning-subtle-foreground">
-            {attentionCount} inactive or hidden
-          </span>}
-        </div>
-      </div>
-      {tab === "structure" && <div className="flex flex-wrap gap-2">
+    <PageHeader title="Menu Items Management"
+      description="Organize the sidebar sections, items, and permissions shown to your users."
+      actions={tab === "structure" && <div className="flex flex-wrap gap-2">
         {canManageSections && <Button type="button" variant="outline" onClick={() => { setActionError(""); setSectionDialog({}) }}>
           <Plus size={16}/> New section
         </Button>}
@@ -500,8 +468,7 @@ export default function NavigationMenusPage() {
           onClick={() => { setActionError(""); setItemDialog({ sectionId: sections[0]?.id }) }}>
           <Plus size={16}/> New item
         </Button>}
-      </div>}
-    </div>
+      </div>}/>
 
     <div role="tablist" aria-label="Navigation workspace" onKeyDown={handleTabKeyDown}
       className="inline-flex flex-wrap gap-1 rounded-xl bg-muted p-1">
@@ -523,27 +490,29 @@ export default function NavigationMenusPage() {
         You have read-only access to navigation configuration.
       </p>}
 
-      {sections.length > 0 && <div className="flex flex-wrap items-center justify-between gap-3">
-        <SearchInput className="w-full max-w-xs" label="Search menus"
-          placeholder="Search items, routes, or sections" value={search} onChange={setSearch} inputClassName="h-8"/>
-        {canManageItems && <p className="text-xs text-muted-foreground">
+      <DirectorySurface title="Menu directory"
+        summary={term ? `${sectionsToShow.length} of ${sections.length} sections shown` :
+          `${sections.length} ${sections.length === 1 ? "section" : "sections"} · ${items.length} ${items.length === 1 ? "item" : "items"}${attentionCount ? ` · ${attentionCount} inactive or hidden` : ""}`}
+        toolbar={sections.length > 0 && <SearchInput className="w-full sm:w-72" label="Search menus"
+          placeholder="Search items, routes, or sections" value={search} onChange={setSearch} inputClassName="h-9"/>}
+        footer={canManageItems && sections.length > 0 && <p className="text-xs text-muted-foreground">
           Drag to reorder. Drop on a group to nest an item.
-        </p>}
-      </div>}
+        </p>}>
 
-      {!sections.length && <EmptyState
+      {!sections.length && <div className="p-5 sm:p-6"><EmptyState
         icon={<Layers size={20} aria-hidden="true"/>}
         title="No menu sections configured yet."
         description="Create a section to group your sidebar items."
         action={canManageSections && <Button type="button" onClick={() => setSectionDialog({})}>Create the first section</Button>}
-      />}
+      /></div>}
 
-      {sections.length > 0 && !sectionsToShow.length && <EmptyState
+      {sections.length > 0 && !sectionsToShow.length && <div className="p-5 sm:p-6"><EmptyState
         title={`No menus match “${search.trim()}”.`}
         description="Try adjusting your search terms."
-      />}
+        action={<Button type="button" variant="outline" onClick={() => setSearch("")}>Clear search</Button>}
+      /></div>}
 
-      <div className="space-y-4">
+      <div className="divide-y divide-border">
         {sectionsToShow.map(section => {
           const sectionItems = items.filter(item => item.menuSectionId === section.id)
           const roots = sectionItems
@@ -552,9 +521,9 @@ export default function NavigationMenusPage() {
           const count = sectionItems.length
           return <section key={section.id} aria-label={`Menu section ${section.label}`}
             onDragOver={dragOver} onDrop={event => dropOnSection(event, section.id)}
-            className={cn("overflow-hidden rounded-xl border border-border bg-card shadow-sm transition",
+            className={cn("min-w-0 transition-opacity",
               draggedSectionId === section.id && "opacity-60")}>
-            <header className="flex flex-wrap items-center gap-2 border-b border-border bg-muted/60 px-3 py-2.5 sm:px-4">
+            <header className="flex flex-wrap items-center gap-2 bg-muted/40 px-5 py-3 sm:px-6">
               <div className="flex min-w-0 flex-1 items-center gap-2"
                 draggable={canManageSections}
                 onDragStart={event => {
@@ -564,31 +533,25 @@ export default function NavigationMenusPage() {
                 }}
                 onDragEnd={() => setDraggedSectionId(null)}>
                 {canManageSections && <GripVertical size={16} aria-hidden="true" className="shrink-0 cursor-grab text-muted-foreground"/>}
-                <h2 className="truncate text-base font-semibold text-foreground">{section.label}</h2>
-                {!section.isActive && <Badge variant="destructive" className="text-[11px] px-2 py-0.5">Inactive</Badge>}
-                <span className="rounded-full bg-muted px-2 py-0.5 text-[11px] font-medium text-muted-foreground">
+                <h3 className="break-words text-sm font-semibold text-foreground">{section.label}</h3>
+                {!section.isActive && <Badge variant="muted">Inactive</Badge>}
+                <span className="shrink-0 text-xs text-muted-foreground">
                   {count} {count === 1 ? "item" : "items"}
                 </span>
               </div>
-              {canManageSections && <div className="flex shrink-0 items-center gap-0.5">
-                <Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-                  aria-label={`Edit section ${section.label}`} title="Edit section"
-                  onClick={() => { setActionError(""); setSectionDialog({ section }) }}>
-                  <Pencil size={14}/>
-                </Button>
-                <Button type="button" variant="ghost" size="icon-xs" className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-                  aria-label={`Delete section ${section.label}`} title="Delete section"
-                  disabled={busy} onClick={() => requestDeleteSection(section)}>
-                  <Trash2 size={14}/>
-                </Button>
-              </div>}
+              {canManageSections && <DirectoryActions label={`section ${section.label}`} actions={[
+                { label: "Edit section", ariaLabel: `Edit section ${section.label}`, icon: <Pencil/>,
+                  onClick: () => { setActionError(""); setSectionDialog({ section }) } },
+                { label: "Delete section", ariaLabel: `Delete section ${section.label}`, icon: <Trash2/>,
+                  disabled: busy, destructive: true, onClick: () => requestDeleteSection(section) },
+              ]}/>}
             </header>
-            {section.description && <p className="border-b border-border px-4 py-2 text-xs text-muted-foreground">
+            {section.description && <p className="px-5 pt-3 text-sm text-muted-foreground sm:px-6">
               {section.description}
             </p>}
             {roots.length
-              ? <ul className="space-y-1.5 p-3 sm:p-4">
-                {roots.map(item => <ItemRow key={item.id} item={item} depth={0} allItems={items}
+              ? <ul className="divide-y divide-border/60 px-3 py-1 sm:px-4">
+                {roots.map(item => <ItemRow key={item.id} item={item} allItems={items}
                   canManage={canManageItems} collapsed={collapsed}
                   onToggleCollapse={id => setCollapsed(current => ({ ...current, [id]: !current[id] }))}
                   onEdit={target => { setActionError(""); setItemDialog({ item: target }) }}
@@ -600,6 +563,7 @@ export default function NavigationMenusPage() {
           </section>
         })}
       </div>
+      </DirectorySurface>
     </div>}
 
     {tab === "preview" && canPreview && <div role="tabpanel" id="navigation-panel-preview" aria-labelledby="navigation-tab-preview">

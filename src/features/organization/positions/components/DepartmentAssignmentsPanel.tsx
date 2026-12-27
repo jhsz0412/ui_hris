@@ -1,7 +1,8 @@
 import { useMemo, useState } from "react"
-import { Building2, Info, Pencil, Plus, Power, PowerOff, Trash2 } from "lucide-react"
+import { Building2, Pencil, Plus, Power, PowerOff, Trash2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -75,38 +76,16 @@ type RowActionsProps = {
 
 function RowActions({ assignment, canManage, statusPending, onView, onEdit, onToggleStatus, onDelete }: RowActionsProps) {
   const label = assignmentLabel(assignment)
-  return <div className="flex shrink-0 items-center gap-0.5">
-    <Button type="button" variant="ghost" size="icon-xs"
-      className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-      aria-label={`View details for ${label}`} title="View details"
-      onClick={() => onView(assignment)}>
-      <Info size={14} aria-hidden="true"/>
-    </Button>
-    {canManage && <>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-        aria-label={`Edit ${label}`} title="Edit assignment"
-        onClick={() => onEdit(assignment)}>
-        <Pencil size={14} aria-hidden="true"/>
-      </Button>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-        aria-label={assignment.isActive ? `Deactivate ${label}` : `Activate ${label}`}
-        title={assignment.isActive ? "Deactivate assignment" : "Activate assignment"}
-        disabled={statusPending}
-        onClick={() => onToggleStatus(assignment)}>
-        {assignment.isActive
-          ? <PowerOff size={14} aria-hidden="true"/>
-          : <Power size={14} aria-hidden="true"/>}
-      </Button>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-        aria-label={`Delete ${label}`} title="Delete assignment"
-        onClick={() => onDelete(assignment)}>
-        <Trash2 size={14} aria-hidden="true"/>
-      </Button>
-    </>}
-  </div>
+  return <DirectoryActions label={label} onView={() => onView(assignment)}
+    actions={canManage ? [
+      { label: "Edit assignment", ariaLabel: `Edit ${label}`, icon: <Pencil/>, onClick: () => onEdit(assignment) },
+      { label: assignment.isActive ? "Deactivate" : "Activate",
+        ariaLabel: `${assignment.isActive ? "Deactivate" : "Activate"} ${label}`,
+        icon: assignment.isActive ? <PowerOff/> : <Power/>, disabled: statusPending,
+        onClick: () => onToggleStatus(assignment) },
+      { label: "Delete assignment", ariaLabel: `Delete ${label}`, icon: <Trash2/>, destructive: true,
+        onClick: () => onDelete(assignment) },
+    ] : []}/>
 }
 
 export default function DepartmentAssignmentsPanel() {
@@ -243,89 +222,60 @@ export default function DepartmentAssignmentsPanel() {
           disabled={assignmentsQuery.isFetching || positionsQuery.isFetching}>Retry</Button>
       </div> :
       <>
-        {assignments.length > 0 && <>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-            <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-              {assignments.length} {assignments.length === 1 ? "assignment" : "assignments"}
-            </span>
-            <span className="rounded-full bg-success-subtle px-2.5 py-1 text-success-subtle-foreground">
-              {activeCount} active
-            </span>
-            {inactiveCount > 0 && <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-              {inactiveCount} inactive
-            </span>}
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <SearchInput className="w-full max-w-xs" label="Search department assignments"
-              placeholder="Search department, position code or title"
-              value={search} onChange={setSearch} inputClassName="h-8"/>
-            <Select aria-label="Filter assignments by status" className="w-36"
-              value={statusFilter}
-              onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
-              <option value="all">All statuses</option>
-              <option value="active">Active only</option>
-              <option value="inactive">Inactive only</option>
-            </Select>
-            <Select aria-label="Filter assignments by department" className="w-56"
-              value={departmentFilter} onChange={event => setDepartmentFilter(event.target.value)}>
-              <option value="all">All departments</option>
-              {departmentOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </Select>
-          </div>
-        </>}
-
-        {!assignments.length && <EmptyState
+        {!assignments.length ? <EmptyState
           icon={<Building2 size={20} aria-hidden="true"/>}
           title="No department assignments yet."
           description="Assign a position to a department to make it available for employee assignments."
           action={canManage && <Button type="button" onClick={openCreate}>
             <Plus size={16} aria-hidden="true"/> New assignment
           </Button>}
-        />}
-
-        {assignments.length > 0 && !visible.length && <EmptyState
-          title="No matching results."
-          description={hasFilters
-            ? "Try adjusting your search terms or filters."
-            : "No department assignments match the current view."}
-        />}
-
-        {visible.length > 0 && <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
-          {visible.map(assignment =>
-            <li key={assignment.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {assignment.departmentCode && <Badge variant="outline" className="font-mono text-[11px]">
-                    {assignment.departmentCode}
-                  </Badge>}
-                  <button type="button" onClick={() => openDetails(assignment)}
-                    className="break-words text-left font-medium text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
-                    {assignment.positionTitle}
-                  </button>
-                  <span className="text-sm text-muted-foreground">in {assignment.departmentName}</span>
-                  <Badge variant={assignment.isActive ? "success" : "muted"}>
-                    {assignment.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                  {assignment.positionCode && <Badge variant="outline" className="font-mono text-[11px]">
-                    {assignment.positionCode}
-                  </Badge>}
-                </div>
-                <p className="mt-1 break-words text-sm text-muted-foreground">
-                  Authorized headcount: {assignment.authorizedHeadcount == null ? "Not set" : assignment.authorizedHeadcount}
-                  {" · "}
-                  {assignment.activeEmployeeCount} active {assignment.activeEmployeeCount === 1 ? "employee" : "employees"}
-                  {assignment.totalEmployeeCount !== assignment.activeEmployeeCount
-                    ? ` (${assignment.totalEmployeeCount} total records)`
-                    : ""}
-                </p>
-              </div>
+        /> : <DirectorySurface title="Assignment directory"
+          summary={hasFilters ? `${visible.length} of ${assignments.length} shown` :
+            `${assignments.length} ${assignments.length === 1 ? "assignment" : "assignments"} · ${activeCount} active${inactiveCount ? ` · ${inactiveCount} inactive` : ""}`}
+          toolbar={<>
+            <SearchInput className="w-full min-w-0 sm:w-64" label="Search department assignments"
+              placeholder="Search assignments" value={search} onChange={setSearch} inputClassName="h-9"/>
+            <Select aria-label="Filter assignments by status" className="h-9 w-full sm:w-36"
+              value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
+              <option value="all">All statuses</option>
+              <option value="active">Active only</option>
+              <option value="inactive">Inactive only</option>
+            </Select>
+            <Select aria-label="Filter assignments by department" className="h-9 w-full sm:w-56"
+              value={departmentFilter} onChange={event => setDepartmentFilter(event.target.value)}>
+              <option value="all">All departments</option>
+              {departmentOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
+            </Select>
+          </>}>
+          {!visible.length ? <div className="p-5 sm:p-6"><EmptyState
+            title="No matching results."
+            description="Try adjusting your search terms or filters."
+            action={<Button type="button" variant="outline" onClick={() => {
+              setSearch(""); setStatusFilter("all"); setDepartmentFilter("all")
+            }}>Clear filters</Button>}
+          /></div> : <DirectoryRows rows={visible} label="Department assignments" columns={[
+            { key: "position", label: "Position", primary: true, cell: assignment =>
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <button type="button" onClick={() => openDetails(assignment)}
+                  className="min-w-0 break-words rounded-sm text-left text-sm font-semibold text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {assignment.positionTitle}
+                </button>
+                {assignment.positionCode && <span className="break-all font-mono text-xs text-muted-foreground">{assignment.positionCode}</span>}
+              </div> },
+            { key: "department", label: "Department", width: "minmax(0,1fr)", cell: assignment => <>
+              <span>{assignment.departmentName}</span>
+              {assignment.departmentCode && <span className="mt-1 block break-all font-mono text-xs text-muted-foreground">{assignment.departmentCode}</span>}
+            </> },
+            { key: "headcount", label: "Authorized headcount", width: "7rem", cell: assignment => assignment.authorizedHeadcount ?? "Not set" },
+            { key: "employees", label: "Active employees", width: "7rem", cell: assignment => assignment.activeEmployeeCount },
+            { key: "state", label: "State", width: "6rem", cell: assignment => <DirectoryState active={assignment.isActive}/> },
+            { key: "actions", label: "Actions", width: "5rem", actions: true, cell: assignment =>
               <RowActions assignment={assignment} canManage={canManage}
                 statusPending={statusMutation.isPending && statusMutation.variables?.id === assignment.id}
                 onView={openDetails} onEdit={openEdit}
-                onToggleStatus={target => toggleStatus(target)} onDelete={requestDelete}/>
-            </li>)}
-        </ul>}
+                onToggleStatus={target => toggleStatus(target)} onDelete={requestDelete}/> },
+          ]}/>}
+        </DirectorySurface>}
       </>}
 
     {formDialog && <DepartmentAssignmentFormDialog

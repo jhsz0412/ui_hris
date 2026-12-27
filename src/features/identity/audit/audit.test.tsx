@@ -121,16 +121,13 @@ afterEach(() => {
   store.dispatch(signedOut(""))
 })
 
-it("renders audit statistics and filters events by search and outcome", async () => {
+it("renders the audit directory and filters events by search and outcome", async () => {
   store.dispatch(signedIn(session()))
   installBackend()
   start()
 
   expect(await screen.findByRole("heading", { name: "Identity audit log", level: 1 })).toBeTruthy()
   expect(await screen.findByText("Showing 3 of 3 events")).toBeTruthy()
-  expect(screen.getByText("Total events").nextElementSibling?.textContent).toBe("3")
-  expect(screen.getByText("Success on this page").nextElementSibling?.textContent).toBe("2")
-  expect(screen.getByText("Failures on this page").nextElementSibling?.textContent).toBe("1")
 
   fireEvent.change(screen.getByRole("searchbox", { name: "Search audit events" }), { target: { value: "Role" } })
   expect(await screen.findByText("Showing 1 of 1 event")).toBeTruthy()
@@ -150,7 +147,8 @@ it("deletes one audit event after confirmation and refreshes the list", async ()
   start()
 
   await screen.findByText("Showing 3 of 3 events")
-  fireEvent.click(screen.getByRole("button", { name: "Delete audit event LoginSucceeded" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for LoginSucceeded" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete audit event LoginSucceeded" }))
   const dialog = within(await screen.findByRole("dialog", { name: "Delete audit event" }))
   fireEvent.click(dialog.getByRole("button", { name: "Delete event" }))
 
@@ -215,5 +213,5 @@ it("shows read-only controls and recovers from a list error", async () => {
   expect(screen.getByText(/read-only access/).textContent).toContain("audit management access")
   expect(screen.queryByRole("button", { name: "Retention settings" })).toBeNull()
   expect(screen.queryByRole("button", { name: "Clean up logs" })).toBeNull()
-  expect(screen.queryByRole("button", { name: /^Delete audit event / })).toBeNull()
+  expect(screen.queryByRole("button", { name: /^More actions for / })).toBeNull()
 })

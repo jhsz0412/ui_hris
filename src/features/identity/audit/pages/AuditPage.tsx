@@ -1,12 +1,11 @@
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
-import { CircleCheck, CircleX, Clock, Eraser, SearchX, ScrollText, Settings2, Trash2 } from "lucide-react"
+import { Eraser, SearchX, ScrollText, Settings2, Trash2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { EmptyState } from "@/components/ui/empty-state"
-import { FormField, Label } from "@/components/ui/form-field"
 import { PageHeader } from "@/components/ui/page-header"
 import { Pagination } from "@/components/ui/pagination"
 import { SearchInput } from "@/components/ui/search-input"
@@ -27,24 +26,6 @@ const outcomeOptions: { value: OutcomeFilter; label: string }[] = [
   { value: "Failure", label: "Failure" },
 ]
 
-function StatCard({ label, value, icon }: {
-  label: string
-  value: number
-  icon: React.ReactNode
-}) {
-  return <Card>
-    <CardContent className="flex items-center justify-between gap-4 p-5">
-      <div>
-        <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">{value}</p>
-      </div>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground" aria-hidden="true">
-        {icon}
-      </span>
-    </CardContent>
-  </Card>
-}
-
 export default function AuditPage() {
   const canManage = usePermission("identity.audit.manage")
   const [page, setPage] = useState(1)
@@ -63,8 +44,6 @@ export default function AuditPage() {
 
   const items = audit.data?.items ?? []
   const total = audit.data?.total ?? 0
-  const successCount = items.filter(entry => entry.outcome !== "Failure").length
-  const failureCount = items.filter(entry => entry.outcome === "Failure").length
   const term = search.trim().toLowerCase()
   const rows = items.filter(entry => {
     if (outcomeFilter !== "all" && entry.outcome !== outcomeFilter) return false
@@ -112,100 +91,50 @@ export default function AuditPage() {
           Retry
         </Button>
       </div> :
-      <>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Total events" value={total} icon={<ScrollText size={18}/>}/>
-          <StatCard label="Success on this page" value={successCount} icon={<CircleCheck size={18}/>}/>
-          <StatCard label="Failures on this page" value={failureCount} icon={<CircleX size={18}/>}/>
-          <StatCard label="Events on this page" value={items.length} icon={<Clock size={18}/>}/>
-        </div>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_12rem_auto] lg:items-end">
-              <div className="space-y-1">
-                <Label htmlFor="audit-search">Search audit events</Label>
-                <SearchInput
-                  id="audit-search"
-                  label="Search audit events"
-                  placeholder="Filter by event type, outcome, or metadata"
-                  value={search}
-                  onChange={changeSearch}
-                  inputClassName="h-8"
-                />
-              </div>
-              <FormField label="Outcome" htmlFor="audit-outcome-filter">
-                <Select
-                  id="audit-outcome-filter"
-                  value={outcomeFilter}
-                  onChange={event => setOutcomeFilter(event.target.value as OutcomeFilter)}
-                >
-                  {outcomeOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </Select>
-              </FormField>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={clearFilters}
-                disabled={!hasFilters}
-                className="justify-self-start lg:justify-self-end"
-              >
-                Clear filters
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">Audit events</h2>
-            <p className="text-sm text-muted-foreground" aria-live="polite">{filteredCountLabel}</p>
-          </div>
-        </div>
-
-        {rows.length > 0 ? <ul className="space-y-3" aria-label="Audit events">
-          {rows.map(entry => <li key={entry.id} className="rounded-xl border border-border bg-card p-4 shadow-sm">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-              <div className="min-w-0 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="break-words font-semibold text-foreground">{entry.eventType}</p>
-                  <Badge variant={entry.outcome === "Failure" ? "destructive" : "success"}>{entry.outcome}</Badge>
+      <DirectorySurface title="Audit events" summary={filteredCountLabel}
+        toolbar={<>
+          <SearchInput id="audit-search" label="Search audit events" placeholder="Search audit events"
+            value={search} onChange={changeSearch} inputClassName="h-9" className="w-full sm:w-64"/>
+          <Select id="audit-outcome-filter" aria-label="Outcome" className="h-9 w-full sm:w-36"
+            value={outcomeFilter} onChange={event => setOutcomeFilter(event.target.value as OutcomeFilter)}>
+            {outcomeOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </Select>
+          {hasFilters && <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>Clear filters</Button>}
+        </>}
+        footer={<Pagination page={page} pageSize={identityPageSize} total={total} onChange={setPage}/> }
+      >
+        {rows.length > 0 ? <DirectoryRows rows={rows} label="Audit events" columns={[
+          { key: "event", label: "Event", primary: true, cell: entry => <>
+            <p className="font-semibold">{entry.eventType}</p>
+            {entry.reasonCode && <p className="mt-1 text-muted-foreground">Reason: {entry.reasonCode}</p>}
+            {(entry.actorUserId || entry.actorServiceAccountId || entry.targetUserId || entry.metadata) &&
+              <details className="mt-2 text-xs text-muted-foreground">
+                <summary className="w-fit cursor-pointer rounded-sm text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                  aria-label={`Event details for ${entry.eventType}`}>Event details</summary>
+                <div className="mt-2 space-y-1">
+                  {entry.actorUserId && <p>Actor: {entry.actorUserId}</p>}
+                  {entry.actorServiceAccountId && <p>Service: {entry.actorServiceAccountId}</p>}
+                  {entry.targetUserId && <p>Target: {entry.targetUserId}</p>}
+                  {entry.metadata && <p className="whitespace-pre-wrap break-words font-mono">{entry.metadata}</p>}
                 </div>
-                <p className="text-sm text-muted-foreground">{new Date(entry.occurredAtUtc).toLocaleString()}</p>
-                {(entry.actorUserId || entry.actorServiceAccountId || entry.targetUserId || entry.reasonCode || entry.metadata) && (
-                  <div className="space-y-1 text-xs text-muted-foreground">
-                    <p className="break-words">
-                      {entry.actorUserId ? `Actor: ${entry.actorUserId}` : ""}
-                      {entry.actorServiceAccountId ? `${entry.actorUserId ? " · " : ""}Service: ${entry.actorServiceAccountId}` : ""}
-                      {entry.targetUserId ? `${entry.actorUserId || entry.actorServiceAccountId ? " · " : ""}Target: ${entry.targetUserId}` : ""}
-                      {entry.reasonCode ? `${entry.actorUserId || entry.actorServiceAccountId || entry.targetUserId ? " · " : ""}Reason: ${entry.reasonCode}` : ""}
-                    </p>
-                    {entry.metadata && <p className="break-words font-mono">{entry.metadata}</p>}
-                  </div>
-                )}
-              </div>
-
-              {canManage && <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  aria-label={`Delete audit event ${entry.eventType}`}
-                  onClick={() => setDeleteTarget(entry)}
-                >
-                  <Trash2 size={14} aria-hidden="true"/> Delete
-                </Button>
-              </div>}
-            </div>
-          </li>)}
-        </ul> : <EmptyState
+              </details>}
+          </> },
+          { key: "occurred", label: "Occurred", width: "13rem", cell: entry => <time dateTime={entry.occurredAtUtc}>{new Date(entry.occurredAtUtc).toLocaleString()}</time> },
+          { key: "outcome", label: "Outcome", width: "7rem", cell: entry =>
+            <DirectoryState active={entry.outcome !== "Failure"} activeLabel={entry.outcome} inactiveLabel={entry.outcome}/> },
+          { key: "actions", label: "Actions", width: "4rem", actions: true, cell: entry => canManage &&
+            <DirectoryActions label={entry.eventType} actions={[
+              { label: "Delete event", ariaLabel: `Delete audit event ${entry.eventType}`, icon: <Trash2/>, destructive: true,
+                onClick: () => setDeleteTarget(entry) },
+            ]}/>
+          },
+        ]}/> : <div className="p-5 sm:p-6"><EmptyState
           icon={hasFilters ? <SearchX size={22} aria-hidden="true"/> : <ScrollText size={22} aria-hidden="true"/>}
           title={hasFilters ? "No matching results." : "No records yet."}
           description={hasFilters ? "Try adjusting your search or filters." : "No audit events recorded yet."}
           action={hasFilters ? <Button variant="outline" onClick={clearFilters}>Reset filters</Button> : undefined}
-        />}
-        <Pagination page={page} pageSize={identityPageSize} total={total} onChange={setPage} />
-      </>}
+        /></div>}
+      </DirectorySurface>}
 
     {deleteTarget && <DeleteAuditEntryDialog
       key={deleteTarget.id}

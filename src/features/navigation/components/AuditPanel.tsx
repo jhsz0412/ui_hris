@@ -1,5 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { Filter, RotateCcw } from "lucide-react"
+import { DirectorySurface } from "@/components/directory/DirectorySurface"
+import { Badge } from "@/components/ui/badge"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -43,16 +45,12 @@ export default function AuditPanel({ canAudit }: { canAudit: boolean }) {
     setFilters({ ...draft })
   }
 
-  return <div className="space-y-5">
-    <div>
-      <h2 className="text-xl font-semibold text-foreground">Audit history</h2>
-      <p className="text-sm text-muted-foreground">Append-only history of navigation section and item changes.</p>
-    </div>
-
-    <form className="grid gap-3 rounded-xl border border-border bg-card p-4 shadow-sm sm:grid-cols-4 sm:items-end"
+  return <DirectorySurface title="Audit history"
+    summary={audit.data ? `${audit.data.total} ${audit.data.total === 1 ? "change" : "changes"} recorded` : "Track navigation section and item changes."}
+    toolbar={<form className="flex w-full flex-wrap items-end gap-2"
       onSubmit={applyFilters}>
       <FormField label="Entity type" htmlFor="audit-entity">
-        <Select id="audit-entity" value={draft.entityType}
+        <Select id="audit-entity" className="h-9" value={draft.entityType}
           onChange={event => setDraft(current => ({ ...current, entityType: event.target.value }))}>
           <option value="">All entities</option>
           <option value="MenuSection">Menu section</option>
@@ -60,7 +58,7 @@ export default function AuditPanel({ canAudit }: { canAudit: boolean }) {
         </Select>
       </FormField>
       <FormField label="Action" htmlFor="audit-action">
-        <Select id="audit-action" value={draft.action}
+        <Select id="audit-action" className="h-9" value={draft.action}
           onChange={event => setDraft(current => ({ ...current, action: event.target.value }))}>
           <option value="">All actions</option>
           {["Created", "Updated", "Deleted", "Reordered", "Moved"].map(action =>
@@ -70,7 +68,7 @@ export default function AuditPanel({ canAudit }: { canAudit: boolean }) {
       <FormField label="Search audit" htmlFor="audit-search">
         <SearchInput id="audit-search" label="Search audit" value={draft.search}
           placeholder="Code, label or correlation" onChange={value => setDraft(current => ({ ...current, search: value }))}
-          inputClassName="h-8"/>
+          inputClassName="h-9"/>
       </FormField>
       <div className="flex flex-wrap gap-2">
         <Button type="submit"><Filter size={15} aria-hidden="true"/> Apply filters</Button>
@@ -78,39 +76,47 @@ export default function AuditPanel({ canAudit }: { canAudit: boolean }) {
           setDraft(emptyFilters); setFilters(emptyFilters); setPage(1)
         }}><RotateCcw size={15} aria-hidden="true"/> Reset</Button>
       </div>
-    </form>
+    </form>}
+    footer={audit.data && !audit.isError && <Pagination page={page} pageSize={pageSize} total={audit.data.total} onChange={setPage} />}>
 
-    {audit.isPending ? <p role="status">Loading audit history…</p> :
-      audit.isError ? <div className="space-y-3">
+    {audit.isPending ? <p role="status" className="p-5 sm:p-6">Loading audit history…</p> :
+      audit.isError ? <div className="space-y-3 p-5 sm:p-6">
         <Alert variant="destructive">{audit.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => audit.refetch()} disabled={audit.isFetching}>Retry</Button>
       </div> :
-      !audit.data?.items.length ? <EmptyState title="No audit records found."
-        description="Try adjusting the filters or perform a navigation change." /> :
+      !audit.data?.items.length ? <div className="p-5 sm:p-6"><EmptyState title="No audit records found."
+        description="Try adjusting the filters or perform a navigation change." /></div> :
         <>
-          <ul className="space-y-2">
-            {audit.data.items.map(entry => <li key={entry.id} className="rounded-xl border border-border bg-card p-3.5 text-sm shadow-sm">
-              <div className="flex flex-wrap items-center gap-2">
-                <span className={cn("rounded-full px-2 py-0.5 text-xs font-medium",
-                  actionTone[entry.action] ?? "bg-muted text-muted-foreground")}>{entry.action}</span>
-                <span className="font-medium text-foreground">{entry.entityType}</span>
-                <span className="truncate font-mono text-[11px] text-muted-foreground/70">{entry.entityId}</span>
-                <span className="ml-auto text-xs text-muted-foreground">{new Date(entry.performedAtUtc).toLocaleString()}</span>
+          <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_7rem_12rem_minmax(0,1fr)] gap-4 bg-muted/40 px-6 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground xl:grid">
+            <span>Entity</span><span>Action</span><span>Performed at</span><span>Performed by</span>
+          </div>
+          <ul aria-label="Navigation changes" className="divide-y divide-border">
+            {audit.data.items.map(entry => <li key={entry.id} className="grid min-w-0 gap-3 px-5 py-4 text-sm hover:bg-surface-hover sm:px-6 xl:grid-cols-[minmax(0,1fr)_7rem_12rem_minmax(0,1fr)] xl:items-start xl:gap-4">
+              <div className="min-w-0">
+                <p className="font-semibold text-foreground">{entry.entityType}</p>
+                <p className="mt-1 break-all font-mono text-xs text-muted-foreground">{entry.entityId}</p>
               </div>
-              {entry.performedByUserId && <p className="mt-1 text-xs text-muted-foreground">By {entry.performedByUserId}</p>}
-              {(entry.oldValues || entry.newValues || entry.correlationId) && <details className="mt-2">
-                <summary className="cursor-pointer text-xs font-medium text-primary">Details</summary>
+              <Badge variant="muted" className={cn("w-fit", actionTone[entry.action])}>{entry.action}</Badge>
+              <div>
+                <span className="mb-1 block text-xs text-muted-foreground xl:sr-only">Performed at</span>
+                <time dateTime={entry.performedAtUtc}>{new Date(entry.performedAtUtc).toLocaleString()}</time>
+              </div>
+              <div className="min-w-0 break-all">
+                <span className="mb-1 block text-xs text-muted-foreground xl:sr-only">Performed by</span>
+                {entry.performedByUserId || "Not recorded"}
+              </div>
+              {(entry.oldValues || entry.newValues || entry.correlationId) && <details className="min-w-0 xl:col-span-4">
+                <summary className="w-fit cursor-pointer rounded-sm text-xs font-medium text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">Details</summary>
                 <div className="mt-2 grid gap-2 sm:grid-cols-2">
-                  {entry.oldValues && <div><p className="text-xs font-medium text-muted-foreground">Before</p>
+                  {entry.oldValues && <div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">Before</p>
                     <pre className="mt-1 overflow-x-auto rounded-lg bg-muted p-2 text-xs">{entry.oldValues}</pre></div>}
-                  {entry.newValues && <div><p className="text-xs font-medium text-muted-foreground">After</p>
+                  {entry.newValues && <div className="min-w-0"><p className="text-xs font-medium text-muted-foreground">After</p>
                     <pre className="mt-1 overflow-x-auto rounded-lg bg-muted p-2 text-xs">{entry.newValues}</pre></div>}
                 </div>
-                {entry.correlationId && <p className="mt-1.5 text-xs text-muted-foreground">Correlation: {entry.correlationId}</p>}
+                {entry.correlationId && <p className="mt-2 break-all text-xs text-muted-foreground">Correlation: {entry.correlationId}</p>}
               </details>}
             </li>)}
           </ul>
-          <Pagination page={page} pageSize={pageSize} total={audit.data.total} onChange={setPage} />
         </>}
-  </div>
+  </DirectorySurface>
 }

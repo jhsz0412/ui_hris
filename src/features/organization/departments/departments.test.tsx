@@ -153,7 +153,7 @@ it("shows the hierarchy, searches with ancestor context, filters status, and swi
   expect(await screen.findByRole("button", { name: "Human Resources" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Recruitment" })).toBeTruthy()
   expect(screen.getByRole("button", { name: "Administration" })).toBeTruthy()
-  expect(screen.getByText(/Head: Alex Santos/)).toBeTruthy()
+  expect(screen.getByText("Alex Santos")).toBeTruthy()
 
   // Collapsing hides children until expanded again.
   fireEvent.click(screen.getByRole("button", { name: "Collapse Human Resources" }))
@@ -169,8 +169,10 @@ it("shows the hierarchy, searches with ancestor context, filters status, and swi
 
   fireEvent.change(screen.getByRole("searchbox", { name: "Search departments" }), { target: { value: "absent" } })
   expect(screen.getByText("No matching results.")).toBeTruthy()
+  expect(screen.getByText("0 of 3 shown")).toBeTruthy()
 
-  fireEvent.change(screen.getByRole("searchbox", { name: "Search departments" }), { target: { value: "" } })
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
+  expect((screen.getByRole("searchbox", { name: "Search departments" }) as HTMLInputElement).value).toBe("")
   fireEvent.change(screen.getByLabelText("Filter by status"), { target: { value: "inactive" } })
   expect(screen.getByRole("button", { name: "Administration" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Human Resources" })).toBeNull()
@@ -195,8 +197,9 @@ it("keeps read-only users from mutating departments", async () => {
 
   await screen.findByRole("button", { name: "Human Resources" })
   expect(screen.queryByRole("button", { name: "New department" })).toBeNull()
-  expect(screen.queryByRole("button", { name: "Edit Human Resources" })).toBeNull()
-  expect(screen.queryByRole("button", { name: "Delete Human Resources" })).toBeNull()
+  expect(screen.queryByRole("button", { name: /More actions for/ })).toBeNull()
+  expect(screen.queryByRole("menuitem", { name: "Edit Human Resources" })).toBeNull()
+  expect(screen.queryByRole("menuitem", { name: "Delete Human Resources" })).toBeNull()
 
   fireEvent.click(screen.getByRole("button", { name: "View details for Human Resources" }))
   const dialog = within(screen.getByRole("dialog", { name: "Human Resources" }))
@@ -254,18 +257,24 @@ it("enforces status dependencies, edits details, and guards deletion", async () 
   await screen.findByRole("button", { name: "Human Resources" })
 
   // Active child blocks deactivation; the API message is surfaced.
-  fireEvent.click(screen.getByRole("button", { name: "Deactivate Human Resources" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Human Resources" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Deactivate Human Resources" }))
   expect(await screen.findByText("Deactivate or move active child departments first.")).toBeTruthy()
 
   // A leaf department can be deactivated.
-  fireEvent.click(screen.getByRole("button", { name: "Deactivate Recruitment" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Recruitment" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Deactivate Recruitment" }))
   expect(await screen.findByText('Department "Recruitment" deactivated.')).toBeTruthy()
   const statusCalls = api.mock.calls.filter(([url]) => String(url).includes("/status"))
   expect(JSON.parse(String(statusCalls.at(-1)![1]!.body))).toEqual({ isActive: false, rowVersion: "rec-rv" })
-  expect(await screen.findByRole("button", { name: "Activate Recruitment" })).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Recruitment" }))
+  expect(await screen.findByRole("menuitem", { name: "Activate Recruitment" })).toBeTruthy()
+  fireEvent.keyDown(screen.getByRole("menu"), { key: "Escape" })
+  await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
 
   // Edit details and submit the optimistic-concurrency rowVersion.
-  fireEvent.click(screen.getByRole("button", { name: "Edit Human Resources" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Human Resources" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit Human Resources" }))
   const editDialog = within(screen.getByRole("dialog", { name: "Edit department" }))
   expect((editDialog.getByLabelText(/Department code/) as HTMLInputElement).value).toBe("HR")
   fireEvent.change(editDialog.getByLabelText(/Department name/), { target: { value: "People Operations" } })
@@ -289,7 +298,8 @@ it("enforces status dependencies, edits details, and guards deletion", async () 
   })
 
   // Deletion failures stay visible in the confirmation dialog; a retry can succeed.
-  fireEvent.click(screen.getByRole("button", { name: "Delete Administration" }))
+  fireEvent.click(screen.getByRole("button", { name: "More actions for Administration" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Delete Administration" }))
   const confirm = within(screen.getByRole("dialog", { name: "Delete department" }))
   fireEvent.click(confirm.getByRole("button", { name: "Delete department" }))
   expect(await confirm.findByText("Departments with employee records cannot be deleted. Deactivate it instead.")).toBeTruthy()

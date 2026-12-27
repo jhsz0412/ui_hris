@@ -175,7 +175,9 @@ validation errors into one alert).
 
 Variants: `default`, `secondary`, `destructive`, `outline`, `success`,
 `warning`, `info`, `muted`. Use for statuses such as Active/Inactive, System,
-Hidden, counts, and searchable state.
+Hidden, counts, and searchable state. Directory row state should use
+`DirectoryState`, which renders quiet muted/success-subtle badges instead of
+loud per-row status colors.
 
 ### Card (`card.tsx`)
 
@@ -225,6 +227,64 @@ Props: `page`, `pageSize`, `total`, `onChange`.
   states, decorative icons hidden from assistive tech, and `aria-live="polite"`
   on the "Page X · Y total" status.
 - Only render it when the data source is genuinely server-paginated.
+
+### Directory components (`src/components/directory/`)
+
+The shared directory pattern is the standard for list/collection pages. Import
+from `@/components/directory/DirectorySurface` and
+`@/components/directory/DirectoryActions`.
+
+- **`DirectorySurface`**: one bordered surface for a directory. Props:
+  `title`, optional `summary`, optional `toolbar`, optional `footer`, and
+  `children`. It renders a labelled `<section>` with a compact header
+  (title, live summary, wrapping toolbar), body, and optional footer. Use the
+  header summary for counts/active/inactive totals instead of building a grid
+  of summary `Card`/`StatCard` tiles. Put server pagination (and optional
+  rows-per-page control or tips) in `footer`.
+- **`DirectoryRows<T>`**: renders a labelled list with responsive rows. Props:
+  `rows`, `label`, and `columns`. Each column has
+  `{ key, label, cell, width?, primary?, actions? }`.
+  - On small screens, each row is a two-column labelled card grid; the primary
+    cell spans both columns, secondary cells show their column label above the
+    value, and the `actions` cell spans both columns and right-aligns controls.
+  - At `xl`, rows become aligned columns with an `aria-hidden` column-header
+    row; secondary labels become `sr-only` so screen readers still receive
+    them. `width` values are CSS grid track sizes (for example `"6rem"` or
+    `"minmax(0,1fr)"`); unset primary tracks default to `minmax(0,1fr)` and
+    other tracks default to `8rem`.
+  - Keep the first column for the name/description/identity of the record,
+    with code/meta as muted secondary text. Put secondary fields in their own
+    columns/cells instead of joining them into a single middot-delimited
+    sentence.
+- **`DirectoryState`**: quiet state badge. Props: `active`,
+  optional `activeLabel` (default `"Active"`), and `inactiveLabel` (default
+  `"Inactive"`). Use it for row state and detail-dialog state instead of a
+  custom badge.
+- **`DirectoryActions`**: compact row/header actions. Props: `label`,
+  optional `onView`, optional `viewLabel`, and optional `actions` array of
+  `{ label, ariaLabel?, icon?, onClick, disabled?, destructive?, title? }`.
+  - Renders an eye icon button for the view/details action when `onView` is
+    supplied. Its accessible name defaults to `View details for <label>` and
+    its title is `View details`; pass `viewLabel` when the action means
+    something more specific (for example `Manage service account <name>` or
+    `Show details for <name>` on a toggle).
+  - Renders a Base UI overflow trigger labelled `More actions for <label>`
+    only when `actions` is non-empty. Menu items should provide an explicit,
+    row-specific `ariaLabel` when the visible label alone is not unique
+    (for example `Edit <name>` or `Delete user <username>`); use `disabled`
+    and `title` to explain unavailable actions such as protected system rows,
+    and `destructive: true` for delete/remove actions.
+  - Read-only rows omit the `actions` array (eye-only). Rows with no detail
+    view and no management actions omit `DirectoryActions` entirely. Archived
+    or otherwise read-only records keep the eye control but hide the menu.
+  - Do not render direct per-row edit/delete/status button clusters; those
+    belong in the overflow menu. Non-directory detail pages may still use
+    their regular header/action buttons.
+- `DirectoryList` (`DirectoryList.tsx`) is legacy and unused. Do not use it for
+  new pages; migrate old list pages to the components above.
+- Detail pages (for example `EmployeeProfilePage`) are not directories and
+  should keep their detail-page layout rather than being wrapped in
+  `DirectorySurface`.
 
 ### PageHeader (`page-header.tsx`)
 
@@ -286,15 +346,30 @@ existing `role="status"` loading messages for data queries and tests.
 - Tabs use `role="tablist"`, `role="tab"`, `aria-selected`, `aria-controls`,
   `role="tabpanel"`, and `aria-labelledby`. ArrowLeft/ArrowRight/Home/End move
   between tabs.
-- Sections and items are card surfaces with semantic tokens, explicit icon
-  button labels, active/hidden/inactive badges, and a shared search input.
+- The Structure tab uses `DirectorySurface` (`Menu directory`) with a count
+  summary, shared search toolbar, and optional drag-reorder footer hint.
+  Sections are divided groups within the surface; each section header shows
+  its label, item count and quiet inactive badge, with section edit/delete
+  actions in a `DirectoryActions` overflow menu (no eye because sections have
+  no detail view).
+- Menu item rows lead with the item label and subtitle, keep drag handles and
+  collapse controls, use quiet `Inactive`/`Hidden` badges, and pair an eye
+  details toggle (`Show details for <name>` / `Hide details for <name>`) with
+  an overflow menu for edit/delete. Protected system items disable deletion
+  with an explanatory title. Search, nesting, drag-and-drop, and dialogs
+  preserve their existing behavior.
 - Dialogs use shared `FormField`, `Select`, `Checkbox`, `Label`, `Alert`, and
   `Dialog` primitives; system menu protection remains enforced by disabled
   fields and preserved save behavior.
+- The Audit history tab uses `DirectorySurface` with a compact filter toolbar
+  and footer pagination; its expandable change rows keep labelled metadata and
+  quiet action badges.
 
 ## 4. Page Layout Standards
 
 Wrap each page in `<div className="space-y-6">` and start with `PageHeader`.
+Directory/list pages use the shared directory surface rather than hand-built
+list markup or summary tile grids.
 
 ```tsx
 <div className="space-y-6">
@@ -309,24 +384,45 @@ Wrap each page in `<div className="space-y-6">` and start with `PageHeader`.
       <Alert variant="destructive">{query.error.message}</Alert>
       <Button type="button" variant="outline" onClick={() => query.refetch()}>Retry</Button>
     </div> :
-    <>
-      <SearchInput label="Search records" placeholder="Search this page"
-        value={search} onChange={setSearch}/>
-
-      <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
-        {/* rows with clear primary text, muted metadata, Badge, and actions */}
-      </ul>
-
-      {!rows.length && <EmptyState
-        title={term ? "No matching results." : "No records yet."}
-        description={term ? "Try adjusting your search terms." : "Create a record to get started."}
-        action={canManage && <Button onClick={openCreate}>Create record</Button>}
-      />}
-
-      {pagination && <Pagination page={page} pageSize={pageSize}
-        total={total} onChange={setPage}/>}
-    </>
-  }
+    <DirectorySurface
+      title="Record directory"
+      summary={`${visible.length} of ${total} records`}
+      toolbar={<>
+        <SearchInput className="w-full sm:w-64" inputClassName="h-9"
+          label="Search records" placeholder="Search this page"
+          value={search} onChange={changeSearch}/>
+        <Select aria-label="Filter records by status" className="h-9 w-full sm:w-36"
+          value={statusFilter} onChange={event => setStatusFilter(event.target.value)}>
+          <option value="all">All statuses</option>
+          <option value="active">Active only</option>
+          <option value="inactive">Inactive only</option>
+        </Select>
+      </>}
+      footer={serverPaginated && total > 0 && <Pagination page={page}
+        pageSize={pageSize} total={total} onChange={setPage}/>}>
+      {visible.length ? <DirectoryRows rows={visible} label="Records" columns={[
+        { key: "name", label: "Record", primary: true, cell: row => <>
+          <p className="font-semibold">{row.name}</p>
+          {row.code && <p className="mt-0.5 font-mono text-xs text-muted-foreground">{row.code}</p>}
+          {row.description && <p className="mt-1 text-muted-foreground">{row.description}</p>}
+        </> },
+        { key: "owner", label: "Owner", width: "minmax(0,1fr)", cell: row => row.owner },
+        { key: "state", label: "State", width: "6rem", cell: row => <DirectoryState active={row.isActive}/> },
+        { key: "actions", label: "Actions", width: "5rem", actions: true, cell: row => <DirectoryActions
+          label={row.name} onView={() => openDetails(row)}
+          actions={canManage ? [
+            { label: "Edit record", ariaLabel: `Edit ${row.name}`, icon: <Pencil/>, onClick: () => openEdit(row) },
+            { label: "Delete record", ariaLabel: `Delete ${row.name}`, icon: <Trash2/>,
+              destructive: true, onClick: () => requestDelete(row) },
+          ] : []}/> },
+      ]}/> : <div className="p-5 sm:p-6"><EmptyState
+        title={hasFilters ? "No matching results." : "No records yet."}
+        description={hasFilters ? "Try adjusting your search terms or filters." : "Create a record to get started."}
+        action={hasFilters
+          ? <Button variant="outline" onClick={clearFilters}>Clear filters</Button>
+          : canManage && <Button onClick={openCreate}>Create record</Button>}
+      /></div>}
+    </DirectorySurface>}
 </div>
 ```
 
@@ -334,16 +430,31 @@ Guidelines:
 
 - The shell already supplies the page padding; pages should not add their own
   outer margins or duplicate `min-h-screen`/background wrappers.
-- Use `PageHeader` instead of hand-built page titles/actions.
-- Use `SearchInput` for list/filter search. For server pagination, reset the
-  page to 1 when the search term changes.
-- List/card surfaces use `rounded-xl border border-border bg-card ... shadow-sm`
-  with `divide-y divide-border` between rows.
+- Use `PageHeader` instead of hand-built page titles/actions. Place the primary
+  create action in `PageHeader`; keep search, filters, and secondary controls
+  in the directory toolbar.
+- Use `SearchInput` for list/filter search; compact directory toolbars pass
+  `inputClassName="h-9"` and `Select` controls also use `h-9`. For server
+  pagination, reset the page to 1 when the search term or filter changes.
+- Directory pages use `DirectorySurface` with `DirectoryRows`; do not add
+  summary StatCard grids or separate summary tiles above the directory. Put the
+  summary/counts in the surface header.
+- Row cell layout: primary name/description first; secondary fields in
+  separate columns; quiet state badges via `DirectoryState`; edit/status/delete
+  actions in `DirectoryActions` overflow menus. Do not join row fields into one
+  middot-delimited sentence.
+- Render empty and no-match states inside the directory surface body with
+  `EmptyState` and a recovery action when available.
+- Server-paginated directories place `Pagination` (and optional rows-per-page
+  selector) in `DirectorySurface` `footer`. Do not render `Pagination` for
+  client-filtered arrays.
 - Long values wrap or truncate inside `min-w-0`; never allow horizontal page
   overflow on small screens.
 - Metadata uses `text-xs`/`text-sm` with `text-muted-foreground`.
 - Destructive confirmations use `Dialog` with `variant="destructive"` action and
   clear consequence text.
+- Detail pages (for example the employee profile) keep their detail layout and
+  are not forced into `DirectorySurface`.
 
 ## 5. State Patterns
 
@@ -425,6 +536,9 @@ Guidelines:
 - Sidebar is an overlay drawer below `md` and a collapsible rail above `md`.
 - Forms collapse to a single column on narrow screens; action groups wrap with
   `flex-wrap` and `gap-2`.
+- Directory rows use two-column labelled cards on small screens (primary and
+  actions spanning both columns) and aligned columns with a header row at `xl`.
+  Directory toolbars wrap and switch to compact `h-9` controls.
 - Lists use `min-w-0`, wrapping, or truncation rather than fixed widths.
 - Dialogs are width-constrained (`max-w-*`) with `max-h-[90vh]` and internal
   scrolling.
@@ -435,27 +549,37 @@ Guidelines:
 src/index.css                         Design tokens and base styles
 src/components/ui/                    Shared primitives
 src/components/layout/                AppLayout and tree-based Breadcrumbs
-src/components/directory/             DirectoryList used by Permissions,
-                                      Employees, Departments, Positions
+src/components/directory/             Shared directory pattern:
+                                      DirectorySurface, DirectoryRows,
+                                      DirectoryState, DirectoryActions
+                                      (legacy DirectoryList is unused)
 src/features/auth/                    Login, recovery, SSO, MFA, account
+                                      (including the sessions directory)
 src/features/dashboard/               Dashboard quick links
 src/features/identity/                Users, Roles, Permissions,
                                       Service accounts, Audit
-src/features/organization/            Employees, Departments, Positions
+src/features/organization/            Employees, Companies, Departments,
+                                      Positions, Employment classifications
+                                      (EmployeeProfilePage is a detail page)
 src/features/navigation/              Menus management, sidebar, audit,
                                       preview, icon picker, dialogs
 ```
 
 Current module notes:
 
-- Identity and Organization pages now use the shared primitives and directory
-  list pattern; Identity pages retain their existing API contracts and
-  permission checks.
+- Identity, Organization, Account sessions, Navigation structure/audit, and
+  Companies directory pages use the shared responsive directory pattern,
+  including `DirectorySurface`, `DirectoryRows`, `DirectoryState`, and
+  `DirectoryActions`; existing API contracts, filters, pagination, dialogs,
+  permissions, and workflows are preserved.
+- The employee profile (`EmployeeProfilePage`) is intentionally a detail page
+  and retains its own layout rather than using the directory pattern.
 - Navigation pages, dialogs, sidebar, preview tree, audit panel, and icon picker
   use shared components and semantic tokens.
 - Auth, Account, MFA, and Dashboard pages use the same foundation.
 - The legacy `Modal` wrapper remains only for compatibility and delegates to
-  `Dialog`.
+  `Dialog`. The legacy `DirectoryList` component is unused; do not build new
+  pages with it.
 
 ## 11. Forbidden Practices
 
@@ -467,6 +591,13 @@ Current module notes:
 - No bare "No records" or loading text without the shared state patterns.
 - No duplicate page headers, page padding wrappers, or competing modal
   implementations.
+- No summary StatCard/summary-card grids on directory pages; put counts in the
+  `DirectorySurface` header summary.
+- No direct per-row edit/delete/activate/archive button clusters or combined
+  middot-delimited row metadata lines; use `DirectoryRows` columns and
+  `DirectoryActions` overflow menus.
+- No new use of the legacy `DirectoryList`; use the shared directory
+  components.
 - No client-side `Pagination` on data sources that are not paginated.
 - No business-logic changes in UI standardization work; preserve API shapes,
   permissions, and existing user-facing behavior.
@@ -486,8 +617,9 @@ Coverage expectations for design-system work:
 
 - `src/components/ui/design-system.test.tsx` tests Dialog portal/focus/scroll
   lock/Escape/backdrop behavior, SearchInput accessibility and onChange,
-  BreadcrumbsNav list semantics, Pagination boundaries and live status, and
-  FormField label/description/error wiring.
+  BreadcrumbsNav list semantics, Pagination boundaries and live status,
+  FormField label/description/error wiring, and the shared directory surface,
+  rows, state badges, and eye/overflow action behavior.
 - `src/app/providers/theme.test.tsx` tests Light default, stored-theme restore,
   toggle persistence to `localStorage`, `html.dark` application, invalid values,
   and resilience when storage is unavailable.
@@ -497,6 +629,11 @@ Coverage expectations for design-system work:
   protected system items.
 - `src/app/router/AppRouter.test.tsx` covers page-level integration, auth flows,
   directory pages, pagination, and permissions.
+- `src/features/auth/pages/AccountPage.test.tsx` covers the account sessions
+  directory; feature tests for directory pages assert row-scoped fields rather
+  than combined metadata sentences and open row actions through
+  `More actions for <row>` → `menuitem` (asserting no overflow trigger for
+  read-only users).
 - When adding a shared primitive or changing interaction behavior, add a focused
   test here or in the closest feature test; do not delete or weaken existing
   assertions to make a change pass.
@@ -510,14 +647,16 @@ Coverage expectations for design-system work:
    page accepts input.
 4. Build the page under `src/features/<feature>/pages/` using:
    - `<div className="space-y-6">`
-   - `PageHeader`
+   - `PageHeader` for the title and primary create action
    - `Alert` for errors, `role="status"` for loading
-   - `SearchInput` for search
-   - card/list surfaces with semantic tokens
-   - `EmptyState` for empty and no-match states
-   - `Pagination` only for server-paginated data
+   - `DirectorySurface` + `DirectoryRows` + `DirectoryState` for directories,
+     with `SearchInput`/filters in the compact toolbar and `DirectoryActions`
+     (eye view icon + overflow menu) for row actions
+   - `DirectorySurface` footer with `Pagination` only for server-paginated data
+   - `EmptyState` inside the surface for empty and no-match states
    - `FormField`/`Label` + shared controls for forms
    - `Dialog` for modals
+   - keep detail pages as normal detail layouts, not directories
 5. Add route/module registration following the existing `module.ts` /
    `src/app/config/modules.ts` pattern and permission route guard.
 6. Add feature tests for loading, error/retry, empty, permissions, and key
@@ -538,9 +677,12 @@ Coverage expectations for design-system work:
   a visible action can still receive a 403 until the permission summary is
   changed to reflect the backend intersection rule.
 
-- There is no shared `Table` primitive yet; list-based pages use the card/list
-  surface pattern above. New table-heavy screens should introduce a shared
-  tokenized table component and document it here rather than hand-rolling one.
+- `DirectoryRows` is a responsive list grid, not a semantic data table
+  primitive. Directory-style list pages use the directory surface pattern
+  above; genuinely table-heavy screens should introduce a shared tokenized
+  table component and document it here rather than hand-rolling one.
+- The legacy `DirectoryList` component remains in the repository as unused
+  legacy code; do not import it for new pages.
 - `Skeleton` exists but most data queries currently use compact `role="status"`
   loading messages to preserve existing UX and test expectations.
 - Compact icon-only buttons can be smaller than the ideal 44px touch target in

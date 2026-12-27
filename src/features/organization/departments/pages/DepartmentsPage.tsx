@@ -2,7 +2,6 @@ import { useMemo, useState } from "react"
 import {
   Building2,
   ChevronRight,
-  Info,
   List,
   ListTree,
   Pencil,
@@ -12,7 +11,8 @@ import {
   Trash2,
 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -119,38 +119,17 @@ type RowActionsProps = {
 }
 
 function RowActions({ department, canManage, statusPending, onView, onEdit, onToggleStatus, onDelete }: RowActionsProps) {
-  return <div className="flex shrink-0 items-center gap-0.5">
-    <Button type="button" variant="ghost" size="icon-xs"
-      className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-      aria-label={`View details for ${department.name}`} title="View details"
-      onClick={() => onView(department)}>
-      <Info size={14} aria-hidden="true"/>
-    </Button>
-    {canManage && <>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-        aria-label={`Edit ${department.name}`} title="Edit department"
-        onClick={() => onEdit(department)}>
-        <Pencil size={14} aria-hidden="true"/>
-      </Button>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-accent hover:text-accent-foreground"
-        aria-label={department.isActive ? `Deactivate ${department.name}` : `Activate ${department.name}`}
-        title={department.isActive ? "Deactivate department" : "Activate department"}
-        disabled={statusPending}
-        onClick={() => onToggleStatus(department)}>
-        {department.isActive
-          ? <PowerOff size={14} aria-hidden="true"/>
-          : <Power size={14} aria-hidden="true"/>}
-      </Button>
-      <Button type="button" variant="ghost" size="icon-xs"
-        className="text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
-        aria-label={`Delete ${department.name}`} title="Delete department"
-        onClick={() => onDelete(department)}>
-        <Trash2 size={14} aria-hidden="true"/>
-      </Button>
-    </>}
-  </div>
+  const label = department.name
+  return <DirectoryActions label={label} onView={() => onView(department)}
+    actions={canManage ? [
+      { label: "Edit department", ariaLabel: `Edit ${label}`, icon: <Pencil/>, onClick: () => onEdit(department) },
+      { label: department.isActive ? "Deactivate" : "Activate",
+        ariaLabel: `${department.isActive ? "Deactivate" : "Activate"} ${label}`,
+        icon: department.isActive ? <PowerOff/> : <Power/>, disabled: statusPending,
+        onClick: () => onToggleStatus(department) },
+      { label: "Delete department", ariaLabel: `Delete ${label}`, icon: <Trash2/>, destructive: true,
+        onClick: () => onDelete(department) },
+    ] : []}/>
 }
 
 type HierarchyRowProps = {
@@ -188,41 +167,47 @@ function HierarchyRow({
   nextAncestors.add(department.id)
   const statusPending = pendingStatusId === department.id
 
-  return <li>
-    <div className="flex flex-wrap items-center gap-2 rounded-lg border border-border bg-card px-2 py-2 transition hover:border-input hover:shadow-sm sm:flex-nowrap sm:px-3">
-      {hasChildren
-        ? <button type="button" onClick={() => onToggleCollapse(department.id)}
-            aria-label={isOpen ? `Collapse ${department.name}` : `Expand ${department.name}`}
-            aria-expanded={isOpen}
-            className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground">
-            <ChevronRight size={15} aria-hidden="true" className={cn("transition-transform", isOpen && "rotate-90")}/>
-          </button>
-        : <span aria-hidden="true" className="w-1 shrink-0"/>}
-      {department.code && <Badge variant="outline" className="shrink-0 font-mono text-[11px]">
-        {department.code}
-      </Badge>}
-      <div className="min-w-0 flex-1">
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button type="button"
-            onClick={() => onView(department)}
-            className="truncate text-left text-sm font-medium text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
-            {department.name}
-          </button>
-          {!department.isActive && <Badge variant="muted" className="text-[10px] px-1.5 py-0.5">Inactive</Badge>}
+  return <li className="min-w-0">
+    <div className="grid min-w-0 grid-cols-2 items-start gap-4 border-b border-border px-5 py-4 transition-colors hover:bg-surface-hover sm:px-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,10rem)_6rem_6rem_5rem] xl:items-center">
+      <div className="col-span-2 flex min-w-0 items-start gap-2 xl:col-span-1"
+        style={{ paddingLeft: Math.min(ancestors.size, 4) * 12 }}>
+        {hasChildren
+          ? <button type="button" onClick={() => onToggleCollapse(department.id)}
+              aria-label={isOpen ? `Collapse ${department.name}` : `Expand ${department.name}`}
+              aria-expanded={isOpen}
+              className="flex size-6 shrink-0 items-center justify-center rounded-md text-muted-foreground transition hover:bg-muted hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              <ChevronRight size={15} aria-hidden="true" className={cn("transition-transform", isOpen && "rotate-90")}/>
+            </button>
+          : <span aria-hidden="true" className="w-6 shrink-0"/>}
+        <div className="min-w-0">
+          <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+            <button type="button" onClick={() => onView(department)}
+              className="min-w-0 break-words rounded-sm text-left text-sm font-semibold text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+              {department.name}
+            </button>
+            {department.code && <span className="break-all font-mono text-xs text-muted-foreground">{department.code}</span>}
+          </div>
+          {department.description && <p className="mt-1 line-clamp-2 break-words text-sm text-muted-foreground">{department.description}</p>}
         </div>
-        <p className="truncate text-[11px] text-muted-foreground">
-          {department.departmentHeadName ? `Head: ${department.departmentHeadName}` : "No department head"}
-          {" · "}
-          {department.employeeCount} active {department.employeeCount === 1 ? "employee" : "employees"}
-          {department.childDepartmentCount > 0
-            ? ` · ${department.childDepartmentCount} ${department.childDepartmentCount === 1 ? "sub-department" : "sub-departments"}`
-            : ""}
-        </p>
       </div>
-      <RowActions department={department} canManage={canManage} statusPending={statusPending}
-        onView={onView} onEdit={onEdit} onToggleStatus={onToggleStatus} onDelete={onDelete}/>
+      <div className="min-w-0 break-words text-sm">
+        <span className="mb-1 block text-xs text-muted-foreground xl:sr-only">Department head</span>
+        {department.departmentHeadName || "Not assigned"}
+      </div>
+      <div className="min-w-0 text-sm">
+        <span className="mb-1 block text-xs text-muted-foreground xl:sr-only">Active employees</span>
+        {department.employeeCount}
+      </div>
+      <div className="min-w-0">
+        <span className="mb-1 block text-xs text-muted-foreground xl:sr-only">State</span>
+        <DirectoryState active={department.isActive}/>
+      </div>
+      <div className="flex justify-end">
+        <RowActions department={department} canManage={canManage} statusPending={statusPending}
+          onView={onView} onEdit={onEdit} onToggleStatus={onToggleStatus} onDelete={onDelete}/>
+      </div>
     </div>
-    {hasChildren && isOpen && <ul className="ml-[11px] mt-1.5 space-y-1.5 border-l border-border pl-2">
+    {hasChildren && isOpen && <ul aria-label={`Subdepartments of ${department.name}`}>
       {children.map(child => <HierarchyRow key={child.id} department={child}
         childrenByParent={childrenByParent} ancestors={nextAncestors}
         canManage={canManage} collapsed={collapsed} pendingStatusId={pendingStatusId}
@@ -363,111 +348,84 @@ export default function DepartmentsPage() {
           disabled={departmentsQuery.isFetching}>Retry</Button>
       </div> :
       <>
-        {departments.length > 0 && <>
-          <div className="flex flex-wrap items-center gap-2 text-[11px] font-medium">
-            <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-              {departments.length} {departments.length === 1 ? "department" : "departments"}
-            </span>
-            <span className="rounded-full bg-success-subtle px-2.5 py-1 text-success-subtle-foreground">
-              {activeCount} active
-            </span>
-            {inactiveCount > 0 && <span className="rounded-full bg-muted px-2.5 py-1 text-muted-foreground">
-              {inactiveCount} inactive
-            </span>}
-          </div>
-
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex flex-wrap items-center gap-2">
-              <SearchInput className="w-full max-w-xs" label="Search departments"
-                placeholder="Search code, name or department head"
-                value={search} onChange={setSearch} inputClassName="h-8"/>
-              <Select aria-label="Filter by status" className="w-36"
-                value={statusFilter}
-                onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
-                <option value="all">All statuses</option>
-                <option value="active">Active only</option>
-                <option value="inactive">Inactive only</option>
-              </Select>
-            </div>
-            <div className="inline-flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Department view">
-              <button type="button" aria-pressed={view === "hierarchy"}
-                onClick={() => setView("hierarchy")}
-                className={cn("inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                  view === "hierarchy" ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-                <ListTree size={14} aria-hidden="true"/> Hierarchy
-              </button>
-              <button type="button" aria-pressed={view === "list"}
-                onClick={() => setView("list")}
-                className={cn("inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors",
-                  view === "list" ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-                <List size={14} aria-hidden="true"/> List
-              </button>
-            </div>
-          </div>
-        </>}
-
-        {!departments.length && <EmptyState
+        {!departments.length ? <EmptyState
           icon={<Building2 size={20} aria-hidden="true"/>}
           title="No departments yet."
           description="Create the first department to start building your organizational hierarchy."
           action={canManage && <Button type="button" onClick={openCreate}>
             <Plus size={16} aria-hidden="true"/> New department
           </Button>}
-        />}
-
-        {departments.length > 0 && !visible.length && <EmptyState
-          title="No matching results."
-          description={hasFilters
-            ? "Try adjusting your search terms or status filter."
-            : "No departments match the current view."}
-        />}
-
-        {visible.length > 0 && view === "hierarchy" && <div className="space-y-1.5">
-          {tree.roots.map(department => <ul key={department.id}>
-            <HierarchyRow department={department}
-              childrenByParent={tree.childrenByParent} ancestors={new Set()}
-              canManage={canManage} collapsed={collapsed}
-              pendingStatusId={statusMutation.isPending ? statusMutation.variables?.id ?? null : null}
-              onToggleCollapse={id => setCollapsed(current => ({ ...current, [id]: !current[id] }))}
-              onView={openDetails} onEdit={openEdit}
-              onToggleStatus={target => toggleStatus(target)} onDelete={requestDelete}/>
-          </ul>)}
-        </div>}
-
-        {visible.length > 0 && view === "list" && <ul className="divide-y divide-border rounded-xl border border-border bg-card px-4 shadow-sm">
-          {[...visible].sort(byOrder).map(department =>
-            <li key={department.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
-              <div className="min-w-0 flex-1">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  {department.code && <Badge variant="outline" className="font-mono text-[11px]">
-                    {department.code}
-                  </Badge>}
-                  <button type="button" onClick={() => openDetails(department)}
-                    className="break-words text-left font-medium text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring rounded-sm">
-                    {department.name}
-                  </button>
-                  <Badge variant={department.isActive ? "success" : "muted"}>
-                    {department.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                </div>
-                <p className="mt-1 break-words text-sm text-muted-foreground">
-                  {department.parentDepartmentName
-                    ? `Parent: ${department.parentDepartmentName}`
-                    : "Top-level department"}
-                  {" · "}
-                  {department.departmentHeadName
-                    ? `Head: ${department.departmentHeadName}`
-                    : "No department head"}
-                  {" · "}
-                  {department.employeeCount} active {department.employeeCount === 1 ? "employee" : "employees"}
-                </p>
+        /> : <DirectorySurface title="Department directory"
+          summary={hasFilters ? `${visible.length} of ${departments.length} shown` :
+            `${departments.length} ${departments.length === 1 ? "department" : "departments"} · ${activeCount} active${inactiveCount ? ` · ${inactiveCount} inactive` : ""}`}
+          toolbar={<>
+            <SearchInput className="w-full min-w-0 sm:w-64" label="Search departments"
+              placeholder="Search departments" value={search} onChange={setSearch} inputClassName="h-9"/>
+            <Select aria-label="Filter by status" className="h-9 w-full sm:w-36"
+              value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
+              <option value="all">All statuses</option>
+              <option value="active">Active only</option>
+              <option value="inactive">Inactive only</option>
+            </Select>
+            <div className="inline-flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Department view">
+              <button type="button" aria-pressed={view === "hierarchy"}
+                onClick={() => setView("hierarchy")}
+                className={cn("inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  view === "hierarchy" ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                <ListTree size={14} aria-hidden="true"/> Hierarchy
+              </button>
+              <button type="button" aria-pressed={view === "list"}
+                onClick={() => setView("list")}
+                className={cn("inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
+                  view === "list" ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>
+                <List size={14} aria-hidden="true"/> List
+              </button>
+            </div>
+          </>}>
+          {!visible.length ? <div className="p-5 sm:p-6"><EmptyState
+            title="No matching results."
+            description="Try adjusting your search terms or status filter."
+            action={<Button type="button" variant="outline" onClick={() => {
+              setSearch(""); setStatusFilter("all")
+            }}>Clear filters</Button>}
+          /></div> : view === "hierarchy" ? <>
+            <div aria-hidden="true" className="hidden grid-cols-[minmax(0,1fr)_minmax(0,10rem)_6rem_6rem_5rem] gap-4 bg-muted/40 px-6 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground xl:grid">
+              <span>Department</span><span>Department head</span><span>Active employees</span><span>State</span><span className="text-right">Actions</span>
+            </div>
+            <ul aria-label="Department hierarchy">
+              {tree.roots.map(department => <HierarchyRow key={department.id} department={department}
+                childrenByParent={tree.childrenByParent} ancestors={new Set()}
+                canManage={canManage} collapsed={collapsed}
+                pendingStatusId={statusMutation.isPending ? statusMutation.variables?.id ?? null : null}
+                onToggleCollapse={id => setCollapsed(current => ({ ...current, [id]: !current[id] }))}
+                onView={openDetails} onEdit={openEdit}
+                onToggleStatus={target => toggleStatus(target)} onDelete={requestDelete}/>)}
+            </ul>
+          </> : <DirectoryRows rows={[...visible].sort(byOrder)} label="Departments" columns={[
+            { key: "department", label: "Department", primary: true, cell: department => <>
+              <div className="flex min-w-0 flex-wrap items-baseline gap-x-2 gap-y-0.5">
+                <button type="button" onClick={() => openDetails(department)}
+                  className="min-w-0 break-words rounded-sm text-left text-sm font-semibold text-foreground hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+                  {department.name}
+                </button>
+                {department.code && <span className="break-all font-mono text-xs text-muted-foreground">{department.code}</span>}
               </div>
+              <p className="mt-1 break-words text-sm text-muted-foreground">
+                {department.parentDepartmentName
+                  ? `Parent: ${department.parentDepartmentName}`
+                  : "Top-level department"}
+              </p>
+            </> },
+            { key: "head", label: "Department head", width: "minmax(0,10rem)", cell: department => department.departmentHeadName || "Not assigned" },
+            { key: "employees", label: "Active employees", width: "6rem", cell: department => department.employeeCount },
+            { key: "state", label: "State", width: "6rem", cell: department => <DirectoryState active={department.isActive}/> },
+            { key: "actions", label: "Actions", width: "5rem", actions: true, cell: department =>
               <RowActions department={department} canManage={canManage}
                 statusPending={statusMutation.isPending && statusMutation.variables?.id === department.id}
                 onView={openDetails} onEdit={openEdit}
-                onToggleStatus={target => toggleStatus(target)} onDelete={requestDelete}/>
-            </li>)}
-        </ul>}
+                onToggleStatus={target => toggleStatus(target)} onDelete={requestDelete}/> },
+          ]}/>}
+        </DirectorySurface>}
       </>}
 
     {formDialog && <DepartmentFormDialog

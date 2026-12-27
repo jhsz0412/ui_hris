@@ -1067,6 +1067,24 @@ function start() {
   </AppProviders>)
 }
 
+function employeeRow(name: string) {
+  const row = screen.getByRole("link", { name }).closest("li")
+  if (!row) throw new Error(`Row not found for ${name}`)
+  return row
+}
+
+async function employeeAction(label: string, action: string) {
+  const visibleAction = screen.queryByRole("menuitem", { name: action })
+  if (visibleAction) return visibleAction
+  const openMenu = screen.queryByRole("menu")
+  if (openMenu) {
+    fireEvent.keyDown(openMenu, { key: "Escape" })
+    await waitFor(() => expect(screen.queryByRole("menu")).toBeNull())
+  }
+  fireEvent.click(screen.getByRole("button", { name: `More actions for ${label}` }))
+  return screen.findByRole("menuitem", { name: action })
+}
+
 async function waitForFormReferenceOptions(dialog: HTMLElement) {
   await within(dialog).findByRole("option", { name: /Human Resources/ })
   await within(dialog).findByRole("option", { name: /HR Officer/ })
@@ -1101,7 +1119,12 @@ it("lists, searches, filters, and shows employee master details from the server 
   expect(await screen.findByRole("heading", { name: "Employees", level: 1 })).toBeTruthy()
   expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
   expect(screen.getByText("3 employees")).toBeTruthy()
-  expect(screen.getByText("EMP-001 · Human Resources · HR Officer · Permanent · Active · Location: Head Office")).toBeTruthy()
+  const alexRow = within(employeeRow(ALEX_NAME))
+  expect(alexRow.getByText("EMP-001")).toBeTruthy()
+  expect(alexRow.getByText("HR Officer")).toBeTruthy()
+  expect(alexRow.getByText("Human Resources")).toBeTruthy()
+  expect(alexRow.getByText("Permanent")).toBeTruthy()
+  expect(alexRow.getByText("Active")).toBeTruthy()
   expect(screen.getByText(CARLOS_NAME)).toBeTruthy()
   expect(screen.queryByText(DANA_NAME)).toBeNull()
   const initialCalls = callsTo(api, "/api/organization/employees/directory", "GET")
@@ -1134,6 +1157,7 @@ it("lists, searches, filters, and shows employee master details from the server 
   fireEvent.change(screen.getByLabelText("Filter by department"), { target: { value: "" } })
   expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
 
+  fireEvent.click(screen.getByRole("button", { name: "More filters" }))
   fireEvent.change(screen.getByLabelText("Filter by position"), { target: { value: POS_MANAGER } })
   await waitFor(() => {
     const calls = callsTo(api, "/api/organization/employees/directory", "GET")
@@ -1359,7 +1383,7 @@ it("validates and creates employees, then edits while preserving legacy personal
     separationReasonId: null,
   })
 
-  fireEvent.click(await screen.findByRole("button", { name: `Edit ${ALEX_NAME}` }))
+  fireEvent.click(await employeeAction(ALEX_NAME, `Edit ${ALEX_NAME}`))
   const editDialogEl = await screen.findByRole("dialog", { name: "Edit employee" })
   const editDialog = within(editDialogEl)
   await waitForFormReferenceOptions(editDialogEl)
@@ -1418,7 +1442,7 @@ it("confirms employee archiving, surfaces server errors, and opens archived reco
   start()
   expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
 
-  fireEvent.click(screen.getByRole("button", { name: `Archive ${ALEX_NAME}` }))
+  fireEvent.click(await employeeAction(ALEX_NAME, `Archive ${ALEX_NAME}`))
   const archiveDialogEl = await screen.findByRole("dialog", { name: "Archive employee" })
   const archiveDialog = within(archiveDialogEl)
   fireEvent.click(archiveDialog.getByRole("button", { name: "Archive employee" }))
@@ -1465,8 +1489,7 @@ it.each([
   start()
   expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
   expect(screen.queryByRole("button", { name: "New employee" })).toBeNull()
-  expect(screen.queryByRole("button", { name: `Edit ${ALEX_NAME}` })).toBeNull()
-  expect(screen.queryByRole("button", { name: `Archive ${ALEX_NAME}` })).toBeNull()
+  expect(screen.queryByRole("button", { name: `More actions for ${ALEX_NAME}` })).toBeNull()
 
   fireEvent.click(screen.getByRole("button", { name: `View details for ${ALEX_NAME}` }))
   const dialog = within(await screen.findByRole("dialog", { name: ALEX_NAME }))

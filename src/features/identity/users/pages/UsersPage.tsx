@@ -1,10 +1,10 @@
+import { DirectoryActions } from "@/components/directory/DirectoryActions"
+import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Lock, Pencil, Plus, Power, PowerOff, SearchX, Trash2, Users } from "lucide-react"
+import { Plus, SearchX, Trash2, Users } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
-import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
-import { Card, CardContent } from "@/components/ui/card"
 import { Checkbox } from "@/components/ui/checkbox"
 import Dialog from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -52,24 +52,6 @@ const statusOptions: { value: StatusFilter; label: string }[] = [
   { value: "inactive", label: "Inactive" },
   { value: "locked", label: "Locked" },
 ]
-
-function StatCard({ label, value, icon }: {
-  label: string
-  value: number
-  icon: React.ReactNode
-}) {
-  return <Card>
-    <CardContent className="flex items-center justify-between gap-4 p-5">
-      <div>
-        <p className="text-sm font-medium text-muted-foreground">{label}</p>
-        <p className="mt-1 text-2xl font-semibold tracking-tight text-foreground">{value}</p>
-      </div>
-      <span className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent text-accent-foreground" aria-hidden="true">
-        {icon}
-      </span>
-    </CardContent>
-  </Card>
-}
 
 function UserDetailPanel({ user, onChanged, onClose }: { user: User; onChanged: () => void; onClose: () => void }) {
   const canManage = usePermission("identity.users.manage")
@@ -333,9 +315,6 @@ export default function UsersPage() {
 
   const items = users.data?.items ?? []
   const total = users.data?.total ?? 0
-  const active = items.filter(user => user.isActive).length
-  const inactive = items.length - active
-  const locked = items.filter(user => !!user.lockoutEndAtUtc).length
 
   const term = search.trim().toLowerCase()
   const rows = items.filter(user => {
@@ -404,97 +383,37 @@ export default function UsersPage() {
         <Alert variant="destructive">{users.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => users.refetch()} disabled={users.isFetching}>Retry</Button>
       </div> :
-      <>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-          <StatCard label="Total users" value={total} icon={<Users size={18}/>}/>
-          <StatCard label="Active on this page" value={active} icon={<Power size={18}/>}/>
-          <StatCard label="Inactive on this page" value={inactive} icon={<PowerOff size={18}/>}/>
-          <StatCard label="Locked on this page" value={locked} icon={<Lock size={18}/>}/>
-        </div>
-
-        <Card>
-          <CardContent className="p-4">
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1fr)_12rem_auto] lg:items-end">
-              <div className="space-y-1">
-                <Label htmlFor="user-search">Search users</Label>
-                <SearchInput
-                  id="user-search"
-                  label="Search users"
-                  placeholder="Search this page or server by username"
-                  value={search}
-                  onChange={changeSearch}
-                  inputClassName="h-8"
-                />
-              </div>
-              <FormField label="Status" htmlFor="user-status-filter">
-                <Select
-                  id="user-status-filter"
-                  value={statusFilter}
-                  onChange={event => setStatusFilter(event.target.value as StatusFilter)}
-                >
-                  {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
-                </Select>
-              </FormField>
-              <Button
-                type="button"
-                variant="ghost"
-                onClick={clearFilters}
-                disabled={!hasFilters}
-                className="justify-self-start lg:justify-self-end"
-              >
-                Clear filters
-              </Button>
-            </div>
-          </CardContent>
-        </Card>
-
-        <div className="flex flex-wrap items-end justify-between gap-2">
-          <div>
-            <h2 className="text-lg font-semibold tracking-tight text-foreground">User directory</h2>
-            <p className="text-sm text-muted-foreground" aria-live="polite">{filteredCountLabel}</p>
-          </div>
-        </div>
-
-        {rows.length > 0 ? <ul className="space-y-3" aria-label="Users">
-          {rows.map(item => <li key={item.id} className="rounded-xl border border-border bg-card p-4 shadow-sm">
-            <div className="flex flex-col gap-4 lg:flex-row lg:items-start lg:justify-between">
-              <div className="min-w-0 space-y-2">
-                <div className="flex flex-wrap items-center gap-2">
-                  <p className="break-words font-semibold text-foreground">{item.username}</p>
-                  <Badge variant={item.isActive ? "success" : "destructive"}>
-                    {item.isActive ? "Active" : "Inactive"}
-                  </Badge>
-                  {item.lockoutEndAtUtc && <Badge variant="warning">Locked</Badge>}
-                  {item.mustChangePassword && <Badge variant="outline">Password change required</Badge>}
-                </div>
-                {item.email && <p className="break-words text-sm text-muted-foreground">{item.email}</p>}
-                <p className="text-xs text-muted-foreground">
-                  {item.roleIds.length} {item.roleIds.length === 1 ? "role" : "roles"}
-                </p>
-              </div>
-              {(canManage || item.roleIds.length > 0) && <div className="flex shrink-0 flex-wrap items-center gap-2">
-                <Button
-                  type="button"
-                  variant="outline"
-                  size="sm"
-                  aria-label={`Manage user ${item.username}`}
-                  onClick={() => setSelectedId(item.id)}
-                >
-                  <Pencil size={14} aria-hidden="true"/> Manage
-                </Button>
-                {canManage && <Button
-                  type="button"
-                  variant="destructive"
-                  size="sm"
-                  aria-label={`Delete user ${item.username}`}
-                  onClick={() => setDeleteTarget(item)}
-                >
-                  <Trash2 size={14} aria-hidden="true"/> Delete
-                </Button>}
-              </div>}
-            </div>
-          </li>)}
-        </ul> : <EmptyState
+      <DirectorySurface title="User directory" summary={filteredCountLabel}
+        toolbar={<>
+          <SearchInput id="user-search" label="Search users" placeholder="Search users"
+            value={search} onChange={changeSearch} inputClassName="h-9" className="w-full sm:w-64"/>
+          <Select id="user-status-filter" aria-label="Status" className="h-9 w-full sm:w-36"
+            value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
+            {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
+          </Select>
+          {hasFilters && <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>Clear filters</Button>}
+        </>}
+        footer={<Pagination page={page} pageSize={identityPageSize} total={total} onChange={setPage}/> }
+      >
+        {rows.length > 0 ? <DirectoryRows rows={rows} label="Users" columns={[
+          { key: "user", label: "User", primary: true, cell: item => <>
+            <p className="font-semibold">{item.username}</p>
+            {item.email && <p className="mt-1 text-muted-foreground">{item.email}</p>}
+          </> },
+          { key: "roles", label: "Roles", width: "6rem", cell: item => item.roleIds.length },
+          { key: "security", label: "Account security", width: "13rem", cell: item => <div className="space-y-1 text-muted-foreground">
+            {item.lockoutEndAtUtc && <p>Locked</p>}
+            {item.mustChangePassword && <p>Password change required</p>}
+            {!item.lockoutEndAtUtc && !item.mustChangePassword && <span>No restrictions</span>}
+          </div> },
+          { key: "state", label: "State", width: "6rem", cell: item => <DirectoryState active={item.isActive}/> },
+          { key: "actions", label: "Actions", width: "6rem", actions: true, cell: item =>
+            (canManage || item.roleIds.length > 0) && <DirectoryActions label={item.username}
+              onView={() => setSelectedId(item.id)} viewLabel={`Manage user ${item.username}`}
+              actions={canManage ? [{ label: "Delete user", ariaLabel: `Delete user ${item.username}`,
+                icon: <Trash2/>, destructive: true, onClick: () => setDeleteTarget(item) }] : []}/>
+          },
+        ]}/> : <div className="p-5 sm:p-6"><EmptyState
           icon={hasFilters ? <SearchX size={22} aria-hidden="true"/> : <Users size={22} aria-hidden="true"/>}
           title={hasFilters ? "No matching results." : "No records yet."}
           description={hasFilters
@@ -505,9 +424,8 @@ export default function UsersPage() {
             : canManage
               ? <Button onClick={() => setShowCreate(true)}><Plus size={15} aria-hidden="true"/> Create user</Button>
               : undefined}
-        />}
-        <Pagination page={page} pageSize={identityPageSize} total={total} onChange={setPage} />
-      </>
+        /></div>}
+      </DirectorySurface>
     }
   </div>
 }
