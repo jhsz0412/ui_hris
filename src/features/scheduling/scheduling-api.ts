@@ -70,3 +70,24 @@ export const schedulesApi = {
   mine: (company: string, from: string, to: string, signal?: AbortSignal) =>
     apiRequest<ScheduleDay[]>(schedulesRoot + "/mine?" + new URLSearchParams({ from, to }), schedulingRead(company, signal)),
 }
+
+export type ChangeInput = { employeeId: string | null; workDate: string; originalRevisionId: string;
+  shiftRevisionId: string | null; isRest: boolean; reason: string; rowVersion?: string; authorizeHolidayWork: boolean }
+export type ScheduleChange = { id: string; employeeId: string; workDate: string; originalRevisionId: string;
+  proposedShiftRevisionId: string | null; reason: string; approvalStatus: string; applicationStatus: string;
+  conflict?: string | null; rowVersion: string; canCancel: boolean }
+export type ChangeOptions = { employeeId?: string | null; localToday: string; employees: ScheduleEmployee[]; shifts: Shift[] }
+type ChangeDetails = { application: ScheduleChange; history: { id: string; event: string; occurredAtUtc: string; details?: string }[] }
+export type ChangePreview = { original: ScheduleDay; proposed: ScheduleDay }
+const changeRoot = "/api/scheduling/changes"
+export const changesApi = {
+  list: (company: string, signal?: AbortSignal) => apiRequest<ScheduleChange[]>(changeRoot, schedulingRead(company, signal)),
+  options: (company: string, signal?: AbortSignal) => apiRequest<ChangeOptions>(changeRoot + "/options", schedulingRead(company, signal)),
+  detail: (company: string, id: string, signal?: AbortSignal) => apiRequest<ChangeDetails>(changeRoot + "/" + id, schedulingRead(company, signal)),
+  preview: (companyId: string, body: ChangeInput, hr: boolean) =>
+    apiRequest<ChangePreview>(changeRoot + (hr ? "/override/preview" : "/preview"), { companyId, method: "POST", body }),
+  save: (companyId: string, body: ChangeInput, id?: string, hr?: boolean) =>
+    apiRequest<ScheduleChange>(changeRoot + (id ? "/" + id : hr ? "/override" : ""), { companyId, method: id ? "PUT" : "POST", body }),
+  action: (companyId: string, id: string, action: "submit" | "cancel" | "dismiss-conflict", body?: { rowVersion: string; reason?: string }) =>
+    apiRequest<ScheduleChange>(changeRoot + "/" + id + "/" + action, { companyId, method: "POST", body }),
+}

@@ -225,6 +225,8 @@ Schedule Administration previews company employments and publishes work dates. M
 
 Working Calendar is managed by Scheduling. Existing Leave calendar links open the same page, and holiday dates override published work unless an authorized work exception applies.
 
+Change Schedule supports future shift or rest replacements through My Approval Inbox. HR can apply authorized direct overrides and resolve conflicts from the application history.
+
 ## Troubleshooting
 
 | Symptom | Action |

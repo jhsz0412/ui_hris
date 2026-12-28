@@ -44,5 +44,13 @@ export default {
     detail: "Manage holidays and the legacy company workweek.",
     icon: CalendarRange,
     page: lazy(() => import("../leave/LeaveCalendarPage")),
+  }, {
+    path: "/scheduling/changes",
+    permission: "scheduling.changes.read",
+    label: "Change Schedule",
+    title: "Change Schedule",
+    detail: "Request changes to future published schedules.",
+    icon: CalendarRange,
+    page: lazy(() => import("./ScheduleChangesPage")),
   }],
 } satisfies FeatureModule
