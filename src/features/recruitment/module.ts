@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { Briefcase, CalendarCheck, CalendarDays, FileText, Settings, Users, Workflow } from "lucide-react"
+import { Briefcase, CalendarCheck, CalendarDays, ClipboardCheck, FileText, Settings, ShieldCheck, Users, Workflow } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -76,6 +76,22 @@ export default {
     detail: "Review assigned interviews and submit scorecards.",
     icon: CalendarCheck,
     page: lazy(() => import("./InterviewsPage").then(module => ({ default: module.MyInterviewsPage }))),
+  }, {
+    path: "/recruitment/assessments",
+    permission: "recruitment.assessments.read",
+    label: "Assessments",
+    title: "Candidate Assessments",
+    detail: "Assign candidate assessments and record authorized results.",
+    icon: ClipboardCheck,
+    page: lazy(() => import("./AssessmentsPage")),
+  }, {
+    path: "/recruitment/verifications",
+    permission: "recruitment.verifications.read",
+    label: "Background Verification",
+    title: "Background Verification",
+    detail: "Track consented candidate verification requirements.",
+    icon: ShieldCheck,
+    page: lazy(() => import("./AssessmentsPage").then(module => ({ default: module.VerificationsPage }))),
   }, {
     path: "/recruitment/opportunities",
     permission: "recruitment.opportunities.own",
