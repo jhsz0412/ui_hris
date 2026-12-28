@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { FileText, Settings } from "lucide-react"
+import { Briefcase, FileText, Settings } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -20,6 +20,22 @@ export default {
     detail: "Review and manage company manpower requests.",
     icon: FileText,
     page: lazy(() => import("./ManpowerPage")),
+  }, {
+    path: "/recruitment/vacancies",
+    permission: "recruitment.vacancies.read",
+    label: "Job Requisitions and Vacancies",
+    title: "Job Requisitions and Vacancies",
+    detail: "Allocate approved headcount and manage vacancies.",
+    icon: Briefcase,
+    page: lazy(() => import("./VacanciesPage")),
+  }, {
+    path: "/recruitment/postings",
+    permission: "recruitment.postings.read",
+    label: "Job Postings",
+    title: "Job Postings",
+    detail: "Preview and publish vacancy postings by channel.",
+    icon: FileText,
+    page: lazy(() => import("./JobPostingsPage")),
   }, {
     path: "/recruitment/settings",
     permission: "recruitment.settings.read",

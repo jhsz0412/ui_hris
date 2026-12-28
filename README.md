@@ -8,6 +8,8 @@ Select one company and open **Recruitment Management → Recruitment Settings** 
 
 **My Manpower Requests** (`/recruitment/my-manpower`) lets an employee prepare requests for their department, attach supporting files and track the approval cycle. **Manage Manpower Requests** (`/recruitment/manpower`) gives authorized staff a company queue and a return for correction action. Proposed compensation uses separate read and manage permissions.
 
+**Job Requisitions and Vacancies** (`/recruitment/vacancies`) shows approved demand, available headcount, vacancy details and assignments. **Job Postings** (`/recruitment/postings`) manages internal and external channels and previews job content from the underlying vacancy.
+
 ## Employees and Biometrics IDs
 
 Employees can optionally store a company-scoped Biometrics ID of up to 50 characters. Enter it in the **Biometrics ID** field on the employee create or edit form. Leading zeros are preserved, whitespace is trimmed on save, and a blank value is submitted as `null`. The ID appears on the employee directory row, details dialog, profile overview and employment tab. The directory search matches employee number, name or Biometrics ID. Reusing an ID previously assigned to another employee is rejected by the API. Saving requires the existing employee write permissions.
