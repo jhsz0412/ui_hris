@@ -28,6 +28,10 @@ Users with `personnel.contracts.manage` can create new, renewal and amendment dr
 
 **Employment History** (`/personnel/history`) requires `personnel.history.read` and one selected company. It provides a read-only timeline of organization assignment/status changes, activated contracts and completed movements, with source, effective-date and text search filters. Event timestamps are retained as UTC on the API; the timeline is ordered by effective date and recorded time.
 
+## Employee Relations
+
+**Reference Data** (`/employee-relations/reference-data`) requires `employee-relations.references.read`. It manages company-scoped incident types, violation classifications, severity levels, disciplinary action types and case closure reasons. Users with `employee-relations.references.manage` can create, edit, activate and deactivate values. Rows use row-version concurrency and a single explicit company scope.
+
 ## Approvals
 
 Choose a company for changes and open **Administration → Approval Workflows**
