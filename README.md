@@ -2,6 +2,10 @@
 
 The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, company administration and switching, database-driven menu management, Approvals workflow management and route preview, employee Biometrics IDs, read-only Raw Attendance Logs, and Personnel Management reference data and employment contracts.
 
+## Recruitment Management
+
+Select one company and open **Recruitment Management → Recruitment Settings** (`/recruitment/settings`). The page presents recruitment reference values and ordered pipelines in one workspace. Users need `recruitment.settings.read` to open it and `recruitment.settings.manage` to save changes. Stage order can be changed with labeled buttons in the pipeline editor.
+
 ## Employees and Biometrics IDs
 
 Employees can optionally store a company-scoped Biometrics ID of up to 50 characters. Enter it in the **Biometrics ID** field on the employee create or edit form. Leading zeros are preserved, whitespace is trimmed on save, and a blank value is submitted as `null`. The ID appears on the employee directory row, details dialog, profile overview and employment tab. The directory search matches employee number, name or Biometrics ID. Reusing an ID previously assigned to another employee is rejected by the API. Saving requires the existing employee write permissions.
