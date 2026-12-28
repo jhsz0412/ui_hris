@@ -217,6 +217,7 @@ function Tracking() {
 
 function CandidateOffer() {
   const { company = "" } = useParams()
+  const field = useId()
   const [initialCode] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("access") ?? "")
   const [code, setCode] = useState(initialCode)
   const [offer, setOffer] = useState<CandidateOfferView | null>(null)
@@ -224,6 +225,7 @@ function CandidateOffer() {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [message, setMessage] = useState("")
+  const [document, setDocument] = useState<File | null>(null)
   const loadingCode = Boolean(initialCode && !offer && !error)
 
   async function act(action: () => Promise<void>) {
@@ -278,6 +280,29 @@ function CandidateOffer() {
           setOffer(await jobOffersApi.candidateOffer(company, code.trim()))
         })}>Decline offer</Button>
       </div>}
+      {offer.status === "Accepted" && <section className="space-y-3 border-t pt-4">
+        <h3 className="font-medium">Pre-employment documents</h3>
+        <p className="text-sm text-muted-foreground">Upload a supporting document for pre-employment review. Your file will be securely attached to your recruitment application.</p>
+        <FormField label="Private access code" htmlFor={`${field}-access`}>
+          <Input id={`${field}-access`} value={code} readOnly autoComplete="off" />
+        </FormField>
+        <p className="text-xs text-muted-foreground">Keep this code to return to your offer and documents later.</p>
+        <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
+          event.preventDefault()
+          if (!document) return
+          void act(async () => {
+            await jobOffersApi.uploadPreEmploymentDocument(company, code.trim(), document)
+            setMessage(`${document.name} uploaded for pre-employment review.`)
+            setDocument(null)
+          })
+        }}>
+          <FormField label="Document file" htmlFor={`${field}-pre-employment-document`}>
+            <Input id={`${field}-pre-employment-document`} type="file" accept=".pdf,.png,.jpg,.jpeg,.docx"
+              onChange={event => setDocument(event.target.files?.[0] ?? null)} disabled={busy} />
+          </FormField>
+          <Button type="submit" disabled={!document || busy}>Upload document</Button>
+        </form>
+      </section>}
       {message && <Alert>{message}</Alert>}
       {error && <Alert variant="destructive">{error}</Alert>}
       <Button type="button" variant="outline" disabled={busy} onClick={() => { setOffer(null); setCode(""); setMessage("") }}>Use another code</Button>

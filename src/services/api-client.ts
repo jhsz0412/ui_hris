@@ -52,19 +52,24 @@ export async function apiRequest<T>(path: string, options: RequestOptions & { on
 export async function apiUpload<T>(
   path: string,
   form: FormData,
-  options: { onProgress?: (percent: number) => void; signal?: AbortSignal; companyId?: string; method?: "POST" | "PUT" } = {},
+  options: { onProgress?: (percent: number) => void; signal?: AbortSignal; companyId?: string; method?: "POST" | "PUT";
+    anonymous?: boolean; credentials?: RequestCredentials } = {},
 ): Promise<T> {
   const generation = companyContext.generation
-  const companyId = options.companyId ?? (companyContext.ids.length > 1 ? companyContext.writeId : companyContext.id)
-  if (companyContext.ids.length > 1 && !companyId)
+  const companyId = options.anonymous ? undefined
+    : options.companyId ?? (companyContext.ids.length > 1 ? companyContext.writeId : companyContext.id)
+  if (!options.anonymous && companyContext.ids.length > 1 && !companyId)
     throw new Error("Choose a company for this change in the company selector.")
   const signal = AbortSignal.any([companyContext.signal, ...(options.signal ? [options.signal] : [])])
-  const response = await authorizedSend(token => {
-    signal.throwIfAborted()
-    return sendUpload(path, form, token, options.onProgress, signal, companyId, undefined, options.method ?? "POST")
-  })
+  const response = options.anonymous
+    ? await send(path, { method: options.method ?? "POST", body: form, anonymous: true,
+      credentials: options.credentials ?? "omit", signal })
+    : await authorizedSend(token => {
+      signal.throwIfAborted()
+      return sendUpload(path, form, token, options.onProgress, signal, companyId, undefined, options.method ?? "POST")
+    })
   const result = await readResponse<T>(response)
-  assertCompanyGeneration(generation)
+  if (!options.anonymous) assertCompanyGeneration(generation)
   return result
 }
 

@@ -1,4 +1,4 @@
-import { apiBlobRequest, apiRequest } from "@/services/api-client"
+import { apiBlobRequest, apiRequest, apiUpload } from "@/services/api-client"
 
 export type JobOfferCandidate = {
   applicationId: string
@@ -136,4 +136,12 @@ export const jobOffersApi = {
       `/api/careers/${encodeURIComponent(company)}/offer/respond`, {
         anonymous: true, credentials: "omit", method: "POST", body: { accessCode, accept, declineReasonId },
       }),
+  uploadPreEmploymentDocument: (company: string, accessCode: string, file: File) => {
+    const data = new FormData()
+    data.set("file", file)
+    data.set("accessCode", accessCode)
+    return apiUpload<void>(`/api/careers/${encodeURIComponent(company)}/pre-employment/documents`, data, {
+      anonymous: true, credentials: "omit",
+    })
+  },
 }
