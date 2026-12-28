@@ -11,6 +11,9 @@ export type Investigation = {
   startedDate: string
   completedDate: string | null
   rowVersion: string
+  approvalRequestId: string | null
+  submissionKey: string | null
+  submissionFailure: string | null
   findings: { id: string; allegation: string; status: string; rationale: string | null }[]
 }
 
@@ -26,6 +29,9 @@ export type Decision = {
   issuanceDate: string | null
   serviceDate: string | null
   rowVersion: string
+  approvalRequestId: string | null
+  submissionKey: string | null
+  submissionFailure: string | null
 }
 
 export const investigationsApi = {
@@ -55,4 +61,7 @@ export const investigationsApi = {
   }) =>
     apiRequest<Decision>("/api/employee-relations/decisions",
       { method: "POST", body: input, companyId }),
+  submitDecision: (companyId: string, id: string, rowVersion: string) =>
+    apiRequest<Decision>(`/api/employee-relations/decisions/${id}/submit`,
+      { method: "POST", body: { rowVersion }, companyId }),
 }

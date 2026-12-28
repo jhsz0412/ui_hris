@@ -12,6 +12,8 @@ export type Notice = {
   responseDeadline: string
   status: string
   approvalRequestId: string | null
+  submissionKey: string | null
+  submissionFailure: string | null
   issuedAtUtc: string | null
   cancelledAtUtc: string | null
   rowVersion: string
@@ -40,6 +42,9 @@ export const noticesApi = {
   issue: (companyId: string, id: string, rowVersion: string) =>
     apiRequest<Notice>(`${root}/${id}/issue`,
       { method: "POST", body: { status: "Authorized", rowVersion }, companyId }),
+  submit: (companyId: string, id: string, rowVersion: string) =>
+    apiRequest<Notice>(`${root}/${id}/submit`,
+      { method: "POST", body: { rowVersion }, companyId }),
   service: (companyId: string, id: string, serviceDate: string, serviceMethod: string,
     servedToName: string | null, rowVersion: string) =>
     apiRequest<Notice>(`${root}/${id}/service`,

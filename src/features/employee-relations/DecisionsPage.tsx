@@ -11,7 +11,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyIds, useWriteCompanyId } from "@/services/company-context"
-import { investigationsApi } from "./investigations-api"
+import { investigationsApi, type Decision } from "./investigations-api"
 
 export default function DecisionsPage() {
   const companyIds = useCompanyIds()
@@ -24,6 +24,10 @@ export default function DecisionsPage() {
     enabled: Boolean(companyId),
     queryFn: ({ signal }) => investigationsApi.decisions(companyId!, signal),
   })
+  async function submitDecision(decision: Decision) {
+    await investigationsApi.submitDecision(companyId!, decision.id, decision.rowVersion)
+    await list.refetch()
+  }
   if (!companyId) return <div className="space-y-5"><PageHeader title="Notice of Decision" /><Alert>Select a company to view decisions.</Alert></div>
   return (
     <div className="space-y-5">
@@ -36,6 +40,9 @@ export default function DecisionsPage() {
               { key: "number", label: "Decision", primary: true, cell: item => item.decisionNumber },
               { key: "case", label: "Case", cell: item => item.caseId },
               { key: "status", label: "Status", width: "9rem", cell: item => item.status },
+              { key: "actions", label: "Actions", actions: true, width: "8rem", cell: item => canManage && item.status === "Draft"
+                ? <Button size="sm" variant="outline" onClick={() => void submitDecision(item)}>Submit approval</Button>
+                : null },
             ]} /> : <EmptyState icon={<Scale />} title="No decisions" description="Create a Notice of Decision." />}
       </DirectorySurface>
       {form && <DecisionForm companyId={companyId} onClose={() => setForm(false)} onSaved={() => setForm(false)} />}

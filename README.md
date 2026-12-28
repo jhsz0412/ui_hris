@@ -44,6 +44,8 @@ Users with `personnel.contracts.manage` can create new, renewal and amendment dr
 
 **Disciplinary Actions** tracks approved action types, effective dates and execution outcomes without directly modifying salary, attendance or termination records.
 
+Phase 10 adds approval submission and tracking for Notices to Explain and Notices of Decision, plus disciplinary-action execution/recovery controls. Unsupported sanctions remain visible for authorized manual processing rather than automatic payroll, attendance or termination changes.
+
 **Overview** and **Case History** provide authorized summary cards and chronological case timelines. They do not expose confidential records to users without case/history permissions.
 
 ## Approvals

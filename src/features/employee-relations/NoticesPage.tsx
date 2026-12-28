@@ -57,6 +57,15 @@ export default function NoticesPage({ my = false }: { my?: boolean }) {
     finally { setBusy(false) }
   }
 
+  async function submit(item: Notice) {
+    setBusy(true); setError("")
+    try {
+      await noticesApi.submit(companyId!, item.id, item.rowVersion)
+      await client.invalidateQueries({ queryKey: [my ? "employee-relations-my-notices" : "employee-relations-notices", companyId] })
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to submit notice approval.") }
+    finally { setBusy(false) }
+  }
+
   async function service(item: Notice, serviceDate: string, serviceMethod: string) {
     setBusy(true); setError("")
     try {
@@ -97,6 +106,7 @@ export default function NoticesPage({ my = false }: { my?: boolean }) {
       }} />}
       {selected && <NoticeDetail notice={selected} my={my} canIssue={canIssue} busy={busy}
         onClose={() => setSelected(null)} onIssue={() => void issue(selected)}
+        onSubmit={() => void submit(selected)}
         onService={(date, method) => void service(selected, date, method)}
         onExplanation={text => void explanation(selected, text)} />}
     </div>
@@ -151,13 +161,14 @@ function NoticeForm({ companyId, employees, onClose, onSaved }: {
   </Dialog>
 }
 
-function NoticeDetail({ notice, my, canIssue, busy, onClose, onIssue, onService, onExplanation }: {
+function NoticeDetail({ notice, my, canIssue, busy, onClose, onIssue, onSubmit, onService, onExplanation }: {
   notice: Notice
   my: boolean
   canIssue: boolean
   busy: boolean
   onClose: () => void
   onIssue: () => void
+  onSubmit: () => void
   onService: (date: string, method: string) => void
   onExplanation: (text: string) => void
 }) {
@@ -170,7 +181,8 @@ function NoticeDetail({ notice, my, canIssue, busy, onClose, onIssue, onService,
       <div><div className="text-xs text-muted-foreground">Response deadline</div><div>{notice.responseDeadline}</div></div>
       <div><div className="text-xs text-muted-foreground">Allegations</div><div>{notice.allegations}</div></div>
       <div><div className="text-xs text-muted-foreground">Instructions</div><div>{notice.instructions}</div></div>
-      {canIssue && notice.status === "Draft" && <Button type="button" disabled={busy} onClick={onIssue}>Issue notice</Button>}
+      {canIssue && notice.status === "Draft" && <Button type="button" disabled={busy} onClick={onSubmit}>Submit for approval</Button>}
+      {canIssue && notice.status === "Authorized" && <Button type="button" disabled={busy} onClick={onIssue}>Issue notice</Button>}
       {canIssue && notice.status === "Issued" && (
         <div className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-3">
           <Input type="date" aria-label="Service date" value={serviceDate} onChange={e => setServiceDate(e.target.value)} />
