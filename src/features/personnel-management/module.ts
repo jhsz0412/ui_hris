@@ -13,6 +13,14 @@ export default {
     icon: FileText,
     page: lazy(() => import("./EmploymentContractsPage")),
   }, {
+    path: "/personnel/movements",
+    permission: "personnel.movements.read",
+    label: "Employee Movements",
+    title: "Employee Movements",
+    detail: "Prepare and track company and cross-company employee movements.",
+    icon: ArrowRightLeft,
+    page: lazy(() => import("./EmployeeMovementsPage")),
+  }, {
     path: "/personnel/contract-types",
     permission: "personnel.contract-types.read",
     label: "Contract Types",

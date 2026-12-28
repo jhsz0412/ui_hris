@@ -22,6 +22,8 @@ Forms validate required code and name, maximum lengths (code 30, name 100, descr
 
 Users with `personnel.contracts.manage` can create new, renewal and amendment drafts, link them to a previous contract, edit or cancel drafts, and submit drafts for approval. After approval, upload the signed document and confirm its attachment and signed date. Active or signed contracts can be terminated with a date and reason. All changes send `rowVersion`; reopen a contract after a concurrent update. Attachments use authenticated downloads without public file URLs. Approval progress uses the contract-scoped read endpoint; the Approvals inbox link is available for users who handle approval tasks. Employee Details shows a contract summary only for readers with `personnel.contracts.read`.
 
+**Employee Movements** (`/personnel/movements`) requires `personnel.movements.read` for the selected company. Readers can filter by employee, movement type, status, or search text, and inspect current-vs-proposed Organization attribute diffs and private attachments. Users with `personnel.movements.manage` can create, edit, and cancel draft movements, upload or remove draft attachments, and prepare cross-company transfers when authorized on both source and destination companies.
+
 ## Approvals
 
 Choose a company for changes and open **Administration → Approval Workflows**
