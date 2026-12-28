@@ -382,7 +382,7 @@ function installBackend(config: {
       description: "Completed Personal Data Sheet (CS Form 212).", category: "PERSONAL", isRequired: true,
       requiredDepartmentId: null, requiredPositionId: null, requiredEmploymentTypeId: null,
       requiredEmploymentStatusId: null, dueWithinDays: null, gracePeriodDays: 0, allowsExemption: false,
-      requiresExpiration: false, validityPeriodDays: null, maxFileSizeBytes: null,
+      requiresExpiration: false, expirationReminderDays: 30, validityPeriodDays: null, maxFileSizeBytes: null,
       allowedExtensions: ".pdf,.jpg,.jpeg,.png,.docx", isActive: true,
       sortOrder: 1, documentCount: 1, createdAtUtc: "2026-12-26T01:00:00Z", updatedAtUtc: null,
       rowVersion: "type-rv",
@@ -894,7 +894,8 @@ function installBackend(config: {
     if (path === "/api/organization/document-types" && method === "POST") {
       const body = parseBody<{
         code: string; name: string; description?: string | null; category: string; isRequired?: boolean;
-        requiresExpiration: boolean; validityPeriodDays: number | null; maxFileSizeBytes: number | null;
+        requiresExpiration: boolean; expirationReminderDays: number; validityPeriodDays: number | null;
+        maxFileSizeBytes: number | null;
         requiredDepartmentId: string | null; requiredPositionId: string | null;
         requiredEmploymentTypeId: string | null; requiredEmploymentStatusId: string | null;
         dueWithinDays: number | null; gracePeriodDays: number; allowsExemption: boolean;
@@ -913,7 +914,8 @@ function installBackend(config: {
         requiredEmploymentTypeId: body.requiredEmploymentTypeId, requiredEmploymentStatusId: body.requiredEmploymentStatusId,
         dueWithinDays: body.dueWithinDays, gracePeriodDays: body.gracePeriodDays,
         allowsExemption: body.allowsExemption, isActive: body.isActive ?? true,
-        requiresExpiration: body.requiresExpiration, validityPeriodDays: body.validityPeriodDays,
+        requiresExpiration: body.requiresExpiration, expirationReminderDays: body.expirationReminderDays,
+        validityPeriodDays: body.validityPeriodDays,
         maxFileSizeBytes: body.maxFileSizeBytes, allowedExtensions: body.allowedExtensions,
         sortOrder: body.sortOrder ?? 0, documentCount: 0,
         createdAtUtc: "2026-12-26T01:00:00Z", updatedAtUtc: null, rowVersion: nextVersion("type"),
@@ -941,7 +943,8 @@ function installBackend(config: {
       if (method === "PUT") {
         const body = parseBody<{
           code: string; name: string; description?: string | null; category: string; isRequired?: boolean;
-          requiresExpiration: boolean; validityPeriodDays: number | null; maxFileSizeBytes: number | null;
+          requiresExpiration: boolean; expirationReminderDays: number; validityPeriodDays: number | null;
+          maxFileSizeBytes: number | null;
           allowedExtensions: string; isActive?: boolean; sortOrder?: number; rowVersion: string
         }>(init)
         if (body.rowVersion !== type.rowVersion)
@@ -952,6 +955,7 @@ function installBackend(config: {
         type.category = body.category
         type.isRequired = body.isRequired ?? type.isRequired
         type.requiresExpiration = body.requiresExpiration
+        type.expirationReminderDays = body.expirationReminderDays
         type.validityPeriodDays = body.validityPeriodDays
         type.maxFileSizeBytes = body.maxFileSizeBytes
         type.allowedExtensions = body.allowedExtensions
@@ -2679,6 +2683,7 @@ it("validates document type categories, expiration and upload policies", () => {
     gracePeriodDays: "0",
     allowsExemption: false,
     requiresExpiration: true,
+    expirationReminderDays: "30",
     validityPeriodDays: "365",
     maxFileSizeMb: "2.5",
     allowedExtensions: ".pdf,.jpg",
@@ -2694,6 +2699,7 @@ it("validates document type categories, expiration and upload policies", () => {
         gracePeriodDays: 0,
         allowsExemption: false,
       requiresExpiration: true,
+      expirationReminderDays: 30,
       validityPeriodDays: 365,
       maxFileSizeBytes: 2_621_440,
       allowedExtensions: ".pdf,.jpg",
@@ -2728,6 +2734,12 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
   expect(profileDialog.getByText("Expiring soon")).toBeTruthy()
   expect(callsTo(api, `/api/organization/employees/${ALEX_ID}/documents`, "GET")).toHaveLength(1)
   expect(callsTo(api, "/api/organization/document-types", "GET")).toHaveLength(1)
+  const expirationReminders = profileDialog.getByRole("region", { name: "Expiration reminders" })
+  fireEvent.click(within(expirationReminders).getByRole("button", { name: "Expiring soon (1)" }))
+  expect(profileDialog.getByText("pds-2026.pdf")).toBeTruthy()
+  fireEvent.click(within(expirationReminders).getByRole("button", { name: "Expired (0)" }))
+  expect(await profileDialog.findByText("No documents match this expiration filter.")).toBeTruthy()
+  fireEvent.click(within(expirationReminders).getByRole("button", { name: "All files (1)" }))
 
   // Version history lists every stored version with its own preview and download actions.
   fireEvent.click(profileDialog.getByRole("button", { name: "Version history for pds-2026.pdf" }))
@@ -2893,6 +2905,7 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
   fireEvent.change(formField(typeForm, "Document category"), { target: { value: "MEDICAL" } })
   fireEvent.click(within(typeForm).getByLabelText("Expiration date required"))
   fill(typeForm, "Default validity (days)", "365")
+  fill(typeForm, "Expiration reminder (days before expiry)", "14")
   fill(typeForm, "Maximum file size (MB)", "2.5")
   fill(typeForm, "Allowed extensions", ".pdf,.jpg")
   fireEvent.click(within(typeForm).getByRole("button", { name: "Save document type" }))
@@ -2905,13 +2918,14 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
     requiredEmploymentTypeId: string | null; requiredEmploymentStatusId: string | null;
     dueWithinDays: number | null; gracePeriodDays: number; allowsExemption: boolean;
     requiresExpiration: boolean; validityPeriodDays: number | null; maxFileSizeBytes: number | null;
+    expirationReminderDays: number;
     allowedExtensions: string; isActive: boolean; sortOrder: number
   }>(typePosts[0])).toEqual({
     code: "MEDICAL", name: "Medical Record", description: "Annual medical examination",
     category: "MEDICAL", isRequired: false,
     requiredDepartmentId: null, requiredPositionId: null, requiredEmploymentTypeId: null,
     requiredEmploymentStatusId: null, dueWithinDays: null, gracePeriodDays: 0, allowsExemption: false,
-    requiresExpiration: true, validityPeriodDays: 365,
+    requiresExpiration: true, expirationReminderDays: 14, validityPeriodDays: 365,
     maxFileSizeBytes: 2621440, allowedExtensions: ".pdf,.jpg", isActive: true, sortOrder: 2,
   })
 

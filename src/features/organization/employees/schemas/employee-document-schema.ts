@@ -68,6 +68,7 @@ export const employeeDocumentTypeSchema = z.object({
   gracePeriodDays: z.number().default(0),
   allowsExemption: z.boolean().default(false),
   requiresExpiration: z.boolean().default(false),
+  expirationReminderDays: z.number().default(30),
   validityPeriodDays: z.number().nullable().optional(),
   maxFileSizeBytes: z.number().nullable().optional(),
   allowedExtensions: z.string().default(".pdf,.jpg,.jpeg,.png,.docx"),
@@ -92,6 +93,7 @@ export type DocumentTypePayload = {
   gracePeriodDays: number
   allowsExemption: boolean
   requiresExpiration: boolean
+  expirationReminderDays: number
   validityPeriodDays: number | null
   maxFileSizeBytes: number | null
   allowedExtensions: string
@@ -185,6 +187,10 @@ export const documentTypeFormSchema = z.object({
   ),
   allowsExemption: z.boolean(),
   requiresExpiration: z.boolean(),
+  expirationReminderDays: z.string().trim().refine(
+    value => /^\d+$/.test(value) && Number(value) <= 3650,
+    "Enter a whole-number reminder period from 0 to 3650 days.",
+  ),
   validityPeriodDays: z.string().trim().refine(
     value => value === "" || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 36500),
     "Enter a whole-number validity period from 1 to 36500 days.",
@@ -229,6 +235,7 @@ export function toDocumentTypePayload(values: DocumentTypeFormInput, rowVersion?
     gracePeriodDays: Number(values.gracePeriodDays),
     allowsExemption: values.allowsExemption,
     requiresExpiration: values.requiresExpiration,
+    expirationReminderDays: Number(values.expirationReminderDays),
     validityPeriodDays: values.validityPeriodDays ? Number(values.validityPeriodDays) : null,
     maxFileSizeBytes: values.maxFileSizeMb ? Math.round(Number(values.maxFileSizeMb) * 1024 * 1024) : null,
     allowedExtensions: values.allowedExtensions.split(",").map(extension => extension.trim().toLowerCase()).join(","),

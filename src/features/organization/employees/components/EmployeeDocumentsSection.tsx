@@ -60,6 +60,7 @@ type TypeFormState = {
   gracePeriodDays: string
   allowsExemption: boolean
   requiresExpiration: boolean
+  expirationReminderDays: string
   validityPeriodDays: string
   maxFileSizeMb: string
   allowedExtensions: string
@@ -132,6 +133,24 @@ export default function EmployeeDocumentsSection({
     [typesQuery.data],
   )
   const activeTypes = useMemo(() => types.filter(type => type.isActive), [types])
+  const [expirationFilter, setExpirationFilter] = useState<"all" | "expiring" | "expired">("all")
+  const verifiedActiveDocuments = useMemo(
+    () => documents.filter(doc => doc.status === "Active" && doc.verificationStatus === "Verified"),
+    [documents],
+  )
+  const expiringDocuments = useMemo(
+    () => verifiedActiveDocuments.filter(doc => doc.isExpiringSoon),
+    [verifiedActiveDocuments],
+  )
+  const expiredDocuments = useMemo(
+    () => verifiedActiveDocuments.filter(doc => doc.isExpired),
+    [verifiedActiveDocuments],
+  )
+  const visibleDocuments = useMemo(() => documents.filter(doc =>
+    expirationFilter === "all" ||
+    (doc.status === "Active" && doc.verificationStatus === "Verified" &&
+      (expirationFilter === "expiring" ? doc.isExpiringSoon : doc.isExpired))),
+  [documents, expirationFilter])
   const editable = canManage && !isArchived
 
   const [notice, setNotice] = useState("")
@@ -555,6 +574,7 @@ export default function EmployeeDocumentsSection({
       gracePeriodDays: "0",
       allowsExemption: false,
       requiresExpiration: false,
+      expirationReminderDays: "30",
       validityPeriodDays: "",
       maxFileSizeMb: "",
       allowedExtensions: ".pdf,.jpg,.jpeg,.png,.docx",
@@ -581,6 +601,7 @@ export default function EmployeeDocumentsSection({
       gracePeriodDays: String(type.gracePeriodDays),
       allowsExemption: type.allowsExemption,
       requiresExpiration: type.requiresExpiration,
+      expirationReminderDays: String(type.expirationReminderDays),
       validityPeriodDays: type.validityPeriodDays == null ? "" : String(type.validityPeriodDays),
       maxFileSizeMb: type.maxFileSizeBytes == null ? "" :
         String(Number((type.maxFileSizeBytes / (1024 * 1024)).toFixed(2))),
@@ -614,6 +635,7 @@ export default function EmployeeDocumentsSection({
       gracePeriodDays: typeForm.gracePeriodDays,
       allowsExemption: typeForm.allowsExemption,
       requiresExpiration: typeForm.requiresExpiration,
+      expirationReminderDays: typeForm.expirationReminderDays,
       validityPeriodDays: typeForm.validityPeriodDays,
       maxFileSizeMb: typeForm.maxFileSizeMb,
       allowedExtensions: typeForm.allowedExtensions,
@@ -886,6 +908,13 @@ export default function EmployeeDocumentsSection({
               onChange={event => setTypeForm({ ...typeForm, validityPeriodDays: event.target.value })}
               disabled={typeMutation.isPending || !typeForm.requiresExpiration}/>
           </FormField>
+          <FormField label="Expiration reminder (days before expiry)" htmlFor="document-type-expiration-reminder-days"
+            description="Company-local date reminder window; set 0 to alert only on the expiration date.">
+            <Input id="document-type-expiration-reminder-days" inputMode="numeric"
+              value={typeForm.expirationReminderDays}
+              onChange={event => setTypeForm({ ...typeForm, expirationReminderDays: event.target.value })}
+              disabled={typeMutation.isPending || !typeForm.requiresExpiration}/>
+          </FormField>
           <FormField label="Maximum file size (MB)" htmlFor="document-type-max-file-size"
             description="Optional; the system-wide limit still applies.">
             <Input id="document-type-max-file-size" type="number" min="0.01" max="100" step="0.01"
@@ -1002,8 +1031,33 @@ export default function EmployeeDocumentsSection({
         </div>
         : documents.length === 0
           ? <p className="text-sm text-muted-foreground">No personnel documents are recorded.</p>
-          : <ul className="space-y-3">
-            {documents.map(doc => {
+          : <>
+            <section aria-label="Expiration reminders" className="space-y-2 rounded-lg border border-border bg-card p-3">
+              <div>
+                <h4 className="text-sm font-semibold">Expiration reminders</h4>
+                <p className="text-xs text-muted-foreground">
+                  Verified files use each document type&apos;s reminder period and the company&apos;s local date.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button type="button" size="xs" variant={expirationFilter === "all" ? "default" : "outline"}
+                  aria-pressed={expirationFilter === "all"} onClick={() => setExpirationFilter("all")}>
+                  All files ({documents.length})
+                </Button>
+                <Button type="button" size="xs" variant={expirationFilter === "expiring" ? "default" : "outline"}
+                  aria-pressed={expirationFilter === "expiring"} onClick={() => setExpirationFilter("expiring")}>
+                  Expiring soon ({expiringDocuments.length})
+                </Button>
+                <Button type="button" size="xs" variant={expirationFilter === "expired" ? "default" : "outline"}
+                  aria-pressed={expirationFilter === "expired"} onClick={() => setExpirationFilter("expired")}>
+                  Expired ({expiredDocuments.length})
+                </Button>
+              </div>
+            </section>
+            {visibleDocuments.length === 0
+              ? <p className="text-sm text-muted-foreground">No documents match this expiration filter.</p>
+              : <ul className="space-y-3">
+            {visibleDocuments.map(doc => {
               const currentVersion = doc.versions.find(version => version.id === doc.currentVersionId) ??
                 doc.versions[0]
               const documentKey = doc.id
@@ -1259,6 +1313,7 @@ export default function EmployeeDocumentsSection({
 
               </li>
             })}
-          </ul>}
+              </ul>}
+          </>}
   </div>
 }
