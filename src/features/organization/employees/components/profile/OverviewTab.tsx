@@ -41,6 +41,12 @@ export default function OverviewTab({
           {formatLongDate(employee.originalHireDate)}
         </p>
       </Card>
+      <Card className="p-4 sm:col-span-2">
+        <p className="text-xs font-medium text-muted-foreground">Biometrics ID</p>
+        <p className="mt-1 font-mono text-base font-semibold text-foreground">
+          {valueOrDash(employee.biometricsId)}
+        </p>
+      </Card>
     </div>
 
     <Card className="space-y-3 p-4">

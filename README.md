@@ -1,6 +1,16 @@
 # HRIS staff portal
 
-The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, company administration and switching, database-driven menu management, and Approvals workflow management and route preview.
+The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, company administration and switching, database-driven menu management, Approvals workflow management and route preview, employee Biometrics IDs, and read-only Raw Attendance Logs.
+
+## Employees and Biometrics IDs
+
+Employees can optionally store a company-scoped Biometrics ID of up to 50 characters. Enter it in the **Biometrics ID** field on the employee create or edit form. Leading zeros are preserved, whitespace is trimmed on save, and a blank value is submitted as `null`. The ID appears on the employee directory row, details dialog, profile overview and employment tab. The directory search matches employee number, name or Biometrics ID. Reusing an ID previously assigned to another employee is rejected by the API. Saving requires the existing employee write permissions.
+
+## Raw Attendance Logs
+
+Choose a single company and open **Workspace → Workshift & Schedules → Raw Attendance Logs** or `/timekeeping/attendance`. The page requires `timekeeping.attendance.read` and is read-only: it has no create, edit or delete controls. The API rejects requests unless exactly one company is selected, so the page shows a selection notice instead of data for combined company selections.
+
+The directory shows the matched employee or **Unmatched punch**, employee number, Biometric ID, original local punch timestamp with its source time zone, punch state (for example Check In (0) or Check Out (1)), device terminal and area, and source system. Imported rows are paged server-side and can be filtered by employee, inclusive **From** and **To** dates on the original local punch date, and cleared with **Clear filters**. Punch timestamps are displayed as received without browser time-zone conversion. Rows with `source_system = Simulation` show a **Simulated** badge and the page displays a notice that simulated rows are development demonstration data, not live device captures. Unmatched punches remain visible to company-wide readers but are hidden from scoped readers unless their employee falls inside the reader's scope. See the backend [biometric attendance guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/BIOMETRIC_ATTENDANCE.md).
 
 ## Approvals
 
@@ -137,9 +147,9 @@ Keep employee exports, private documents and credentials outside `public/` and t
 
 The 21 business modules live under `src/features`. Folder names use lowercase and hyphens, so PersonnelActions maps to `personnel-actions` and EmployeeRelations maps to `employee-relations`. Each module exports one typed definition from `module.ts`. The shared `auth` and `dashboard` features support all modules.
 
-Directory and list pages across Identity, Organization, Navigation and Account use the shared responsive directory pattern in `src/components/directory/` (`DirectorySurface`, `DirectoryRows`, `DirectoryState` and `DirectoryActions`). See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for the component contract, row/action conventions and responsive layout rules.
+Directory and list pages across Identity, Organization, Navigation, Scheduling, Timekeeping and Account use the shared responsive directory pattern in `src/components/directory/` (`DirectorySurface`, `DirectoryRows`, `DirectoryState` and `DirectoryActions`). See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for the component contract, row/action conventions and responsive layout rules.
 
-- [Module registry](src/app/config/modules.ts) collects the definitions. A route declares its URL, permission, labels, icon and lazy page import. Empty route arrays keep the 17 future modules out of the router and dashboard quick links. The backend Navigation module supplies the sidebar.
+- [Module registry](src/app/config/modules.ts) collects the definitions. A route declares its URL, permission, labels, icon and lazy page import. Empty route arrays keep the 14 future modules out of the router and dashboard quick links. The backend Navigation module supplies the sidebar.
 - [AppRouter](src/app/router/AppRouter.tsx) composes protected routes and permission guards. [AppLayout](src/components/layout/AppLayout.tsx) renders the shared shell and database-driven sidebar and breadcrumbs; the dashboard uses module metadata for quick links. Login leads to the dashboard. A required password change takes priority and hides the database navigation until the password is changed.
 - [AppProviders](src/app/providers/AppProviders.tsx) provides the Redux store for local session state and TanStack Query for server data. Scope query keys by module and resource, and by company when data is company-owned. Sign-out and company switches clear cached data. [Company context](src/services/company-context.ts) tracks selected company IDs, the write-company choice, request abort signal and generation used to discard stale responses.
 - [API client](src/services/api-client.ts) centralizes the base URL, JSON requests, bearer token, company headers, cancellation and error handling. Every request includes credentials and `X-HRIS-CSRF: 1`. The server enforces every permission and company boundary. `/api/users/me` currently returns the union of selected-company permission codes, while combined API operations require permission in every selected company. The portal may therefore display a menu item or control that receives a 403; treat UI permission checks as visibility hints.
@@ -165,7 +175,7 @@ Directory and list pages across Identity, Organization, Navigation and Account u
 
 The table lists the primary read request and page permission for each working route. Identity pages expose write actions only when the account also has the matching management permissions; the API always rechecks every permission. The sidebar and breadcrumbs are driven by Navigation, not this table.
 
-Paginated lists (Users, Service accounts and Identity audit) request `page` and `pageSize` (25) and expect `{ items, total }`. Array-based lists (Roles, Permissions, all Organization pages) are filtered on the client. Directory pages place their title, live summary, compact search/filter toolbar and optional pagination footer in `DirectorySurface`; rows use aligned/labelled `DirectoryRows` columns, quiet `DirectoryState` badges and an eye view button plus `More actions for <row>` overflow menu from `DirectoryActions` (legacy `DirectoryList` is unused). Employment types and statuses expose `employment.manage` write controls, allowed status transitions, and shared `useEmploymentReferences` helpers for employee forms. The employee directory displays employment type and status names returned by the API.
+Paginated lists (Users, Service accounts and Identity audit) request `page` and `pageSize` (25) and expect `{ items, total }`. Raw Attendance Logs is paginated server-side with `page` and `pageSize` (50 by default, options 20/50/100, API maximum 100) and `{ items, total, page, pageSize }`. Array-based lists (Roles, Permissions, all Organization pages) are filtered on the client. Directory pages place their title, live summary, compact search/filter toolbar and optional pagination footer in `DirectorySurface`; rows use aligned/labelled `DirectoryRows` columns, quiet `DirectoryState` badges and an eye view button plus `More actions for <row>` overflow menu from `DirectoryActions` (legacy `DirectoryList` is unused). Employment types and statuses expose `employment.manage` write controls, allowed status transitions, and shared `useEmploymentReferences` helpers for employee forms. The employee directory displays employment type and status names returned by the API, and employee search matches employee number, name or Biometrics ID.
 
 | Module | Route | Primary backend GET | Permission |
 | --- | --- | --- | --- |
@@ -180,6 +190,7 @@ Paginated lists (Users, Service accounts and Identity audit) request `page` and 
 | Organization | /organization/positions | /api/organization/positions | positions.read |
 | Organization | /organization/employment-classifications | /api/organization/employment-types and /employment-statuses | employment.read |
 | Navigation | /navigation/menus | /api/navigation/sections, /items and /options | navigation.menus.read |
+| Timekeeping | /timekeeping/attendance | /api/timekeeping/attendance and /options | timekeeping.attendance.read |
 
 ### Adding a feature
 

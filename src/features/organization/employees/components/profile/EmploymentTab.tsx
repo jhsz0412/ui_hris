@@ -54,6 +54,7 @@ export default function EmploymentTab({
         <ProfileDetail label="Work location">
           {employee.workLocationName ?? (employee.workLocationId || "Not set")}
         </ProfileDetail>
+        <ProfileDetail label="Biometrics ID">{valueOrDash(employee.biometricsId)}</ProfileDetail>
         <ProfileDetail label="Employment type">{valueOrDash(employee.employmentTypeName)}</ProfileDetail>
         <ProfileDetail label="Employment status">{valueOrDash(employee.employmentStatusName)}</ProfileDetail>
         <ProfileDetail label="Original hire date">{valueOrDash(employee.originalHireDate)}</ProfileDetail>

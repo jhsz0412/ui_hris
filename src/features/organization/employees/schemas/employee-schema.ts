@@ -18,6 +18,7 @@ export const employeeSchema = z.object({
   workPhone: z.string().nullable().optional(),
   workPhoneExtension: z.string().nullable().optional(),
   profilePhoto: z.string().nullable().optional(),
+  biometricsId: z.string().nullable().optional(),
   departmentId: z.string().default(""),
   positionId: z.string().default(""),
   reportsToEmployeeId: z.string().nullable().optional(),
@@ -153,6 +154,7 @@ export const employeeFormSchema = z.object({
   workPhone: z.string().trim().max(30, "Use 30 characters or fewer."),
   workPhoneExtension: z.string().trim().max(10, "Use 10 characters or fewer."),
   profilePhoto: z.string().trim().max(500, "Use 500 characters or fewer."),
+  biometricsId: z.string().trim().max(50, "Use 50 characters or fewer."),
   departmentId: z.string().trim().min(1, "Select a department."),
   positionId: z.string().trim().min(1, "Select a position."),
   reportsToEmployeeId: z.string().trim(),
@@ -216,6 +218,7 @@ export type EmployeePayload = {
   workPhone: string | null
   workPhoneExtension: string | null
   profilePhoto: string | null
+  biometricsId: string | null
   departmentId: string
   positionId: string
   reportsToEmployeeId: string | null
@@ -256,6 +259,7 @@ export function toEmployeePayload(values: EmployeeFormInput, rowVersion?: string
     workPhone: optionalText(values.workPhone),
     workPhoneExtension: optionalText(values.workPhoneExtension),
     profilePhoto: optionalText(values.profilePhoto),
+    biometricsId: optionalText(values.biometricsId),
     departmentId: values.departmentId.trim(),
     positionId: values.positionId.trim(),
     reportsToEmployeeId: optionalText(values.reportsToEmployeeId),

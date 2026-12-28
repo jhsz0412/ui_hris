@@ -44,6 +44,7 @@ function defaults(employee?: Employee): EmployeeFormInput {
     workPhone: employee?.workPhone ?? "",
     workPhoneExtension: employee?.workPhoneExtension ?? "",
     profilePhoto: employee?.profilePhoto ?? "",
+    biometricsId: employee?.biometricsId ?? "",
     departmentId: employee?.departmentId ?? "",
     positionId: employee?.positionId ?? "",
     reportsToEmployeeId: employee?.reportsToEmployeeId ?? "",
@@ -155,6 +156,11 @@ export default function EmployeeFormDialog({
           description="Optional image URL or stored photo path (up to 500 characters).">
           <Input id="employee-profile-photo" placeholder="https://… or /photos/employee.png" disabled={saving}
             {...register("profilePhoto")}/>
+        </FormField>
+        <FormField label="Biometrics ID" htmlFor="employee-biometrics-id" error={errors.biometricsId?.message}
+          description="Optional biometric employee code (up to 50 characters). Leading zeros are preserved; an ID cannot be reused for another employee.">
+          <Input id="employee-biometrics-id" placeholder="e.g. 000123" autoComplete="off" disabled={saving}
+            {...register("biometricsId")}/>
         </FormField>
       </section>
 

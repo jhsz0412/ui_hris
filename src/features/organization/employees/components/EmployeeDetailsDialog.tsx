@@ -103,6 +103,7 @@ export default function EmployeeDetailsDialog({
               <h3 className="text-sm font-semibold text-foreground">Identity and contact</h3>
               <dl className="grid gap-4 rounded-lg border border-border bg-card p-4 sm:grid-cols-2">
                 <DetailItem label="Employee number">{employee.employeeNumber}</DetailItem>
+                <DetailItem label="Biometrics ID">{valueOrDash(employee.biometricsId)}</DetailItem>
                 <DetailItem label="Preferred name">{valueOrDash(employee.preferredName)}</DetailItem>
                 <DetailItem label="First name">{employee.firstName}</DetailItem>
                 <DetailItem label="Middle name">{valueOrDash(employee.middleName)}</DetailItem>

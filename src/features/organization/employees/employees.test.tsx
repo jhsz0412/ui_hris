@@ -183,6 +183,7 @@ function baseEmployee(
     workPhone: null,
     workPhoneExtension: null,
     profilePhoto: null,
+    biometricsId: null,
     departmentId: DEPT_HR,
     positionId: POS_OFFICER,
     reportsToEmployeeId: null,
@@ -259,6 +260,7 @@ function fromPayload(id: string, body: EmployeePayload, base: Partial<Employee> 
     workPhone: body.workPhone,
     workPhoneExtension: body.workPhoneExtension,
     profilePhoto: body.profilePhoto,
+    biometricsId: body.biometricsId,
     departmentId: body.departmentId,
     positionId: body.positionId,
     reportsToEmployeeId: body.reportsToEmployeeId,
@@ -560,7 +562,7 @@ function installBackend(config: {
       for (const term of search.split(/\s+/).filter(Boolean)) {
         list = list.filter(employee =>
           [employee.employeeNumber, employee.firstName, employee.middleName,
-            employee.lastName, employee.nameSuffix, employee.preferredName]
+            employee.lastName, employee.nameSuffix, employee.preferredName, employee.biometricsId]
             .some(value => value?.toLowerCase().includes(term)))
       }
       list.sort((a, b) => a.employeeNumber.localeCompare(b.employeeNumber) || a.id.localeCompare(b.id))
@@ -1316,6 +1318,7 @@ it("validates and creates employees, then edits while preserving legacy personal
   fill(createDialogEl, "Last name", "Villanueva")
   fill(createDialogEl, "Name suffix", "III")
   fill(createDialogEl, "Profile photo", "https://photos.example.com/nora.png")
+  fill(createDialogEl, "Biometrics ID", "000123")
   fill(createDialogEl, "Work email", "nora.villanueva@example.com")
   fill(createDialogEl, "Work phone", "555-0200")
   fill(createDialogEl, "Work phone extension", "7")
@@ -1370,6 +1373,7 @@ it("validates and creates employees, then edits while preserving legacy personal
     workPhone: "555-0200",
     workPhoneExtension: "7",
     profilePhoto: "https://photos.example.com/nora.png",
+    biometricsId: "000123",
     departmentId: DEPT_HR,
     positionId: POS_OFFICER,
     reportsToEmployeeId: ALEX_ID,
@@ -1421,6 +1425,7 @@ it("validates and creates employees, then edits while preserving legacy personal
     workPhone: "555-0100",
     workPhoneExtension: "12",
     profilePhoto: "https://photos.example.com/alex.png",
+    biometricsId: null,
     departmentId: DEPT_HR,
     positionId: POS_OFFICER,
     reportsToEmployeeId: null,
@@ -1582,6 +1587,7 @@ it("validates employee form rules and normalizes optional payload fields", () =>
     workPhone: "",
     workPhoneExtension: "",
     profilePhoto: "",
+    biometricsId: "",
     departmentId: DEPT_HR,
     positionId: POS_OFFICER,
     reportsToEmployeeId: "",
@@ -1602,6 +1608,7 @@ it("validates employee form rules and normalizes optional payload fields", () =>
   expect(issues({ dateOfBirth: "2025-02-30" }).some(issue => issue.path[0] === "dateOfBirth")).toBe(true)
   expect(issues({ nationalityCode: "PHLX" }).some(issue => issue.path[0] === "nationalityCode")).toBe(true)
   expect(issues({ profilePhoto: "x".repeat(501) }).some(issue => issue.path[0] === "profilePhoto")).toBe(true)
+  expect(issues({ biometricsId: "x".repeat(51) }).some(issue => issue.path[0] === "biometricsId")).toBe(true)
   expect(issues({ currentEmploymentStartDate: "2024-04-30" })[0]).toMatchObject({
     path: ["currentEmploymentStartDate"],
     message: "Current employment start date cannot be earlier than the original hire date.",
@@ -1627,6 +1634,7 @@ it("validates employee form rules and normalizes optional payload fields", () =>
     ...base,
     middleName: "  ",
     profilePhoto: "  ",
+    biometricsId: "  ",
     nationalityCode: " PHL ",
   })
   expect(toEmployeePayload(parsed)).toEqual({
@@ -1644,6 +1652,7 @@ it("validates employee form rules and normalizes optional payload fields", () =>
     workPhone: null,
     workPhoneExtension: null,
     profilePhoto: null,
+    biometricsId: null,
     departmentId: DEPT_HR,
     positionId: POS_OFFICER,
     reportsToEmployeeId: null,
@@ -1658,6 +1667,43 @@ it("validates employee form rules and normalizes optional payload fields", () =>
   })
   expect(toEmployeePayload(parsed, "rv-1")).toMatchObject({ rowVersion: "rv-1" })
   expect(toEmployeePayload(parsed)).not.toHaveProperty("rowVersion")
+  const biometricsParsed = employeeFormSchema.parse({ ...base, biometricsId: " 000123 " })
+  expect(toEmployeePayload(biometricsParsed).biometricsId).toBe("000123")
+})
+
+it("shows, searches, and preserves leading zeros in employee biometrics IDs", async () => {
+  store.dispatch(signedIn(session()))
+  const { api } = installBackend({
+    employees: [
+      baseEmployee({
+        id: ALEX_ID, employeeNumber: "EMP-001", firstName: "Alex", middleName: "M.",
+        lastName: "Santos", nameSuffix: "Jr.", biometricsId: "000123", rowVersion: "alex-rv",
+      }),
+      baseEmployee({
+        id: BEA_ID, employeeNumber: "EMP-002", firstName: "Bea", lastName: "Cruz",
+        biometricsId: "000456", rowVersion: "bea-rv",
+      }),
+    ],
+  })
+  start()
+  expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
+  const alexRow = within(employeeRow(ALEX_NAME))
+  expect(alexRow.getByText("Biometrics 000123")).toBeTruthy()
+
+  fireEvent.click(screen.getByRole("button", { name: `View details for ${ALEX_NAME}` }))
+  const details = within(await screen.findByRole("dialog", { name: ALEX_NAME }))
+  expect(details.getByText("Biometrics ID")).toBeTruthy()
+  expect(details.getByText("000123")).toBeTruthy()
+  fireEvent.click(details.getByRole("button", { name: "Close" }))
+  await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
+
+  fireEvent.change(screen.getByRole("searchbox", { name: "Search employees" }), {
+    target: { value: "000123" },
+  })
+  await waitFor(() => expect(screen.queryByText(BEA_NAME)).toBeNull())
+  expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
+  const calls = callsTo(api, "/api/organization/employees/directory", "GET")
+  expect(directorySearch(calls.at(-1)!).get("search")).toBe("000123")
 })
 
 it("records an assignment and shows it on the refreshed employee timeline", async () => {

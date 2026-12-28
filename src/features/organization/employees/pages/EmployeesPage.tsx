@@ -181,7 +181,7 @@ export default function EmployeesPage() {
 
         <DirectorySurface title="Employee directory" summary={`${total} ${total === 1 ? "employee" : "employees"}`}
           toolbar={<>
-            <SearchInput className="w-full sm:w-64" label="Search employees" placeholder="Search employee number or name"
+            <SearchInput className="w-full sm:w-64" label="Search employees" placeholder="Search employee number, name or biometrics ID"
               value={search} onChange={changeSearch} inputClassName="h-9"/>
             {canReadDepartments && <Select aria-label="Filter by department" className="h-9 w-full sm:w-44"
               value={departmentFilter} onChange={event => { setDepartmentFilter(event.target.value); setPage(1) }}>
@@ -241,6 +241,9 @@ export default function EmployeesPage() {
                 <Link to={`/organization/employees/${employee.id}`} title="Open employee profile"
                   className="rounded-sm font-semibold hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">{formatEmployeeName(employee)}</Link>
                 <p className="mt-0.5 font-mono text-xs text-muted-foreground">{employee.employeeNumber}</p>
+                {employee.biometricsId && (
+                  <p className="mt-0.5 font-mono text-xs text-muted-foreground">Biometrics {employee.biometricsId}</p>
+                )}
                 {employee.isArchived && <Badge variant="muted" className="mt-1">Archived</Badge>}
               </div>
             </div> },
