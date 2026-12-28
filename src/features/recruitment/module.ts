@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { Briefcase, FileText, Settings, Users } from "lucide-react"
+import { Briefcase, FileText, Settings, Users, Workflow } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -52,6 +52,14 @@ export default {
     detail: "Find candidates by category, tags, and availability.",
     icon: Users,
     page: lazy(() => import("./CandidatesPage")),
+  }, {
+    path: "/recruitment/pipeline",
+    permission: "recruitment.pipeline.read",
+    label: "Recruitment Pipeline",
+    title: "Recruitment Pipeline",
+    detail: "Review candidate applications, screening, assignments, and stage progress.",
+    icon: Workflow,
+    page: lazy(() => import("./RecruitmentPipelinePage")),
   }, {
     path: "/recruitment/opportunities",
     permission: "recruitment.opportunities.own",
