@@ -1,9 +1,13 @@
 import { Archive, ArrowRightLeft, History, IdCard, Pencil } from "lucide-react"
+import { useQuery } from "@tanstack/react-query"
+import { Link } from "react-router-dom"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { usePermission } from "@/features/auth/hooks/use-account"
+import { useCompanyIds } from "@/services/company-context"
+import { contractsApi } from "@/features/personnel-management/contracts-api"
 import {
   useEmployee,
   useEmployeeAssignments,
@@ -58,8 +62,16 @@ export default function EmployeeDetailsDialog({
 }) {
   const canViewPrivate = usePermission("employees.private")
   const canReadHistory = usePermission("employees.history.read")
+  const canReadContracts = usePermission("personnel.contracts.read")
+  const companyIds = useCompanyIds()
   const employeeQuery = useEmployee(employeeId)
   const employee = employeeQuery.data
+  const contractCompanyId = companyIds.length === 1 ? companyIds[0] : null
+  const contractsQuery = useQuery({
+    queryKey: ["employee-contracts", contractCompanyId, employeeId],
+    queryFn: ({ signal }) => contractsApi.list(contractCompanyId!, { employeeId }, signal),
+    enabled: Boolean(employee && canReadContracts && contractCompanyId), retry: false,
+  })
   const assignmentsQuery = useEmployeeAssignments(employeeId, Boolean(employee) && canReadHistory)
   const employmentHistoryQuery = useEmployeeEmploymentHistory(employeeId, Boolean(employee) && canReadHistory)
   const assignments = assignmentsQuery.data ?? []
@@ -147,6 +159,18 @@ export default function EmployeeDetailsDialog({
                 </DetailItem>
               </dl>
             </section>
+
+            {canReadContracts && contractCompanyId && <section className="space-y-3">
+              <h3 className="text-sm font-semibold text-foreground">Employment contracts</h3>
+              {contractsQuery.isPending ? <p>Loading contracts…</p> : contractsQuery.error
+                ? <Alert variant="destructive">{contractsQuery.error.message}</Alert>
+                : contractsQuery.data?.length ? <ul className="space-y-2">{contractsQuery.data.map(contract =>
+                  <li key={contract.id} className="rounded-lg border border-border p-3 text-sm">
+                    <strong>{contract.contractNumber}</strong> · {contract.contractTypeName} · {contract.status}
+                    <p>{contract.startDate} to {contract.endDate ?? "open"}</p>
+                  </li>)}</ul> : <p className="text-sm text-muted-foreground">No employment contracts recorded.</p>}
+              <Link className="text-sm underline" to="/personnel/contracts" onClick={onClose}>View employment contracts</Link>
+            </section>}
 
             <section aria-labelledby="employee-assignment-history-heading" className="space-y-3">
               <div>

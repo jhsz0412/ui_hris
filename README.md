@@ -1,6 +1,6 @@
 # HRIS staff portal
 
-The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, company administration and switching, database-driven menu management, Approvals workflow management and route preview, employee Biometrics IDs, read-only Raw Attendance Logs, and Personnel Management reference data (Contract Types and Movement Types).
+The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, company administration and switching, database-driven menu management, Approvals workflow management and route preview, employee Biometrics IDs, read-only Raw Attendance Logs, and Personnel Management reference data and employment contracts.
 
 ## Employees and Biometrics IDs
 
@@ -16,7 +16,9 @@ The directory shows the matched employee or **Unmatched punch**, employee number
 
 Choose one company and open **Workspace > Personnel Management > Contract Types** (`/personnel/contract-types`) or **Movement Types** (`/personnel/movement-types`). Contract Types requires `personnel.contract-types.read`; Movement Types requires `personnel.movement-types.read`. Each page lists the selected company's reference types with client-side search, row details, create/edit dialogs and activate/deactivate actions. Write controls (`New contract type` / `New movement type`, `Edit`, `Activate`/`Deactivate`) are visible only with the matching `.manage` permission.
 
-Forms validate required code and name, maximum lengths (code 30, name 100, description 500) and the allowed code characters, trim values on save, submit blank descriptions as `null`, and send `rowVersion` on edits and status changes to detect concurrent edits. Pages show a company-selection notice when no company is selected, use the explicit write company for changes and reload when the company selection changes. Phase 1 covers reference data only; employment contracts and employee movement transactions arrive in later phases. See the backend [personnel management guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/PERSONNEL_MANAGEMENT.md).
+Forms validate required code and name, maximum lengths (code 30, name 100, description 500) and the allowed code characters, trim values on save, submit blank descriptions as `null`, and send `rowVersion` on edits and status changes to detect concurrent edits. Pages show a company-selection notice when no company is selected, use the explicit write company for changes and reload when the company selection changes. See the backend [personnel management guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/PERSONNEL_MANAGEMENT.md).
+
+**Employment Contracts** (`/personnel/contracts`) requires `personnel.contracts.read` for the selected company. Choose a single company, then filter by employee, status and expiration dates or search the displayed contract numbers and employees. Contract details show terms, dates, version history and private attachments. Users with `personnel.contracts.manage` can create and edit drafts, cancel drafts, and upload or delete attachments. Changes send the current `rowVersion`; a concurrent change returns an error so the record can be reopened. Attachments are fetched through authenticated API requests and downloaded as files, without public file URLs. Employee Details shows a contract summary only for readers with `personnel.contracts.read`. Approval and activation actions are reserved for a later phase.
 
 ## Approvals
 

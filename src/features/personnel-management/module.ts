@@ -5,6 +5,14 @@ import type { FeatureModule } from "@/types/module"
 export default {
   name: "PersonnelManagement",
   routes: [{
+    path: "/personnel/contracts",
+    permission: "personnel.contracts.read",
+    label: "Employment Contracts",
+    title: "Employment Contracts",
+    detail: "Manage company employment contract drafts and private attachments.",
+    icon: FileText,
+    page: lazy(() => import("./EmploymentContractsPage")),
+  }, {
     path: "/personnel/contract-types",
     permission: "personnel.contract-types.read",
     label: "Contract Types",
