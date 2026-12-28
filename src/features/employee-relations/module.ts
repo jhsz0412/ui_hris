@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { BookOpen, Gavel, Mail, MailWarning, Scale, ShieldAlert } from "lucide-react"
+import { BookOpen, Gavel, Mail, MailWarning, Scale, Search, ShieldAlert } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -52,5 +52,21 @@ export default {
     detail: "Review released notices and submit explanations.",
     icon: Mail,
     page: lazy(() => import("./MyNoticesPage")),
+  }, {
+    path: "/employee-relations/investigations",
+    permission: "employee-relations.investigations.read",
+    label: "Investigations",
+    title: "Investigations",
+    detail: "Manage investigations, findings and evidence.",
+    icon: Search,
+    page: lazy(() => import("./InvestigationsPage")),
+  }, {
+    path: "/employee-relations/decisions",
+    permission: "employee-relations.decisions.read",
+    label: "Notice of Decision",
+    title: "Notice of Decision",
+    detail: "Draft and track Notices of Decision.",
+    icon: Scale,
+    page: lazy(() => import("./DecisionsPage")),
   }],
 } satisfies FeatureModule

@@ -40,6 +40,8 @@ Users with `personnel.contracts.manage` can create new, renewal and amendment dr
 
 **Notice to Explain** (`/employee-relations/notices`) and **My Notices** (`/employee-relations/my-notices`) manage draft issuance, verified service, response deadlines and employee explanations. Issued and submitted records are retained for due process.
 
+**Investigations** and **Notice of Decision** pages provide case evaluation, finding/evidence tracking and decision-draft workflows.
+
 ## Approvals
 
 Choose a company for changes and open **Administration → Approval Workflows**
