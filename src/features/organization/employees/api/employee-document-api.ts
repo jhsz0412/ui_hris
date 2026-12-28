@@ -192,6 +192,19 @@ export async function setEmployeeDocumentStatus(
   }))
 }
 
+export async function reviewEmployeeDocument(
+  employeeId: string,
+  documentId: string,
+  decision: "Verified" | "Rejected" | "NeedsCorrection",
+  reason: string | null,
+  rowVersion: string,
+): Promise<EmployeeDocument> {
+  return parseDocument(await apiRequest<unknown>(`${documentsPath(employeeId)}/${documentId}/verification`, {
+    method: "POST",
+    body: { decision, reason, rowVersion },
+  }))
+}
+
 export async function fetchDocumentContent(
   employeeId: string,
   documentId: string,

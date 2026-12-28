@@ -18,6 +18,14 @@ export const employeeDocumentVersionSchema = z.object({
 })
 export type EmployeeDocumentVersion = z.infer<typeof employeeDocumentVersionSchema>
 
+export const employeeDocumentVerificationHistorySchema = z.object({
+  status: z.enum(["Pending", "Verified", "Rejected", "NeedsCorrection"]),
+  action: z.enum(["Submitted", "Verified", "Rejected", "CorrectionRequested", "Resubmitted"]),
+  reason: z.string().nullable().optional(),
+  actorUserId: z.string(),
+  occurredAtUtc: z.string(),
+})
+
 export const employeeDocumentSchema = z.object({
   id: z.string(),
   employeeId: z.string(),
@@ -33,6 +41,8 @@ export const employeeDocumentSchema = z.object({
   issuingAuthority: z.string().nullable().optional(),
   expirationDate: z.string().nullable().optional(),
   remarks: z.string().nullable().optional(),
+  verificationStatus: z.enum(["Pending", "Verified", "Rejected", "NeedsCorrection"]).default("Verified"),
+  verificationHistory: z.array(employeeDocumentVerificationHistorySchema).default([]),
   status: z.string(),
   isExpired: z.boolean().default(false),
   isExpiringSoon: z.boolean().default(false),

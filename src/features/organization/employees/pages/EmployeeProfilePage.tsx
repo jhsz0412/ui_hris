@@ -76,6 +76,7 @@ export default function EmployeeProfilePage() {
   const canReadHistory = usePermission("employees.history.read")
   const canReadDocuments = usePermission("employees.documents.read")
   const canManageDocuments = usePermission("employees.documents.manage")
+  const canVerifyDocuments = usePermission("employees.documents.verify")
   const canReadContracts = usePermission("personnel.contracts.read")
   const canReadMovements = usePermission("personnel.movements.read")
   const canReadRelations = usePermission("employee-relations.history.read")
@@ -384,6 +385,7 @@ export default function EmployeeProfilePage() {
         <EmployeeDocumentsSection
           employeeId={employee.id}
           canManage={canManageDocuments}
+          canVerify={canVerifyDocuments}
           isArchived={employee.isArchived}
         />
       )}

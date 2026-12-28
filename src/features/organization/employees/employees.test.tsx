@@ -106,6 +106,7 @@ const DANA_NAME = "Dana Lim"
 const allManagePermissions = [
   "employees.read", "employees.manage", "employees.private", "employees.identifiers.read",
   "employees.history.read", "employees.documents.read", "employees.documents.manage",
+  "employees.documents.verify",
   "departments.read", "positions.read", "employment.read",
 ]
 
@@ -389,6 +390,7 @@ function installBackend(config: {
       documentTypeCode: "PDS", documentTypeName: "Personal Data Sheet", originalFileName: "pds-2026.pdf",
       contentType: "application/pdf", fileSize: 2048, uploadedByUserId: ACTOR_ID,
       uploadedAtUtc: "2026-12-26T01:00:00Z", expirationDate: dayFromToday(10), status: "Active",
+      verificationStatus: "Verified", verificationHistory: [],
       isExpired: false, isExpiringSoon: true, versionCount: 2, currentVersionId: DOCUMENT_VERSION_V2_ID,
       versions: [{
         id: DOCUMENT_VERSION_V2_ID, versionNumber: 2, originalFileName: "pds-2026.pdf",
@@ -970,6 +972,28 @@ function installBackend(config: {
     )
     if (documentReplaceMatch && method === "POST")
       return json({ message: "Replacement uploads are not supported by this mock." }, 400)
+    const documentReviewMatch = path.match(
+      /^\/api\/organization\/employees\/([^/]+)\/documents\/([^/]+)\/verification$/,
+    )
+    if (documentReviewMatch && method === "POST") {
+      const list = state.documents.get(documentReviewMatch[1]) ?? []
+      const doc = list.find(item => item.id === documentReviewMatch[2])
+      if (!doc) return json({ message: "Not found." }, 404)
+      const body = parseBody<{ decision: "Verified" | "Rejected" | "NeedsCorrection";
+        reason: string | null; rowVersion: string }>(init)
+      if (body.rowVersion !== doc.rowVersion)
+        return json({ message: "Record changed. Reload and try again." }, 409)
+      doc.verificationStatus = body.decision
+      doc.verificationHistory.push({
+        status: body.decision,
+        action: body.decision === "NeedsCorrection" ? "CorrectionRequested" : body.decision,
+        reason: body.reason,
+        actorUserId: "90000000-0000-0000-0000-000000000006",
+        occurredAtUtc: "2026-12-26T02:01:00Z",
+      })
+      doc.rowVersion = nextVersion("document-review")
+      return json(doc)
+    }
     const documentStatusMatch = path.match(
       /^\/api\/organization\/employees\/([^/]+)\/documents\/([^/]+)\/status$/,
     )
@@ -2758,6 +2782,11 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
     documentTypeId: DOCUMENT_TYPE_PDS, documentTypeCode: "PDS", documentTypeName: "Personal Data Sheet",
     originalFileName: "appointment.pdf", contentType: "application/pdf", fileSize: 16,
     uploadedByUserId: ACTOR_ID, uploadedAtUtc: "2026-12-26T02:00:00Z", expirationDate: null,
+    verificationStatus: "Pending",
+    verificationHistory: [{
+      status: "Pending", action: "Submitted", reason: null, actorUserId: ACTOR_ID,
+      occurredAtUtc: "2026-12-26T02:00:00Z",
+    }],
     status: "Active", isExpired: false, isExpiringSoon: false, versionCount: 1,
     currentVersionId: uploadedVersionId, versions: [{
       id: uploadedVersionId, versionNumber: 1, originalFileName: "appointment.pdf",
@@ -2770,6 +2799,20 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
   completePending!(uploadedDocument)
   expect(await profileDialog.findByText("Document uploaded.")).toBeTruthy()
   expect(await profileDialog.findByText("appointment.pdf")).toBeTruthy()
+
+  // Verification is a separate, permission-gated decision with a required reason on rejection.
+  fireEvent.click(profileDialog.getByRole("button", { name: "Review" }))
+  fireEvent.change(profileDialog.getByRole("combobox"), { target: { value: "Rejected" } })
+  expect((profileDialog.getByRole("button", { name: "Save decision" }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.change(profileDialog.getByRole("textbox", { name: "Reason" }), { target: { value: "Unreadable copy" } })
+  fireEvent.click(profileDialog.getByRole("button", { name: "Save decision" }))
+  await waitFor(() => expect(callsTo(api,
+    `/api/organization/employees/${ALEX_ID}/documents/${uploadedDocument.id}/verification`, "POST")).toHaveLength(1))
+  expect(bodyOf<{ decision: string; reason: string; rowVersion: string }>(callsTo(api,
+    `/api/organization/employees/${ALEX_ID}/documents/${uploadedDocument.id}/verification`, "POST")[0])).toEqual({
+    decision: "Rejected", reason: "Unreadable copy", rowVersion: "doc-uploaded-rv",
+  })
+  expect(await profileDialog.findByText("Document rejected.")).toBeTruthy()
 
   // Archive and restore send row-versioned status requests.
   fireEvent.click(profileDialog.getByRole("button", { name: "Archive pds-2026.pdf" }))
@@ -2803,7 +2846,7 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
     rowVersion: string
   }>(metadataPuts[0])).toEqual({
     documentTypeId: DOCUMENT_TYPE_PDS, issueDate: "2026-12-01", issuingAuthority: "Civil Registrar",
-    expirationDate: "2030-12-31", remarks: "Verified copy", rowVersion: "doc-uploaded-rv",
+    expirationDate: "2030-12-31", remarks: "Verified copy", rowVersion: "document-review-rv-1",
   })
   expect(await profileDialog.findByText(/Expires 2030-12-31/)).toBeTruthy()
 

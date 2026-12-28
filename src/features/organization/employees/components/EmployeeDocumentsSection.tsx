@@ -10,6 +10,7 @@ import {
   createDocumentType,
   deleteDocumentType,
   fetchDocumentContent,
+  reviewEmployeeDocument,
   replaceEmployeeDocument,
   setDocumentTypeStatus,
   setEmployeeDocumentStatus,
@@ -105,10 +106,12 @@ function previewKind(contentType: string, fileName: string): "pdf" | "image" | "
 export default function EmployeeDocumentsSection({
   employeeId,
   canManage,
+  canVerify,
   isArchived,
 }: {
   employeeId: string
   canManage: boolean
+  canVerify: boolean
   isArchived: boolean
 }) {
   const documentsQuery = useEmployeeDocuments(employeeId)
@@ -154,6 +157,10 @@ export default function EmployeeDocumentsSection({
   const [metaExpiration, setMetaExpiration] = useState("")
   const [metaRemarks, setMetaRemarks] = useState("")
   const [metaError, setMetaError] = useState("")
+  const [reviewingId, setReviewingId] = useState<string | null>(null)
+  const [reviewDecision, setReviewDecision] = useState<"Verified" | "Rejected" | "NeedsCorrection">("Verified")
+  const [reviewReason, setReviewReason] = useState("")
+  const [reviewError, setReviewError] = useState("")
 
   const [historyId, setHistoryId] = useState<string | null>(null)
   const [preview, setPreview] = useState<PreviewState | null>(null)
@@ -200,6 +207,14 @@ export default function EmployeeDocumentsSection({
     employeeId,
     variables => updateEmployeeDocument(employeeId, variables.documentId, variables.values),
   )
+
+  const reviewMutation = useEmployeeDocumentMutation<{
+    documentId: string
+    decision: "Verified" | "Rejected" | "NeedsCorrection"
+    reason: string | null
+    rowVersion: string
+  }>(employeeId, variables => reviewEmployeeDocument(employeeId, variables.documentId,
+    variables.decision, variables.reason, variables.rowVersion))
 
   const statusMutation = useEmployeeDocumentMutation<{ documentId: string; status: "Active" | "Archived"; rowVersion: string }>(
     employeeId,
@@ -471,6 +486,28 @@ export default function EmployeeDocumentsSection({
       setNotice("Document details updated.")
     } catch (error) {
       setMetaError(errorMessage(error, "Unable to update the document details."))
+    }
+  }
+
+  async function handleReview(event: React.FormEvent<HTMLFormElement>, doc: EmployeeDocument) {
+    event.preventDefault()
+    setReviewError("")
+    if (reviewDecision !== "Verified" && !reviewReason.trim()) {
+      setReviewError("A reason is required for rejection or correction.")
+      return
+    }
+    try {
+      await reviewMutation.mutateAsync({
+        documentId: doc.id,
+        decision: reviewDecision,
+        reason: reviewReason.trim() || null,
+        rowVersion: doc.rowVersion,
+      })
+      setReviewingId(null)
+      setReviewReason("")
+      setNotice(`Document ${reviewDecision === "NeedsCorrection" ? "returned for correction" : reviewDecision.toLowerCase()}.`)
+    } catch (error) {
+      setReviewError(errorMessage(error, "Unable to review this document."))
     }
   }
 
@@ -865,6 +902,10 @@ export default function EmployeeDocumentsSection({
                       <Badge variant="outline">{doc.documentTypeName || doc.documentTypeCode}</Badge>
                       <p className="break-all text-sm font-medium text-foreground">{doc.originalFileName}</p>
                       {doc.status === "Archived" && <Badge variant="muted">Archived</Badge>}
+                      <Badge variant={doc.verificationStatus === "Verified" ? "success" :
+                        doc.verificationStatus === "Rejected" ? "destructive" : "warning"}>
+                        {doc.verificationStatus === "NeedsCorrection" ? "Needs correction" : doc.verificationStatus}
+                      </Badge>
                       {doc.isExpired
                         ? <Badge variant="destructive">Expired</Badge>
                         : doc.isExpiringSoon
@@ -910,6 +951,16 @@ export default function EmployeeDocumentsSection({
                       onClick={() => openMetadataEditor(doc)}>
                       <Pencil size={12} aria-hidden="true"/> Edit metadata
                     </Button>}
+                    {canVerify && doc.status !== "Archived" && doc.verificationStatus === "Pending" &&
+                      <Button type="button" variant="outline" size="xs"
+                        onClick={() => {
+                          setReviewingId(reviewingId === doc.id ? null : doc.id)
+                          setReviewDecision("Verified")
+                          setReviewReason("")
+                          setReviewError("")
+                        }}>
+                        Review
+                      </Button>}
                     {editable && <Button type="button" variant="outline" size="xs"
                       aria-label={`${doc.status === "Archived" ? "Restore" : "Archive"} ${doc.originalFileName}`}
                       onClick={() => void toggleStatus(doc)} disabled={statusMutation.isPending}>
@@ -950,6 +1001,53 @@ export default function EmployeeDocumentsSection({
                     </li>)}
                   </ul>
                 </section>}
+
+                {doc.verificationHistory.length > 0 && <section
+                  aria-label={`Verification history for ${doc.originalFileName}`}
+                  className="space-y-2 rounded-lg border border-border bg-muted/20 p-3">
+                  <h4 className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
+                    Verification history
+                  </h4>
+                  <ul className="space-y-2">
+                    {[...doc.verificationHistory].reverse().map((entry, index) => <li key={`${entry.occurredAtUtc}-${index}`}
+                      className="text-sm">
+                      <span className="font-medium text-foreground">{entry.action.replace(/([A-Z])/g, " $1").trim()}</span>
+                      <span className="text-muted-foreground"> · {formatDate(entry.occurredAtUtc)}</span>
+                      {entry.reason && canVerify &&
+                        <p className="text-xs text-muted-foreground">Reason: {entry.reason}</p>}
+                    </li>)}
+                  </ul>
+                </section>}
+
+                {canVerify && reviewingId === doc.id && <form onSubmit={event => handleReview(event, doc)}
+                  className="space-y-3 rounded-lg border border-border bg-muted/20 p-3"
+                  aria-label="Review document form">
+                  <h4 className="text-sm font-semibold text-foreground">Review document</h4>
+                  {reviewError && <Alert variant="destructive">{reviewError}</Alert>}
+                  <FormField label="Decision" htmlFor={`review-decision-${doc.id}`} required>
+                    <Select id={`review-decision-${doc.id}`} value={reviewDecision}
+                      onChange={event => setReviewDecision(event.target.value as typeof reviewDecision)}
+                      disabled={reviewMutation.isPending}>
+                      <option value="Verified">Verify</option>
+                      <option value="Rejected">Reject</option>
+                      <option value="NeedsCorrection">Request correction</option>
+                    </Select>
+                  </FormField>
+                  {reviewDecision !== "Verified" && <FormField label="Reason"
+                    htmlFor={`review-reason-${doc.id}`} required>
+                    <Input id={`review-reason-${doc.id}`} value={reviewReason} maxLength={1000}
+                      onChange={event => setReviewReason(event.target.value)}
+                      disabled={reviewMutation.isPending}/>
+                  </FormField>}
+                  <div className="flex flex-wrap justify-end gap-2">
+                    <Button type="button" variant="outline" onClick={() => setReviewingId(null)}
+                      disabled={reviewMutation.isPending}>Cancel</Button>
+                    <Button type="submit" disabled={reviewMutation.isPending ||
+                      (reviewDecision !== "Verified" && !reviewReason.trim())}>
+                      {reviewMutation.isPending ? "Saving…" : "Save decision"}
+                    </Button>
+                  </div>
+                </form>}
 
                 {editable && replacingId === doc.id && <form onSubmit={event => handleReplace(event, doc)}
                   className="space-y-3 rounded-lg border border-border bg-muted/20 p-3" aria-label="Replace document form">

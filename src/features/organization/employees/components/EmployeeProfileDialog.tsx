@@ -250,6 +250,7 @@ export default function EmployeeProfileDialog({
   const employeeId = employee.id
   const canReadDocuments = usePermission("employees.documents.read")
   const canManageDocuments = usePermission("employees.documents.manage")
+  const canVerifyDocuments = usePermission("employees.documents.verify")
   const profileQuery = useEmployeeProfile(employeeId)
   const [editor, setEditor] = useState<ProfileEditor | null>(null)
   const [deleting, setDeleting] = useState<ProfileDeleteTarget | null>(null)
@@ -327,7 +328,8 @@ export default function EmployeeProfileDialog({
           onClick={() => setSection("documents")}>Documents</Button>}
       </div>
       {section === "documents" && canReadDocuments
-        ? <EmployeeDocumentsSection employeeId={employeeId} canManage={canManageDocuments} isArchived={profile.isArchived}/>
+        ? <EmployeeDocumentsSection employeeId={employeeId} canManage={canManageDocuments}
+          canVerify={canVerifyDocuments} isArchived={profile.isArchived}/>
         : <>
       {profile.isArchived && <Alert variant="info" role="status">
         This employee record is archived and read-only.
