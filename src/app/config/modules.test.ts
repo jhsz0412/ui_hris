@@ -5,7 +5,7 @@ it("registers each backend module once and keeps route paths unique", () => {
   const expected = [
     "Organization", "Identity", "Navigation", "Recruitment", "Timekeeping", "Scheduling",
     "Leave", "Overtime", "Payroll", "Statutory", "Benefits",
-    "Loans", "Performance", "PersonnelActions", "EmployeeRelations", "Expenses",
+    "Loans", "Performance", "PersonnelManagement", "PersonnelActions", "EmployeeRelations", "Expenses",
     "Offboarding", "Approvals", "Notifications", "Reporting", "Audit",
   ]
   expect(modules.map(module => module.name).sort()).toEqual(expected.sort())

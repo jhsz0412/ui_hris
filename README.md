@@ -1,6 +1,6 @@
 # HRIS staff portal
 
-The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, company administration and switching, database-driven menu management, Approvals workflow management and route preview, employee Biometrics IDs, and read-only Raw Attendance Logs.
+The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, company administration and switching, database-driven menu management, Approvals workflow management and route preview, employee Biometrics IDs, read-only Raw Attendance Logs, and Personnel Management reference data (Contract Types and Movement Types).
 
 ## Employees and Biometrics IDs
 
@@ -11,6 +11,12 @@ Employees can optionally store a company-scoped Biometrics ID of up to 50 charac
 Choose a single company and open **Workspace → Workshift & Schedules → Raw Attendance Logs** or `/timekeeping/attendance`. The page requires `timekeeping.attendance.read` and is read-only: it has no create, edit or delete controls. The API rejects requests unless exactly one company is selected, so the page shows a selection notice instead of data for combined company selections.
 
 The directory shows the matched employee or **Unmatched punch**, employee number, Biometric ID, original local punch timestamp with its source time zone, punch state (for example Check In (0) or Check Out (1)), device terminal and area, and source system. Imported rows are paged server-side and can be filtered by employee, inclusive **From** and **To** dates on the original local punch date, and cleared with **Clear filters**. Punch timestamps are displayed as received without browser time-zone conversion. Rows with `source_system = Simulation` show a **Simulated** badge and the page displays a notice that simulated rows are development demonstration data, not live device captures. Unmatched punches remain visible to company-wide readers but are hidden from scoped readers unless their employee falls inside the reader's scope. See the backend [biometric attendance guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/BIOMETRIC_ATTENDANCE.md).
+
+## Personnel Management
+
+Choose one company and open **Workspace > Personnel Management > Contract Types** (`/personnel/contract-types`) or **Movement Types** (`/personnel/movement-types`). Contract Types requires `personnel.contract-types.read`; Movement Types requires `personnel.movement-types.read`. Each page lists the selected company's reference types with client-side search, row details, create/edit dialogs and activate/deactivate actions. Write controls (`New contract type` / `New movement type`, `Edit`, `Activate`/`Deactivate`) are visible only with the matching `.manage` permission.
+
+Forms validate required code and name, maximum lengths (code 30, name 100, description 500) and the allowed code characters, trim values on save, submit blank descriptions as `null`, and send `rowVersion` on edits and status changes to detect concurrent edits. Pages show a company-selection notice when no company is selected, use the explicit write company for changes and reload when the company selection changes. Phase 1 covers reference data only; employment contracts and employee movement transactions arrive in later phases. See the backend [personnel management guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/PERSONNEL_MANAGEMENT.md).
 
 ## Approvals
 
@@ -145,9 +151,9 @@ Keep employee exports, private documents and credentials outside `public/` and t
 | `src/types`, `src/lib` | Shared TypeScript contracts and utilities |
 | `src/test` | Vitest and React Testing Library setup |
 
-The 21 business modules live under `src/features`. Folder names use lowercase and hyphens, so PersonnelActions maps to `personnel-actions` and EmployeeRelations maps to `employee-relations`. Each module exports one typed definition from `module.ts`. The shared `auth` and `dashboard` features support all modules.
+The 22 business modules live under `src/features`. Folder names use lowercase and hyphens, so PersonnelManagement maps to `personnel-management`, PersonnelActions maps to `personnel-actions` and EmployeeRelations maps to `employee-relations`. Each module exports one typed definition from `module.ts`. The shared `auth` and `dashboard` features support all modules.
 
-Directory and list pages across Identity, Organization, Navigation, Scheduling, Timekeeping and Account use the shared responsive directory pattern in `src/components/directory/` (`DirectorySurface`, `DirectoryRows`, `DirectoryState` and `DirectoryActions`). See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for the component contract, row/action conventions and responsive layout rules.
+Directory and list pages across Identity, Organization, Navigation, Scheduling, Timekeeping, Personnel Management and Account use the shared responsive directory pattern in `src/components/directory/` (`DirectorySurface`, `DirectoryRows`, `DirectoryState` and `DirectoryActions`). See [DESIGN_SYSTEM.md](DESIGN_SYSTEM.md) for the component contract, row/action conventions and responsive layout rules.
 
 - [Module registry](src/app/config/modules.ts) collects the definitions. A route declares its URL, permission, labels, icon and lazy page import. Empty route arrays keep the 14 future modules out of the router and dashboard quick links. The backend Navigation module supplies the sidebar.
 - [AppRouter](src/app/router/AppRouter.tsx) composes protected routes and permission guards. [AppLayout](src/components/layout/AppLayout.tsx) renders the shared shell and database-driven sidebar and breadcrumbs; the dashboard uses module metadata for quick links. Login leads to the dashboard. A required password change takes priority and hides the database navigation until the password is changed.
@@ -191,6 +197,8 @@ Paginated lists (Users, Service accounts and Identity audit) request `page` and 
 | Organization | /organization/employment-classifications | /api/organization/employment-types and /employment-statuses | employment.read |
 | Navigation | /navigation/menus | /api/navigation/sections, /items and /options | navigation.menus.read |
 | Timekeeping | /timekeeping/attendance | /api/timekeeping/attendance and /options | timekeeping.attendance.read |
+| Personnel Management | /personnel/contract-types | /api/personnel/contract-types | personnel.contract-types.read |
+| Personnel Management | /personnel/movement-types | /api/personnel/movement-types | personnel.movement-types.read |
 
 ### Adding a feature
 

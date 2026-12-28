@@ -11,6 +11,7 @@ import statutory from "@/features/statutory/module"
 import benefits from "@/features/benefits/module"
 import loans from "@/features/loans/module"
 import performance from "@/features/performance/module"
+import personnelManagement from "@/features/personnel-management/module"
 import personnelActions from "@/features/personnel-actions/module"
 import employeeRelations from "@/features/employee-relations/module"
 import expenses from "@/features/expenses/module"
@@ -35,6 +36,7 @@ export const modules: FeatureModule[] = [
   benefits,
   loans,
   performance,
+  personnelManagement,
   personnelActions,
   employeeRelations,
   expenses,
