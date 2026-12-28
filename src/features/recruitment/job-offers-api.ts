@@ -1,4 +1,4 @@
-import { apiRequest } from "@/services/api-client"
+import { apiBlobRequest, apiRequest } from "@/services/api-client"
 
 export type JobOfferCandidate = {
   applicationId: string
@@ -85,6 +85,16 @@ export type CandidateOfferView = {
   declineReasons: JobOfferOption[]
 }
 export type InternalJobOfferItem = { id: string; offer: CandidateOfferView }
+export type EmployeeApplicationDocument = {
+  documentId: string
+  versionId: string
+  documentTypeName: string
+  name: string
+  contentType: string
+  fileSize: number
+  verificationStatus: string
+  expirationDate: string | null
+}
 
 const root = "/api/recruitment/offers"
 export const jobOffersApi = {
@@ -110,6 +120,13 @@ export const jobOffersApi = {
     apiRequest<JobOfferDetail>(`${root}/${item.id}/resend`, { method: "POST", companyId }),
   withdraw: (companyId: string, item: JobOffer) =>
     apiRequest<JobOfferDetail>(`${root}/${item.id}/withdraw`, { method: "POST", companyId, body: { rowVersion: item.rowVersion } }),
+  employeeDocuments: (companyId: string, applicationId: string, signal?: AbortSignal) =>
+    apiRequest<EmployeeApplicationDocument[]>(`/api/recruitment/applications/${applicationId}/employee-documents`, {
+      companyId, companyIds: [companyId], signal,
+    }),
+  downloadEmployeeDocument: (companyId: string, applicationId: string, documentId: string, versionId: string) =>
+    apiBlobRequest(`/api/recruitment/applications/${applicationId}/employee-documents/${documentId}/versions/${versionId}/content`,
+      undefined, companyId),
   candidateOffer: (company: string, accessCode: string) =>
     apiRequest<CandidateOfferView>(`/api/careers/${encodeURIComponent(company)}/offer`, {
       anonymous: true, credentials: "omit", method: "POST", body: { accessCode },

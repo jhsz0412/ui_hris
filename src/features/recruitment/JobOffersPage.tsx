@@ -121,6 +121,29 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
   const currentDetail = saved ?? detail
   const item = currentDetail?.offer ?? offer
   const editable = canManage && (item.status === "Draft" || amending)
+  const employeeDocuments = useQuery({
+    queryKey: ["recruitment-offers", company, "employee-documents", item.applicationId],
+    queryFn: ({ signal }) => api.employeeDocuments(company, item.applicationId, signal),
+    enabled: item.status === "Accepted",
+  })
+  const [downloadingDocument, setDownloadingDocument] = useState<string | null>(null)
+  async function downloadEmployeeDocument(document: NonNullable<typeof employeeDocuments.data>[number]) {
+    const key = `${document.documentId}:${document.versionId}`
+    setDownloadingDocument(key)
+    try {
+      const blob = await api.downloadEmployeeDocument(company, item.applicationId, document.documentId, document.versionId)
+      const href = URL.createObjectURL(blob)
+      const anchor = window.document.createElement("a")
+      anchor.href = href
+      anchor.download = document.name
+      anchor.click()
+      window.setTimeout(() => URL.revokeObjectURL(href), 30_000)
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to download the employee document.")
+    } finally {
+      setDownloadingDocument(null)
+    }
+  }
   return <Dialog title={`${item.id ? "Job offer" : "Prepare offer"}${item.id ? `: ${item.number}` : `: ${offer.candidateName}`}`}
     onClose={() => { if (!busy) onClose() }}>
     <div className="space-y-4">
@@ -204,6 +227,23 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
             {entry.action} · {entry.status} · {new Date(entry.occurredAtUtc).toLocaleString()}
           </li>)}
         </ol>
+      </section>}
+      {item.status === "Accepted" && <section className="space-y-2 border-t pt-3">
+        <h3 className="font-semibold">Pre-employment employee documents</h3>
+        {employeeDocuments.isPending ? <p role="status">Loading linked documents…</p>
+          : employeeDocuments.error ? <Alert variant="destructive">{employeeDocuments.error.message}</Alert>
+            : employeeDocuments.data?.length ? <ul className="space-y-2">
+              {employeeDocuments.data.map(document => {
+                const key = `${document.documentId}:${document.versionId}`
+                return <li key={key} className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
+                  <span>{document.documentTypeName}: {document.name} · {document.verificationStatus}</span>
+                  <Button type="button" size="sm" variant="outline" disabled={downloadingDocument === key}
+                    onClick={() => void downloadEmployeeDocument(document)}>
+                    {downloadingDocument === key ? "Downloading…" : "Download"}
+                  </Button>
+                </li>
+              })}
+            </ul> : <p className="text-sm text-muted-foreground">No Employee Files documents were linked to this application.</p>}
       </section>}
     </div>
   </Dialog>
