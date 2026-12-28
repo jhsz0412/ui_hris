@@ -1,10 +1,18 @@
 import { lazy } from "react"
-import { ArrowRightLeft, FileText } from "lucide-react"
+import { ArrowRightLeft, FileText, History, LayoutDashboard } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
   name: "PersonnelManagement",
   routes: [{
+    path: "/personnel/overview",
+    permission: "personnel.overview.read",
+    label: "Personnel Overview",
+    title: "Personnel Overview",
+    detail: "Review contract expirations, approval queues, and movement execution.",
+    icon: LayoutDashboard,
+    page: lazy(() => import("./PersonnelOverviewPage")),
+  }, {
     path: "/personnel/contracts",
     permission: "personnel.contracts.read",
     label: "Employment Contracts",
@@ -36,5 +44,13 @@ export default {
     detail: "Configure company employee movement types.",
     icon: ArrowRightLeft,
     page: lazy(() => import("./MovementTypesPage")),
+  }, {
+    path: "/personnel/history",
+    permission: "personnel.history.read",
+    label: "Employment History",
+    title: "Employment History",
+    detail: "Browse a read-only timeline of organization, contract, and movement history.",
+    icon: History,
+    page: lazy(() => import("./EmploymentHistoryPage")),
   }],
 } satisfies FeatureModule

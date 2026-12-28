@@ -24,6 +24,10 @@ Users with `personnel.contracts.manage` can create new, renewal and amendment dr
 
 **Employee Movements** (`/personnel/movements`) requires `personnel.movements.read` for the selected company. Readers can filter by employee, movement type, status, or search text, and inspect current-vs-proposed Organization attribute diffs, effective vs actual execution dates, approval progress, destination setup notices, and private attachments. Users with `personnel.movements.manage` can create, edit, submit for approval, retry failed executions, and cancel movements, upload or remove draft attachments, and prepare cross-company transfers when authorized on both source and destination companies.
 
+**Personnel Overview** (`/personnel/overview`) requires `personnel.overview.read`. It summarizes active, expiring and expired contracts, pending contract and movement approvals, scheduled/completed movements, and execution failures. The expiration window and inclusive effective-date range can be filtered. When multiple companies are selected, the overview combines only those selected companies and requires group-read access.
+
+**Employment History** (`/personnel/history`) requires `personnel.history.read` and one selected company. It provides a read-only timeline of organization assignment/status changes, activated contracts and completed movements, with source, effective-date and text search filters. Event timestamps are retained as UTC on the API; the timeline is ordered by effective date and recorded time.
+
 ## Approvals
 
 Choose a company for changes and open **Administration → Approval Workflows**
