@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { Briefcase, FileText, Settings, Users, Workflow } from "lucide-react"
+import { Briefcase, CalendarCheck, CalendarDays, FileText, Settings, Users, Workflow } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -60,6 +60,22 @@ export default {
     detail: "Review candidate applications, screening, assignments, and stage progress.",
     icon: Workflow,
     page: lazy(() => import("./RecruitmentPipelinePage")),
+  }, {
+    path: "/recruitment/interviews",
+    permission: "recruitment.interviews.read",
+    label: "Interviews",
+    title: "Interviews",
+    detail: "Schedule interviews and review authorized evaluations.",
+    icon: CalendarDays,
+    page: lazy(() => import("./InterviewsPage")),
+  }, {
+    path: "/recruitment/my-interviews",
+    permission: "recruitment.interviews.own",
+    label: "My Interviews",
+    title: "My Interviews",
+    detail: "Review assigned interviews and submit scorecards.",
+    icon: CalendarCheck,
+    page: lazy(() => import("./InterviewsPage").then(module => ({ default: module.MyInterviewsPage }))),
   }, {
     path: "/recruitment/opportunities",
     permission: "recruitment.opportunities.own",
