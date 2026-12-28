@@ -23,7 +23,12 @@ export type Setting = {
 }
 type Stored = { id: string; rowVersion: string }
 export type Reference = Setting & Stored & { sortOrder: number }
-export type Pipeline = Setting & Stored & { stageIds: string[]; revision: number; requiresFinalSelectionApproval: boolean }
+export type Pipeline = Setting & Stored & {
+  stageIds: string[]
+  revision: number
+  requiresFinalSelectionApproval: boolean
+  requiresOfferApproval: boolean
+}
 
 const root = "/api/recruitment/settings"
 
@@ -36,7 +41,11 @@ export const recruitmentSettingsApi = {
     apiRequest<Reference>(`${root}/references/${kind}${current ? `/${current.id}` : ""}`, {
       method: current ? "PUT" : "POST", companyId, body: { ...body, rowVersion: current?.rowVersion },
     }),
-  savePipeline: (companyId: string, body: Setting & { stageIds: string[]; requiresFinalSelectionApproval: boolean }, current?: Pipeline) =>
+  savePipeline: (companyId: string, body: Setting & {
+    stageIds: string[]
+    requiresFinalSelectionApproval: boolean
+    requiresOfferApproval: boolean
+  }, current?: Pipeline) =>
     apiRequest<Pipeline>(`${root}/pipelines${current ? `/${current.id}` : ""}`, {
       method: current ? "PUT" : "POST", companyId, body: { ...body, rowVersion: current?.rowVersion },
     }),

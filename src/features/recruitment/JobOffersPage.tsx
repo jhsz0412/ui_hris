@@ -1,0 +1,210 @@
+import { useId, useState } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { FileSignature, Printer } from "lucide-react"
+import { Alert } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import Dialog from "@/components/ui/dialog"
+import { EmptyState } from "@/components/ui/empty-state"
+import { FormField } from "@/components/ui/form-field"
+import { Input } from "@/components/ui/input"
+import { PageHeader } from "@/components/ui/page-header"
+import { Select } from "@/components/ui/select"
+import { usePermission } from "@/features/auth/hooks/use-account"
+import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
+import { jobOffersApi as api, type JobOffer, type JobOfferDetail, type JobOfferInput, type JobOfferOptions } from "./job-offers-api"
+
+export default function JobOffersPage() {
+  const companies = useCompanyIds()
+  const company = companies.length === 1 ? companies[0] : null
+  const generation = useCompanyGeneration()
+  const writeCompany = useWriteCompanyId()
+  const canManage = usePermission("recruitment.offers.manage")
+  return <div className="space-y-5">
+    <PageHeader title="Job Offers" description="Prepare, approve, issue, and track offers from approved final selections." />
+    {company ? <Workspace key={`${company}:${generation}`} company={company}
+      canManage={canManage && company === writeCompany} /> : <Alert>Select one company to manage offers.</Alert>}
+  </div>
+}
+
+function Workspace({ company, canManage }: { company: string; canManage: boolean }) {
+  const client = useQueryClient()
+  const [applicationId, setApplicationId] = useState("")
+  const [offer, setOffer] = useState<JobOffer | null>(null)
+  const options = useQuery({ queryKey: ["recruitment-offers", company, "options"],
+    queryFn: ({ signal }) => api.options(company, signal) })
+  const list = useQuery({ queryKey: ["recruitment-offers", company, "list"],
+    queryFn: ({ signal }) => api.list(company, signal) })
+  const detail = useQuery({ queryKey: ["recruitment-offers", company, "detail", offer?.id],
+    queryFn: ({ signal }) => api.get(company, offer!.id, signal), enabled: Boolean(offer) })
+  async function refresh() {
+    await client.invalidateQueries({ queryKey: ["recruitment-offers", company] })
+  }
+  return <>
+    {canManage && options.data && <section className="flex flex-wrap items-end gap-3 rounded-lg border p-4">
+      <FormField label="Selected candidate" htmlFor="offer-candidate">
+        <Select id="offer-candidate" value={applicationId} onChange={event => setApplicationId(event.target.value)}>
+          <option value="">Select an approved primary selection</option>
+          {options.data.candidates.map(item => <option key={item.applicationId} value={item.applicationId}>
+            {item.candidateName} · {item.vacancyTitle}
+          </option>)}
+        </Select>
+      </FormField>
+      <Button type="button" disabled={!applicationId || !options.data.canEditCompensation}
+        onClick={() => setOffer({ id: "", applicationId, candidateId: "", vacancyId: "", number: "", version: 1,
+          candidateName: options.data!.candidates.find(item => item.applicationId === applicationId)?.candidateName ?? "",
+          vacancyTitle: options.data!.candidates.find(item => item.applicationId === applicationId)?.vacancyTitle ?? "",
+          departmentId: "", positionId: "", employmentTypeId: "", workLocationId: null,
+          proposedStartDate: (options.data!.candidates.find(item => item.applicationId === applicationId)?.targetHiringDate ?? options.data!.today) >= options.data!.today
+            ? options.data!.candidates.find(item => item.applicationId === applicationId)?.targetHiringDate ?? options.data!.today
+            : options.data!.today,
+          compensation: null, currency: null, benefitsSummary: "", terms: "", validThrough: "",
+          status: "Draft", issuedAtUtc: null, respondedAtUtc: null, approvalRequestId: null,
+          declineReasonId: null, lastApprovalError: null, rowVersion: "" })}>
+        Prepare offer
+      </Button>
+      {!options.data.canEditCompensation && <p className="text-sm text-muted-foreground">Compensation management permission is required.</p>}
+    </section>}
+    {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">Offers and history</h2>
+      {list.isPending ? <p role="status">Loading offers…</p>
+        : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+          : list.data?.length ? <div className="divide-y rounded-lg border">
+            {list.data.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+              <div><div className="font-medium">{item.candidateName} · {item.vacancyTitle}</div>
+                <div className="text-sm text-muted-foreground">{item.number} · v{item.version} · {item.status}
+                  {item.compensation !== null && item.currency ? ` · ${item.currency} ${item.compensation.toLocaleString()}` : ""}
+                  {item.approvalRequestId ? ` · Approval ${item.approvalRequestId}` : ""}
+                </div>
+                {item.lastApprovalError && <p className="text-sm text-destructive">{item.lastApprovalError}</p>}
+              </div>
+              <Button type="button" variant="outline" onClick={() => setOffer(item)}>View offer</Button>
+            </div>)}
+          </div> : <EmptyState icon={<FileSignature />} title="No job offers yet" />}
+    </section>
+    {offer && options.data && <OfferDialog key={`${offer.id}:${offer.rowVersion}`} company={company}
+      offer={offer} options={options.data} detail={offer.id ? detail.data ?? null : null}
+      canManage={canManage} onClose={() => setOffer(null)} onChanged={refresh} />}
+  </>
+}
+
+function OfferDialog({ company, offer, options, detail, canManage, onClose, onChanged }: {
+  company: string; offer: JobOffer; options: JobOfferOptions; detail: JobOfferDetail | null
+  canManage: boolean; onClose: () => void; onChanged: () => Promise<void>
+}) {
+  const field = useId()
+  const candidate = options.candidates.find(item => item.applicationId === offer.applicationId)
+  const [start, setStart] = useState(offer.proposedStartDate || candidate?.targetHiringDate || options.today)
+  const [compensation, setCompensation] = useState(offer.compensation?.toString() ?? "")
+  const [currency, setCurrency] = useState(offer.currency ?? "")
+  const [benefits, setBenefits] = useState(offer.benefitsSummary)
+  const [terms, setTerms] = useState(offer.terms)
+  const [validThrough, setValidThrough] = useState(offer.validThrough)
+  const [saved, setSaved] = useState<JobOfferDetail | null>(detail)
+  const [amending, setAmending] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  async function act(action: () => Promise<JobOfferDetail>) {
+    if (busy) return
+    setBusy(true); setError("")
+    try { setSaved(await action()); await onChanged() }
+    catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to update this offer.")
+      await onChanged()
+    }
+    finally { setBusy(false) }
+  }
+  function body(): JobOfferInput {
+    return { applicationId: offer.applicationId, proposedStartDate: start, compensation: Number(compensation),
+      currency, benefitsSummary: benefits, terms, validThrough, rowVersion: offer.rowVersion || null }
+  }
+  const currentDetail = saved ?? detail
+  const item = currentDetail?.offer ?? offer
+  const editable = canManage && (item.status === "Draft" || amending)
+  return <Dialog title={`${item.id ? "Job offer" : "Prepare offer"}${item.id ? `: ${item.number}` : `: ${offer.candidateName}`}`}
+    onClose={() => { if (!busy) onClose() }}>
+    <div className="space-y-4">
+      <p className="text-sm text-muted-foreground">{offer.candidateName} · {offer.vacancyTitle}</p>
+      {item.id && <p><strong>Status:</strong> {item.status} · version {item.version}</p>}
+      <form className="space-y-4" onSubmit={event => {
+        event.preventDefault()
+        void act(async () => {
+          if (amending) {
+            const result = await api.amend(company, offer, body())
+            setAmending(false)
+            return result
+          }
+          return item.id ? api.save(company, body(), item) : api.save(company, body())
+        })
+      }}>
+        <fieldset disabled={busy || !editable} className="space-y-4">
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField label="Proposed start date" htmlFor={`${field}-start`} required>
+              <Input id={`${field}-start`} type="date" min={options.today} required value={start}
+                onChange={event => setStart(event.target.value)} />
+            </FormField>
+            <FormField label="Offer valid through" htmlFor={`${field}-valid`} required>
+              <Input id={`${field}-valid`} type="date" min={options.today} required value={validThrough}
+                onChange={event => setValidThrough(event.target.value)} />
+            </FormField>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField label="Compensation" htmlFor={`${field}-comp`} required>
+              <Input id={`${field}-comp`} type="number" min={0} step="0.01" required value={compensation}
+                onChange={event => setCompensation(event.target.value)} />
+            </FormField>
+            <FormField label="Currency" htmlFor={`${field}-currency`} required>
+              <Input id={`${field}-currency`} maxLength={3} required value={currency}
+                onChange={event => setCurrency(event.target.value.toUpperCase())} />
+            </FormField>
+          </div>
+          <FormField label="Benefits summary" htmlFor={`${field}-benefits`}>
+            <textarea id={`${field}-benefits`} maxLength={3000} rows={2} value={benefits}
+              onChange={event => setBenefits(event.target.value)} className="w-full rounded-md border bg-background p-2 text-sm" />
+          </FormField>
+          <FormField label="Terms and conditions" htmlFor={`${field}-terms`} required>
+            <textarea id={`${field}-terms`} required maxLength={5000} rows={5} value={terms}
+              onChange={event => setTerms(event.target.value)} className="w-full rounded-md border bg-background p-2 text-sm" />
+          </FormField>
+        </fieldset>
+        {error && <Alert variant="destructive">{error}</Alert>}
+        {item.status === "PendingApproval" && <Alert>Offer is awaiting centralized approval.</Alert>}
+        {item.status === "Approved" && <Alert>Offer is approved and ready to issue.</Alert>}
+        {item.status === "Issued" && <Alert>Offer has been issued. Candidate response remains open through {item.validThrough}.</Alert>}
+        <div className="flex flex-wrap justify-end gap-2">
+          {editable && <Button type="submit" disabled={busy || !options.canEditCompensation}>
+            {busy ? "Saving…" : item.id ? "Save draft" : "Save offer draft"}
+          </Button>}
+            {item.status === "Draft" && canManage && item.id && <Button type="button" disabled={busy}
+            onClick={() => void act(() => api.submit(company, item))}>Submit for approval</Button>}
+          {item.status === "Approved" && canManage && <Button type="button" disabled={busy}
+            onClick={() => void act(() => api.issue(company, item))}>Issue offer</Button>}
+          {["Approved", "Issued", "Declined", "Expired"].includes(item.status) && canManage && item.id && !amending &&
+            <Button type="button" variant="outline" disabled={busy} onClick={() => setAmending(true)}>Start amendment</Button>}
+          {["Draft", "Approved", "Issued", "PendingApproval"].includes(item.status) && canManage && item.id &&
+            <Button type="button" variant="outline" disabled={busy}
+              onClick={() => void act(() => api.withdraw(company, item))}>Withdraw</Button>}
+          {item.status === "Issued" && <Button type="button" variant="outline" onClick={() => window.print()}><Printer /> Print offer</Button>}
+          {item.status === "Issued" && canManage && <Button type="button" variant="outline" disabled={busy}
+            onClick={() => void act(() => api.resend(company, item))}>Resend notification</Button>}
+          <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Close</Button>
+        </div>
+      </form>
+      {currentDetail?.approval && <section className="space-y-2 border-t pt-3">
+        <h3 className="font-semibold">Centralized approval</h3>
+        <p>Request {currentDetail.approval.request.requestId} · status {currentDetail.approval.request.status}</p>
+        {currentDetail.approval.levels?.map(level => <p key={level.number} className="text-sm">
+          Level {level.number}: {level.name} · {level.status} · {level.approvedTasks}/{level.totalTasks}
+        </p>)}
+      </section>}
+      {currentDetail?.history && <section className="space-y-2 border-t pt-3">
+        <h3 className="font-semibold">Offer history</h3>
+        <ol className="max-h-44 space-y-2 overflow-auto text-sm">
+          {currentDetail.history.map((entry, index) => <li key={`${entry.occurredAtUtc}:${index}`}>
+            {entry.action} · {entry.status} · {new Date(entry.occurredAtUtc).toLocaleString()}
+          </li>)}
+        </ol>
+      </section>}
+    </div>
+  </Dialog>
+}

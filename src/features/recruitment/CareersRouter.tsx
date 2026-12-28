@@ -9,9 +9,11 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
+import { Select } from "@/components/ui/select"
 import { arrangementName, publicCareers, type CareerStatus, type Confirmation } from "./careers-api"
 import { JobContent, JobFilters } from "./CareerContent"
 import { RecruitmentPages } from "./RecruitmentListControls"
+import { jobOffersApi, type CandidateOfferView } from "./job-offers-api"
 
 const size = 25
 const pathFor = (company: string) => `/careers/${encodeURIComponent(company)}`
@@ -26,6 +28,7 @@ export default function CareersRouter() {
         <Route path=":company/jobs/:posting" element={<PublicJob />} />
         <Route path=":company/jobs/:posting/apply" element={<PublicApply />} />
         <Route path=":company/tracking" element={<Tracking />} />
+        <Route path=":company/offer" element={<CandidateOffer />} />
       </Routes>
     </div>
   </main>
@@ -53,7 +56,10 @@ function PublicJobs() {
     queryFn: ({ signal }) => publicCareers(company).jobs(search, arrangement, page * size, signal) })
   return <>
     <PageHeader title={jobs.data?.company ? `${jobs.data.company} careers` : "Open jobs"}
-      actions={<Link className="text-sm underline" to={`${pathFor(company)}/tracking`}>Track application</Link>} />
+      actions={<div className="flex gap-4">
+        <Link className="text-sm underline" to={`${pathFor(company)}/tracking`}>Track application</Link>
+        <Link className="text-sm underline" to={`${pathFor(company)}/offer`}>Review job offer</Link>
+      </div>} />
     <JobFilters search={search} arrangement={arrangement} setSearch={value => { setSearch(value); setPage(0) }}
       setArrangement={value => { setArrangement(value); setPage(0) }} />
     {jobs.isPending ? <p role="status">Loading jobs…</p> : jobs.error ? <Alert variant="destructive">{jobs.error.message}</Alert>
@@ -192,6 +198,7 @@ function Tracking() {
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to read this tracking code.") }
     finally { setBusy(false) }
   }
+
   return <>
     <Link className="text-sm underline" to={pathFor(company)}>Back to open jobs</Link>
     <PageHeader title="Track application" />
@@ -205,5 +212,76 @@ function Tracking() {
       <Button variant="outline" type="button" disabled={busy} onClick={() => void action(true)}>Disable this tracking code</Button></div>}
     {revoked && <Alert>Tracking code disabled.</Alert>}
     {error && <Alert variant="destructive">{error}</Alert>}
+  </>
+}
+
+function CandidateOffer() {
+  const { company = "" } = useParams()
+  const [initialCode] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("access") ?? "")
+  const [code, setCode] = useState(initialCode)
+  const [offer, setOffer] = useState<CandidateOfferView | null>(null)
+  const [declineReasonId, setDeclineReasonId] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const [message, setMessage] = useState("")
+  const loadingCode = Boolean(initialCode && !offer && !error)
+
+  async function act(action: () => Promise<void>) {
+    setBusy(true); setError(""); setMessage("")
+    try { await action() }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to access this offer.") }
+    finally { setBusy(false) }
+  }
+
+  useEffect(() => {
+    if (!initialCode) return
+    window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search)
+    void jobOffersApi.candidateOffer(company, initialCode).then(setOffer)
+      .catch(cause => setError(cause instanceof Error ? cause.message : "Unable to access this offer."))
+  }, [company, initialCode])
+
+  return <>
+    <Link className="text-sm underline" to={pathFor(company)}>Back to open jobs</Link>
+    <PageHeader title="Review a job offer" description="Use the private application tracking code associated with your application." />
+    {!offer ? <form className="max-w-lg space-y-3" onSubmit={event => {
+      event.preventDefault()
+      void act(async () => setOffer(await jobOffersApi.candidateOffer(company, code.trim())))
+    }}>
+      <FormField label="Private tracking code" htmlFor="careers-offer-code" required>
+        <Input id="careers-offer-code" type="password" autoComplete="off" maxLength={64} required
+          value={code} onChange={event => setCode(event.target.value)} />
+      </FormField>
+      <Button type="submit" disabled={busy || loadingCode}>{busy || loadingCode ? "Checking…" : "View offer"}</Button>
+    </form> : <section className="max-w-2xl space-y-4 rounded-xl border bg-card p-5">
+      <div><p className="text-sm text-muted-foreground">Reference {offer.reference} · {offer.number}</p>
+        <h2 className="text-xl font-semibold">{offer.vacancyTitle}</h2><p>{offer.candidateName}</p></div>
+      <p><strong>Proposed start date:</strong> {offer.proposedStartDate}</p>
+      <p><strong>Compensation:</strong> {offer.currency} {offer.compensation.toLocaleString()}</p>
+      {offer.benefitsSummary && <section><h3 className="font-medium">Benefits</h3><p className="whitespace-pre-wrap">{offer.benefitsSummary}</p></section>}
+      <section><h3 className="font-medium">Terms and conditions</h3><p className="whitespace-pre-wrap">{offer.terms}</p></section>
+      <p className="text-sm">Please respond by {offer.validThrough}. Current status: {offer.status}.</p>
+      {offer.status === "Issued" && <div className="flex flex-wrap items-end gap-3">
+        <Button type="button" disabled={busy} onClick={() => void act(async () => {
+          const receipt = await jobOffersApi.respond(company, code.trim(), true, null)
+          setMessage(`Offer ${receipt.status.toLowerCase()}.`)
+          setOffer(await jobOffersApi.candidateOffer(company, code.trim()))
+        })}>Accept offer</Button>
+        <FormField label="Decline reason" htmlFor="offer-decline-reason">
+          <Select id="offer-decline-reason" value={declineReasonId} onChange={event => setDeclineReasonId(event.target.value)}>
+            <option value="">Select a reason</option>
+            {offer.declineReasons.map(reason => <option key={reason.id} value={reason.id}>{reason.name}</option>)}
+          </Select>
+        </FormField>
+        <Button type="button" variant="outline" disabled={busy || !declineReasonId} onClick={() => void act(async () => {
+          const receipt = await jobOffersApi.respond(company, code.trim(), false, declineReasonId)
+          setMessage(`Offer ${receipt.status.toLowerCase()}.`)
+          setOffer(await jobOffersApi.candidateOffer(company, code.trim()))
+        })}>Decline offer</Button>
+      </div>}
+      {message && <Alert>{message}</Alert>}
+      {error && <Alert variant="destructive">{error}</Alert>}
+      <Button type="button" variant="outline" disabled={busy} onClick={() => { setOffer(null); setCode(""); setMessage("") }}>Use another code</Button>
+    </section>}
+    {error && !offer && <Alert variant="destructive">{error}</Alert>}
   </>
 }

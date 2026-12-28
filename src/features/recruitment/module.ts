@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { Award, Briefcase, CalendarCheck, CalendarDays, ClipboardCheck, FileText, Settings, ShieldCheck, Users, Workflow } from "lucide-react"
+import { Award, Briefcase, CalendarCheck, CalendarDays, ClipboardCheck, FileSignature, FileText, Settings, ShieldCheck, Users, Workflow } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -100,6 +100,14 @@ export default {
     detail: "Compare evidence and record human hiring recommendations.",
     icon: Award,
     page: lazy(() => import("./CandidateSelectionsPage")),
+  }, {
+    path: "/recruitment/offers",
+    permission: "recruitment.offers.read",
+    label: "Job Offers",
+    title: "Job Offers",
+    detail: "Prepare, approve, issue, and track offers for approved selections.",
+    icon: FileSignature,
+    page: lazy(() => import("./JobOffersPage")),
   }, {
     path: "/recruitment/opportunities",
     permission: "recruitment.opportunities.own",

@@ -8,11 +8,14 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import Dialog from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
+import { FormField } from "@/components/ui/form-field"
 import { PageHeader } from "@/components/ui/page-header"
+import { Select } from "@/components/ui/select"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { arrangementName, internalCareers } from "./careers-api"
 import { JobContent, JobFilters } from "./CareerContent"
 import { RecruitmentPages } from "./RecruitmentListControls"
+import type { InternalJobOfferItem } from "./job-offers-api"
 
 const size = 25
 
@@ -30,23 +33,43 @@ export default function InternalOpportunitiesPage() {
 }
 
 function InternalWorkspace({ company, mine, canApply }: { company: string; mine: boolean; canApply: boolean }) {
+  const client = useQueryClient()
   const api = internalCareers(company)
   const key = ["internal-opportunities", company]
   const [posting, setPosting] = useState<string | null>(null)
   const [page, setPage] = useState(0)
+  const [selectedOffer, setSelectedOffer] = useState<InternalJobOfferItem | null>(null)
   const [search, setSearch] = useState("")
   const [arrangement, setArrangement] = useState("")
   const jobs = useQuery({ queryKey: [...key, "list", search, arrangement, page], enabled: !mine,
     queryFn: ({ signal }) => api.jobs(search, arrangement, page * size, signal) })
   const applications = useQuery({ queryKey: [...key, "mine"], enabled: mine, queryFn: ({ signal }) => api.applications(signal) })
-  if (mine) return <DirectorySurface title="Application history">
-    {applications.isPending ? <p className="p-4" role="status">Loading your applications…</p> : applications.error ? <Alert variant="destructive">{applications.error.message}</Alert>
-      : applications.data?.length ? <DirectoryRows rows={applications.data} label="My Applications" columns={[
-        { key: "title", label: "Vacancy", primary: true, cell: x => <div>{x.vacancyTitle}<div className="text-xs text-muted-foreground">{x.number}</div></div> },
-        { key: "status", label: "Status", cell: x => x.stage },
-        { key: "date", label: "Applied", cell: x => new Date(x.submittedAtUtc).toLocaleDateString() },
-      ]} /> : <EmptyState icon={<Briefcase />} title="No internal applications" />}
-  </DirectorySurface>
+  const offers = useQuery({ queryKey: [...key, "offers"], enabled: mine, queryFn: ({ signal }) => api.offers(signal) })
+  if (mine) return <>
+    <DirectorySurface title="Application history">
+      {applications.isPending ? <p className="p-4" role="status">Loading your applications…</p> : applications.error ? <Alert variant="destructive">{applications.error.message}</Alert>
+        : applications.data?.length ? <DirectoryRows rows={applications.data} label="My Applications" columns={[
+          { key: "title", label: "Vacancy", primary: true, cell: x => <div>{x.vacancyTitle}<div className="text-xs text-muted-foreground">{x.number}</div></div> },
+          { key: "status", label: "Status", cell: x => x.stage },
+          { key: "date", label: "Applied", cell: x => new Date(x.submittedAtUtc).toLocaleDateString() },
+        ]} /> : <EmptyState icon={<Briefcase />} title="No internal applications" />}
+    </DirectorySurface>
+    <section className="space-y-3">
+      <h2 className="text-lg font-semibold">Job offers</h2>
+      {offers.isPending ? <p role="status">Loading job offers…</p> : offers.error ? <Alert variant="destructive">{offers.error.message}</Alert>
+        : offers.data?.length ? <div className="divide-y rounded-lg border">
+          {offers.data.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
+            <div><p className="font-medium">{item.offer.vacancyTitle}</p>
+              <p className="text-sm text-muted-foreground">{item.offer.number} · {item.offer.status} · Respond by {item.offer.validThrough}</p></div>
+            <Button type="button" variant="outline" onClick={() => setSelectedOffer(item)}>
+              {item.offer.status === "Issued" ? "Review and respond" : "View offer"}
+            </Button>
+          </div>)}
+        </div> : <EmptyState icon={<Briefcase />} title="No job offers" />}
+    </section>
+    {selectedOffer && <InternalOfferReview item={selectedOffer} api={api}
+      onClose={() => setSelectedOffer(null)} onUpdated={() => client.invalidateQueries({ queryKey: [...key, "offers"] })} />}
+  </>
   return <>
     <DirectorySurface title="Open to employees" toolbar={<JobFilters search={search} arrangement={arrangement}
       setSearch={value => { setSearch(value); setPage(0) }} setArrangement={value => { setArrangement(value); setPage(0) }} />}>
@@ -60,6 +83,43 @@ function InternalWorkspace({ company, mine, canApply }: { company: string; mine:
     </DirectorySurface>
     {posting && <InternalApplication key={posting} company={company} posting={posting} canApply={canApply} onClose={() => setPosting(null)} />}
   </>
+}
+
+function InternalOfferReview({ item, api, onClose, onUpdated }: {
+  item: InternalJobOfferItem; api: ReturnType<typeof internalCareers>
+  onClose: () => void; onUpdated: () => Promise<unknown>
+}) {
+  const [reasonId, setReasonId] = useState("")
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const offer = item.offer
+  async function respond(accept: boolean) {
+    setBusy(true); setError("")
+    try { await api.respondToOffer(item.id, accept, accept ? null : reasonId); await onUpdated(); onClose() }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to submit your offer response.") }
+    finally { setBusy(false) }
+  }
+  return <Dialog title={`Job offer · ${offer.number}`} onClose={() => { if (!busy) onClose() }}>
+    <div className="space-y-4">
+      <p>{offer.vacancyTitle} · {offer.status}</p>
+      <p><strong>Proposed start date:</strong> {offer.proposedStartDate}</p>
+      <p><strong>Compensation:</strong> {offer.currency} {offer.compensation.toLocaleString()}</p>
+      {offer.benefitsSummary && <section><h2 className="font-medium">Benefits</h2><p className="whitespace-pre-wrap">{offer.benefitsSummary}</p></section>}
+      <section><h2 className="font-medium">Terms and conditions</h2><p className="whitespace-pre-wrap">{offer.terms}</p></section>
+      <p className="text-sm">Respond by {offer.validThrough}.</p>
+      {error && <Alert variant="destructive">{error}</Alert>}
+      {offer.status === "Issued" && <>
+        <Button type="button" disabled={busy} onClick={() => void respond(true)}>Accept offer</Button>
+        <FormField label="Decline reason" htmlFor={`internal-offer-reason-${item.id}`}>
+          <Select id={`internal-offer-reason-${item.id}`} value={reasonId} onChange={event => setReasonId(event.target.value)}>
+            <option value="">Select a reason</option>
+            {offer.declineReasons.map(reason => <option key={reason.id} value={reason.id}>{reason.name}</option>)}
+          </Select>
+        </FormField>
+        <Button type="button" variant="outline" disabled={busy || !reasonId} onClick={() => void respond(false)}>Decline offer</Button>
+      </>}
+    </div>
+  </Dialog>
 }
 
 function InternalApplication({ company, posting, canApply, onClose }: { company: string; posting: string; canApply: boolean; onClose: () => void }) {

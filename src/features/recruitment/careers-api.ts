@@ -1,6 +1,7 @@
 import { apiRequest } from "@/services/api-client"
 import type { CandidateApplication } from "./candidate-api"
 import type { Compensation } from "./manpower-api"
+import type { InternalJobOfferItem } from "./job-offers-api"
 
 export const arrangementName = (value: string) => value === "OnSite" ? "Onsite" : value
 
@@ -53,6 +54,11 @@ export function internalCareers(companyId: string) {
     get: (posting: string, signal: AbortSignal) => apiRequest<CareerOpening>(`${root}/${posting}`, read(signal)),
     options: (signal: AbortSignal) => apiRequest<{ employeeName: string; documents: { id: string; name: string; versionId: string }[] }>(`${root}/options`, read(signal)),
     applications: (signal: AbortSignal) => apiRequest<CandidateApplication[]>(`${root}/applications`, read(signal)),
+    offers: (signal: AbortSignal) => apiRequest<InternalJobOfferItem[]>(`${root}/offers`, read(signal)),
+    respondToOffer: (offerId: string, accept: boolean, declineReasonId: string | null) =>
+      apiRequest<{ reference: string; status: string; respondedAtUtc: string }>(`/api/recruitment/offers/${offerId}/response`, {
+        method: "POST", companyId, body: { accessCode: null, accept, declineReasonId },
+      }),
     apply: (posting: string, body: { submissionKey: string; privacyVersion: string; consent: boolean; employeeDocumentIds: string[] }) =>
       apiRequest<CandidateApplication>(`${root}/${posting}/apply`, { method: "POST", companyId, body }),
   }
