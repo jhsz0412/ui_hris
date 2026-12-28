@@ -324,9 +324,17 @@ it("shows source-owned contracts, movements and authorized relations in the same
     if (url.endsWith(`/api/organization/employees/${EMP_ID}`)) return jsonResponse(makeEmployee())
     if (url.endsWith(`/api/organization/employees/${EMP_ID}/completeness`))
       return jsonResponse(makeCompleteness())
+    if (url.endsWith("/api/personnel/contracts/contract-1/attachments")) return jsonResponse([{
+      id: "contract-file-1", fileName: "signed-contract.pdf", contentType: "application/pdf",
+      fileSize: 4096, uploadedAtUtc: "2024-01-02T00:00:00Z",
+    }])
     if (url.includes("/api/personnel/contracts?employeeId=")) return jsonResponse([{
       id: "contract-1", contractNumber: "CON-001", contractTypeName: "Regular",
       startDate: "2024-01-01", endDate: null, jobTitle: "HR Officer", status: "Active",
+    }])
+    if (url.endsWith("/api/personnel/movements/movement-1/attachments")) return jsonResponse([{
+      id: "movement-file-1", fileName: "promotion-approval.pdf", contentType: "application/pdf",
+      fileSize: 2048, uploadedAtUtc: "2025-01-01T00:00:00Z",
     }])
     if (url.includes("/api/personnel/movements?employeeId=")) return jsonResponse([{
       id: "movement-1", movementNumber: "MOV-001", movementTypeName: "Promotion",
@@ -349,8 +357,10 @@ it("shows source-owned contracts, movements and authorized relations in the same
   expect(await screen.findByRole("heading", { name: "Juan Dela Cruz" }, { timeout: 3000 })).toBeTruthy()
   fireEvent.click(screen.getByRole("tab", { name: "Contracts" }))
   expect(await screen.findByText(/CON-001/)).toBeTruthy()
+  expect(await screen.findByText("signed-contract.pdf")).toBeTruthy()
   fireEvent.click(screen.getByRole("tab", { name: "Movements" }))
   expect(await screen.findByText(/MOV-001/)).toBeTruthy()
+  expect(await screen.findByText("promotion-approval.pdf")).toBeTruthy()
   fireEvent.click(screen.getByRole("tab", { name: "Relations" }))
   expect(await screen.findByText(/ER-001/)).toBeTruthy()
   expect(calls.some(url => url.includes("employeeId=" + EMP_ID))).toBe(true)
