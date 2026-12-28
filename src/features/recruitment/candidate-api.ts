@@ -11,7 +11,7 @@ export type Background = { education: Education[]; employment: Employment[]; cer
 export type CandidateProfile = { firstName: string | null; lastName: string | null; email: string | null; phone: string | null;
   address: string | null; sourceId: string | null; background: Background }
 export type CandidateSummary = { id: string; number: string; name: string; internal: boolean; sourceId: string | null; talentCategoryId: string | null;
-  availability: Availability; disposition: "Active" | "Archived" | "Merged"; mergedIntoId: string | null; tags: string[]; rowVersion: string }
+  availability: Availability; disposition: "Active" | "Archived" | "Merged" | "Disposed"; mergedIntoId: string | null; tags: string[]; rowVersion: string }
 export type CandidateOptions = { sources: Option[]; talentCategories: Option[]; employees: (Option & { employeeNumber: string; eligible: boolean })[] }
 export type CandidateFile = { id: string; originalCandidateId: string; name: string; purpose: string; contentType: string; size: number; uploadedAtUtc: string }
 export type CandidateNote = { id: string; text: string; confidential: boolean; occurredAtUtc: string }

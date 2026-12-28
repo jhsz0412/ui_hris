@@ -139,7 +139,7 @@ function CandidateDetail({ id, company, permissions, options, onOpen, onEdit, on
           </>}
           {permissions.manage && !merged && <Button type="button" variant="outline" onClick={() => setMode("archive")}>{active ? "Archive" : "Restore"}</Button>}
           {active && permissions.privacy && <Button type="button" variant="outline" onClick={() => setMode("consent")}>Record consent</Button>}
-          {permissions.privacy && !merged && <Button type="button" variant="outline" onClick={() => setMode("retention")}>Retention and hold</Button>}
+          {permissions.privacy && item.summary.disposition !== "Disposed" && <Button type="button" variant="outline" onClick={() => setMode("retention")}>Retention and hold</Button>}
           {active && permissions.merge && <Button type="button" variant="outline" onClick={() => setMode("merge")}>Review possible duplicates</Button>}
         </div>
         <dl className="grid gap-2 text-sm sm:grid-cols-2">
@@ -236,6 +236,7 @@ function CandidateAction({ mode, item, company, permissions, options, busy, act,
     </>, save: () => api.consent(item, notice, recruitmentConsent, talentConsent, reason) },
     retention: { label: "Save retention policy", fields: <>
       <FormField label="Retain until" htmlFor={`${field}-retention`}><Input id={`${field}-retention`} type="date" value={retention} onChange={event => setRetention(event.target.value)} /></FormField>
+      <p className="text-sm text-muted-foreground">Eligible profiles are anonymized automatically on this date using the company’s local business date. Legal holds, active applications, and HRIS-linked hires are protected. Merged profiles wait until all linked profiles have due dates. Leave blank to disable automatic disposal.</p>
       <label className="flex items-center gap-2 text-sm"><Checkbox checked={hold} onChange={event => setHold(event.target.checked)} /> Legal hold</label>
     </>, save: () => api.retention(item, retention || null, hold, reason) },
     archive: { label: item.summary.disposition === "Archived" ? "Restore candidate" : "Archive candidate", save: () => api.archive(item, reason) },
