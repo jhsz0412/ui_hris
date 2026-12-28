@@ -12,6 +12,8 @@ Select one company and open **Recruitment Management → Recruitment Settings** 
 
 **Candidates** (`/recruitment/candidates`) provides profiles, private documents, notes and a record of applications to individual vacancies. **Talent Pool** (`/recruitment/talent-pool`) uses the same profiles and filters candidates by availability and the categories they have consented to join. Duplicate review requires a separate merge grant and a recorded reason.
 
+Public careers start at `/careers` or `/careers/:company`. The flow includes public job search, company privacy notices, verified online applications, optional resumes and a private tracking code. Authenticated employees use **Internal Job Opportunities** (`/recruitment/opportunities`) and **My Applications** (`/recruitment/my-applications`). These use the selected company employment and let employees select eligible documents already in Employee Files.
+
 ## Employees and Biometrics IDs
 
 Employees can optionally store a company-scoped Biometrics ID of up to 50 characters. Enter it in the **Biometrics ID** field on the employee create or edit form. Leading zeros are preserved, whitespace is trimmed on save, and a blank value is submitted as `null`. The ID appears on the employee directory row, details dialog, profile overview and employment tab. The directory search matches employee number, name or Biometrics ID. Reusing an ID previously assigned to another employee is rejected by the API. Saving requires the existing employee write permissions.

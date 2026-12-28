@@ -14,6 +14,7 @@ const RecoveryPage = lazy(() => import("@/features/auth/pages/RecoveryPage"))
 const SsoCompletePage = lazy(() => import("@/features/auth/pages/SsoCompletePage"))
 const EmployeeProfilePage = lazy(() => import("@/features/organization/employees/pages/EmployeeProfilePage"))
 const EmployeeSelfServicePage = lazy(() => import("@/features/organization/employees/pages/EmployeeSelfServicePage"))
+const CareersRouter = lazy(() => import("@/features/recruitment/CareersRouter"))
 
 const recoveryRoutes = ["forgot-password", "reset-password", "verify-email", "accept-invitation"] as const
 
@@ -21,7 +22,7 @@ export default function AppRouter() {
   const { session, challenge } = useAuth()
   const { pathname } = useLocation()
   const [restoring, setRestoring] = useState(() =>
-    !session && !challenge && pathname !== "/sso/complete" && !recoveryRoutes.some(route => pathname === "/" + route))
+    !session && !challenge && pathname !== "/sso/complete" && !/^\/careers(?:\/|$)/i.test(pathname) && !recoveryRoutes.some(route => pathname === "/" + route))
   const client = useQueryClient()
   useEffect(() => {
     if (restoring) void refreshSession().finally(() => setRestoring(false))
@@ -43,6 +44,7 @@ export default function AppRouter() {
   }, [session, client])
   if (restoring) return <p role="status">Checking session…</p>
   return <Routes>
+    <Route path="/careers/*" element={<Suspense fallback={<p role="status">Loading careers…</p>}><CareersRouter /></Suspense>} />
     {recoveryRoutes.map(action => <Route key={action} path={"/" + action} element={
       <Suspense fallback={<p role="status">Loading page…</p>}><RecoveryPage key={action} action={action}/></Suspense>
     }/>)}

@@ -7,22 +7,24 @@ export type RequestOptions = {
   signal?: AbortSignal
   companyId?: string | null
   companyIds?: string[]
+  credentials?: RequestCredentials
 }
 
 export async function send(path: string, options: RequestOptions, token?: string) {
   const { method = "GET", body, signal } = options
+  const multipart = body instanceof FormData
   return fetch(base + path, {
     method,
     signal,
-    credentials: "include",
+    credentials: options.credentials ?? "include",
     headers: {
       "X-HRIS-CSRF": "1",
       ...(options.companyId && { "X-Company-Id": options.companyId }),
       ...(options.companyIds?.length && { "X-Company-Ids": options.companyIds.join(",") }),
-      ...(body !== undefined && { "Content-Type": "application/json" }),
+      ...(body !== undefined && !multipart && { "Content-Type": "application/json" }),
       ...(token && { Authorization: "Bearer " + token }),
     },
-    body: JSON.stringify(body),
+    body: multipart ? body : JSON.stringify(body),
   }).catch(error => {
     if (signal?.aborted) throw error
     throw new Error("Cannot reach the server. Check your connection and try again.")

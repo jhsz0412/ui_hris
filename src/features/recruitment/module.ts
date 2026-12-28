@@ -53,6 +53,22 @@ export default {
     icon: Users,
     page: lazy(() => import("./CandidatesPage")),
   }, {
+    path: "/recruitment/opportunities",
+    permission: "recruitment.opportunities.own",
+    label: "Internal Job Opportunities",
+    title: "Internal Job Opportunities",
+    detail: "View and apply to vacancies open to employees.",
+    icon: Briefcase,
+    page: lazy(() => import("./InternalOpportunitiesPage")),
+  }, {
+    path: "/recruitment/my-applications",
+    permission: "recruitment.opportunities.own",
+    label: "My Applications",
+    title: "My Applications",
+    detail: "Track your internal applications.",
+    icon: FileText,
+    page: lazy(() => import("./InternalOpportunitiesPage")),
+  }, {
     path: "/recruitment/settings",
     permission: "recruitment.settings.read",
     label: "Recruitment Settings",

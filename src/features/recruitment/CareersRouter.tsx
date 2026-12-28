@@ -1,0 +1,209 @@
+import { useEffect, useId, useState, type FormEvent } from "react"
+import { Link, Route, Routes, useNavigate, useParams } from "react-router-dom"
+import { useQuery } from "@tanstack/react-query"
+import { Briefcase } from "lucide-react"
+import { Alert } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
+import { EmptyState } from "@/components/ui/empty-state"
+import { FormField } from "@/components/ui/form-field"
+import { Input } from "@/components/ui/input"
+import { PageHeader } from "@/components/ui/page-header"
+import { arrangementName, publicCareers, type CareerStatus, type Confirmation } from "./careers-api"
+import { JobContent, JobFilters } from "./CareerContent"
+import { RecruitmentPages } from "./RecruitmentListControls"
+
+const size = 25
+const pathFor = (company: string) => `/careers/${encodeURIComponent(company)}`
+
+export default function CareersRouter() {
+  return <main className="min-h-screen bg-background text-foreground">
+    <div className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
+      <nav aria-label="Careers" className="text-sm"><Link className="font-medium underline" to="/careers">Careers</Link></nav>
+      <Routes>
+        <Route index element={<CompanySearch />} />
+        <Route path=":company" element={<PublicJobs />} />
+        <Route path=":company/jobs/:posting" element={<PublicJob />} />
+        <Route path=":company/jobs/:posting/apply" element={<PublicApply />} />
+        <Route path=":company/tracking" element={<Tracking />} />
+      </Routes>
+    </div>
+  </main>
+}
+
+function CompanySearch() {
+  const navigate = useNavigate()
+  const [code, setCode] = useState("")
+  return <>
+    <PageHeader title="Careers" />
+    <form className="flex max-w-md flex-wrap items-end gap-3" onSubmit={event => { event.preventDefault(); if (code.trim()) navigate(pathFor(code.trim())) }}>
+      <FormField label="Company code" htmlFor="careers-company" required><Input id="careers-company" value={code} required maxLength={30}
+        onChange={event => setCode(event.target.value)} /></FormField>
+      <Button type="submit">Find jobs</Button>
+    </form>
+  </>
+}
+
+function PublicJobs() {
+  const { company = "" } = useParams()
+  const [page, setPage] = useState(0)
+  const [search, setSearch] = useState("")
+  const [arrangement, setArrangement] = useState("")
+  const jobs = useQuery({ queryKey: ["public-careers", company, search, arrangement, page],
+    queryFn: ({ signal }) => publicCareers(company).jobs(search, arrangement, page * size, signal) })
+  return <>
+    <PageHeader title={jobs.data?.company ? `${jobs.data.company} careers` : "Open jobs"}
+      actions={<Link className="text-sm underline" to={`${pathFor(company)}/tracking`}>Track application</Link>} />
+    <JobFilters search={search} arrangement={arrangement} setSearch={value => { setSearch(value); setPage(0) }}
+      setArrangement={value => { setArrangement(value); setPage(0) }} />
+    {jobs.isPending ? <p role="status">Loading jobs…</p> : jobs.error ? <Alert variant="destructive">{jobs.error.message}</Alert>
+      : jobs.data?.jobs.length ? <ul className="divide-y rounded-xl border bg-card">{jobs.data.jobs.map(job =>
+        <li className="space-y-2 p-4" key={job.postingId}>
+          <Link className="font-medium underline" to={`${pathFor(company)}/jobs/${job.postingId}`}>{job.title}</Link>
+          <p className="text-sm text-muted-foreground">{arrangementName(job.workArrangement)} · Closes {job.closesOn}</p>
+          <p className="line-clamp-2 text-sm">{job.summary}</p>
+        </li>)}</ul> : <EmptyState icon={<Briefcase />} title="No open jobs match your search" />}
+    <RecruitmentPages page={page} size={size} onChange={setPage} canAdvance={jobs.data?.jobs.length === size} />
+  </>
+}
+
+function usePublicOpening(company: string, posting: string) {
+  return useQuery({ queryKey: ["public-careers", company, "job", posting], retry: false,
+    queryFn: ({ signal }) => publicCareers(company).get(posting, signal) })
+}
+
+function PublicJob() {
+  const { company = "", posting = "" } = useParams()
+  const job = usePublicOpening(company, posting)
+  return <>
+    <Link className="text-sm underline" to={pathFor(company)}>Back to open jobs</Link>
+    {job.isPending ? <p role="status">Loading job…</p> : job.error ? <Alert variant="destructive">{job.error.message}</Alert> : job.data && <>
+      <PageHeader title={job.data.job.title} />
+      <JobContent opening={job.data} />
+      {job.data.applicationsEnabled ? <Link className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
+        to={`${pathFor(company)}/jobs/${posting}/apply`}>Apply for this job</Link> : <Alert>Online applications are currently unavailable.</Alert>}
+    </>}
+  </>
+}
+
+function PublicApply() {
+  const { company = "", posting = "" } = useParams()
+  const api = publicCareers(company)
+  const job = usePublicOpening(company, posting)
+  const field = useId()
+  const [verification] = useState(() => new URLSearchParams(window.location.hash.slice(1)).get("verify") ?? "")
+  const [submitKey] = useState(() => crypto.randomUUID())
+  const [email, setEmail] = useState("")
+  const [sent, setSent] = useState(false)
+  const [firstName, setFirst] = useState("")
+  const [lastName, setLast] = useState("")
+  const [phone, setPhone] = useState("")
+  const [earlierCode, setEarlierCode] = useState("")
+  const [consent, setConsent] = useState(false)
+  const [result, setResult] = useState<Confirmation | null>(null)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const [resume, setResume] = useState<File | null>(null)
+  const [uploaded, setUploaded] = useState(false)
+  const contact = useQuery({ queryKey: ["public-careers", company, "contact", posting, submitKey], retry: false,
+    enabled: Boolean(verification), queryFn: ({ signal }) => api.contact(posting, verification, signal), gcTime: 0, refetchOnWindowFocus: false })
+  useEffect(() => {
+    if (verification && window.location.hash) window.history.replaceState(window.history.state, "", window.location.pathname + window.location.search)
+  }, [verification])
+
+  async function act(event: FormEvent, action: () => Promise<void>) {
+    event.preventDefault()
+    setBusy(true)
+    setError("")
+    try { await action() }
+    catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to complete this action.") }
+    finally { setBusy(false) }
+  }
+
+  return <>
+    <Link className="text-sm underline" to={`${pathFor(company)}/jobs/${posting}`}>Back to job details</Link>
+    <PageHeader title={job.data ? `Apply for ${job.data.job.title}` : "Apply for a job"} />
+    {job.error && <Alert variant="destructive">{job.error.message}</Alert>}
+    {result ? <section className="space-y-4 rounded-xl border p-4">
+      <h2 className="font-medium">Submission received</h2><p>Reference {result.reference}</p>
+      <FormField label="Private tracking code" htmlFor={`${field}-access`}><Input id={`${field}-access`} value={result.accessCode} readOnly autoComplete="off" /></FormField>
+      <p className="text-sm">Keep a private copy. This code expires {new Date(result.accessExpiresAtUtc).toLocaleDateString()}.</p>
+      {!uploaded ? <form className="flex flex-wrap items-end gap-3" onSubmit={event => void act(event, async () => {
+        if (!resume) return
+        await api.upload(result.accessCode, resume)
+        setUploaded(true)
+      })}>
+        <FormField label="Resume (optional)" htmlFor={`${field}-resume`}><Input id={`${field}-resume`} type="file" accept=".pdf,.png,.jpg,.jpeg,.docx"
+          onChange={event => setResume(event.target.files?.[0] ?? null)} disabled={busy} /></FormField>
+        <Button type="submit" disabled={!resume || busy}>Attach resume</Button>
+      </form> : <Alert>Resume received.</Alert>}
+    </section> : job.isPending ? <p role="status">Loading application…</p>
+      : job.data && !job.data.applicationsEnabled ? <Alert>Online applications are currently unavailable.</Alert>
+      : job.data && !verification ? <form className="max-w-lg space-y-3" onSubmit={event => void act(event, async () => { await api.verify(posting, email); setSent(true) })}>
+        <FormField label="Email address" htmlFor={`${field}-email`} required><Input id={`${field}-email`} type="email" autoComplete="email"
+          required value={email} onChange={event => setEmail(event.target.value)} /></FormField>
+        <Button type="submit" disabled={busy}>{sent ? "Request another verification link" : "Request verification link"}</Button>
+        {sent && <Alert>Check your inbox for a verification link. Wait two minutes before requesting another.</Alert>}
+      </form> : job.data && verification && contact.isPending ? <p role="status">Checking your verification link…</p>
+        : contact.error ? <Alert variant="destructive">This verification link is unavailable. Return to the posting to request a new link.</Alert>
+        : job.data && contact.data && <form className="max-w-xl space-y-4" onSubmit={event => void act(event, async () => {
+          if (!job.data) return
+          setResult(await api.apply(posting, { verificationCode: verification, earlierAccessCode: earlierCode.trim() || undefined,
+            submissionKey: submitKey, firstName, lastName, phone: phone || undefined, privacyVersion: job.data.privacyVersion, consent }))
+        })}>
+          <p className="text-sm">Verified email: {contact.data.email}</p>
+          {!earlierCode.trim() && <><div className="grid gap-3 sm:grid-cols-2">
+            <FormField label="First name" htmlFor={`${field}-first`} required><Input id={`${field}-first`} autoComplete="given-name" value={firstName}
+              maxLength={100} required onChange={event => setFirst(event.target.value)} /></FormField>
+            <FormField label="Last name" htmlFor={`${field}-last`} required><Input id={`${field}-last`} autoComplete="family-name" value={lastName}
+              maxLength={100} required onChange={event => setLast(event.target.value)} /></FormField>
+          </div>
+          <FormField label="Phone" htmlFor={`${field}-phone`}><Input id={`${field}-phone`} type="tel" autoComplete="tel" value={phone}
+            maxLength={40} onChange={event => setPhone(event.target.value)} /></FormField></>}
+          <details className="space-y-2"><summary className="cursor-pointer text-sm">Use an existing candidate profile</summary>
+            <FormField label="Earlier application tracking code" htmlFor={`${field}-earlier`}>
+              <Input id={`${field}-earlier`} type="password" autoComplete="off" value={earlierCode} maxLength={64} onChange={event => setEarlierCode(event.target.value)} />
+            </FormField>
+          </details>
+          <section className="space-y-1 text-sm"><h2 className="font-medium">Privacy notice</h2><p className="whitespace-pre-wrap">{job.data.privacyNotice}</p></section>
+          <label className="flex items-center gap-2 text-sm"><Checkbox required checked={consent} onChange={event => setConsent(event.target.checked)} /> I consent to processing for this application.</label>
+          <Button type="submit" disabled={busy || !consent}>Submit application</Button>
+        </form>}
+    {error && <Alert variant="destructive">{error}</Alert>}
+  </>
+}
+
+function Tracking() {
+  const { company = "" } = useParams()
+  const api = publicCareers(company)
+  const [code, setCode] = useState("")
+  const [status, setStatus] = useState<CareerStatus | null>(null)
+  const [revoked, setRevoked] = useState(false)
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  async function action(revoke: boolean) {
+    setBusy(true)
+    setStatus(null)
+    setRevoked(false)
+    setError("")
+    try {
+      if (revoke) { await api.revoke(code.trim()); setCode(""); setRevoked(true) }
+      else setStatus(await api.track(code.trim()))
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to read this tracking code.") }
+    finally { setBusy(false) }
+  }
+  return <>
+    <Link className="text-sm underline" to={pathFor(company)}>Back to open jobs</Link>
+    <PageHeader title="Track application" />
+    <form className="max-w-lg space-y-3" onSubmit={event => { event.preventDefault(); void action(false) }}>
+      <FormField label="Private tracking code" htmlFor="careers-tracking" required><Input id="careers-tracking" type="password" autoComplete="off"
+        value={code} maxLength={64} required onChange={event => { setCode(event.target.value); setStatus(null) }} /></FormField>
+      <Button type="submit" disabled={busy}>Check status</Button>
+    </form>
+    {status && <div className="space-y-2 rounded-xl border p-4"><p>{status.reference} · {status.status}</p>
+      <p className="text-sm">Received {new Date(status.receivedAtUtc).toLocaleDateString()}</p>
+      <Button variant="outline" type="button" disabled={busy} onClick={() => void action(true)}>Disable this tracking code</Button></div>}
+    {revoked && <Alert>Tracking code disabled.</Alert>}
+    {error && <Alert variant="destructive">{error}</Alert>}
+  </>
+}
