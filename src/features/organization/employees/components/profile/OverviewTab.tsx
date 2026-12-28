@@ -1,5 +1,6 @@
 import { AlertCircle, ArrowRight, CheckCircle2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Skeleton } from "@/components/ui/skeleton"
@@ -26,6 +27,30 @@ export default function OverviewTab({
 }) {
   const completenessQuery = useEmployeeCompleteness(employee.id)
   const completeness = completenessQuery.data
+  const requirements = completeness?.documentRequirements ?? []
+  const documentMetrics = [
+    {
+      label: "Needs action",
+      count: requirements.filter(item =>
+        ["Missing", "GracePeriod", "Overdue", "Rejected", "NeedsCorrection"].includes(item.status)).length,
+      variant: "warning" as const,
+    },
+    {
+      label: "Pending verification",
+      count: requirements.filter(item => item.status === "PendingVerification").length,
+      variant: "muted" as const,
+    },
+    {
+      label: "Expiring",
+      count: requirements.filter(item => item.status === "Expiring").length,
+      variant: "warning" as const,
+    },
+    {
+      label: "Expired",
+      count: requirements.filter(item => item.status === "Expired").length,
+      variant: "destructive" as const,
+    },
+  ]
 
   return <div className="space-y-5">
     <div className="grid gap-4 sm:grid-cols-2">
@@ -94,6 +119,32 @@ export default function OverviewTab({
         </>
       ) : null}
     </Card>
+
+    {canReadDocuments && completeness?.documentsAccess && (
+      <Card role="region" aria-label="Document compliance summary" className="space-y-3 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h2 className="text-sm font-semibold text-foreground">Document compliance</h2>
+            <p className="text-xs text-muted-foreground">Summary of configured employee document requirements.</p>
+          </div>
+          <Button type="button" variant="outline" size="sm" onClick={() => onNavigateTab("requirements")}>
+            Review requirements
+          </Button>
+        </div>
+        {requirements.length === 0 ? (
+          <p className="text-sm text-muted-foreground">No configured document requirements.</p>
+        ) : (
+          <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+            {documentMetrics.map(metric => (
+              <div key={metric.label} className="flex items-center justify-between gap-2 rounded-md border border-border p-3">
+                <span className="text-sm text-muted-foreground">{metric.label}</span>
+                <Badge variant={metric.variant}>{metric.count}</Badge>
+              </div>
+            ))}
+          </div>
+        )}
+      </Card>
+    )}
 
     <Card className="space-y-3 p-4">
       <h2 className="text-sm font-semibold text-foreground">Personnel information</h2>

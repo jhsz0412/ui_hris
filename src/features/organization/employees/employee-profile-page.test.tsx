@@ -165,7 +165,19 @@ afterEach(() => {
 it("renders dedicated employee profile header, completeness overview, and lazy-loads tabs", async () => {
   const calls: string[] = []
   const employee = makeEmployee()
-  const completeness = makeCompleteness()
+  const completeness = makeCompleteness({
+    documentRequirements: ["Missing", "PendingVerification", "Expiring", "Expired"].map((status, index) => ({
+      documentTypeId: `document-type-${index}`,
+      documentTypeName: `Document ${index + 1}`,
+      status,
+      allowsExemption: false,
+      dueDate: null,
+      graceEndsOn: null,
+      expirationDate: null,
+      exemptionId: null,
+      exemptionRowVersion: null,
+    })),
+  })
   const profile = makeProfile()
   const perms = [
     "employees.read",
@@ -209,6 +221,12 @@ it("renders dedicated employee profile header, completeness overview, and lazy-l
   expect(screen.getByText("75%")).toBeTruthy()
   expect(screen.getByRole("progressbar", { name: "201 Records completeness" }).getAttribute("aria-valuenow")).toBe("75")
   expect(screen.getByText("Missing: NBI Clearance")).toBeTruthy()
+  const documentSummary = screen.getByRole("region", { name: "Document compliance summary" })
+  expect(within(documentSummary).getByText("Needs action")).toBeTruthy()
+  expect(within(documentSummary).getByText("Pending verification")).toBeTruthy()
+  expect(within(documentSummary).getByText("Expiring")).toBeTruthy()
+  expect(within(documentSummary).getByText("Expired")).toBeTruthy()
+  expect(within(documentSummary).getByRole("button", { name: "Review requirements" })).toBeTruthy()
 
   // Lazy-loading check: Overview must NOT fetch profile, assignments, history, or documents.
   expect(calls.some(u => u.includes("/profile"))).toBe(false)
