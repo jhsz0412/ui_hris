@@ -54,6 +54,8 @@ function documentsPath(employeeId: string): string {
   return `/api/organization/employees/${employeeId}/documents`
 }
 
+const myDocumentsPath = "/api/organization/me/documents"
+
 function appendUploadFields(
   form: FormData,
   fields: {
@@ -118,6 +120,14 @@ export async function getEmployeeDocuments(
   return parseDocuments(await apiRequest<unknown>(documentsPath(employeeId), { signal }))
 }
 
+export async function getMyEmployeeDocuments(signal?: AbortSignal): Promise<EmployeeDocument[]> {
+  return parseDocuments(await apiRequest<unknown>(myDocumentsPath, { signal }))
+}
+
+export async function getMyEmployeeDocumentTypes(signal?: AbortSignal): Promise<EmployeeDocumentType[]> {
+  return parseTypes(await apiRequest<unknown>("/api/organization/me/document-types", { signal }))
+}
+
 export async function uploadEmployeeDocument(
   employeeId: string,
   input: {
@@ -143,6 +153,26 @@ export async function uploadEmployeeDocument(
   })
   form.append("documentTypeId", input.documentTypeId)
   return parseDocument(await apiUpload<unknown>(documentsPath(employeeId), form, {
+    onProgress: input.onProgress,
+    signal: input.signal,
+  }))
+}
+
+export async function uploadMyEmployeeDocument(input: {
+  file: File
+  documentTypeId: string
+  issueDate?: string | null
+  issuingAuthority?: string | null
+  expirationDate?: string | null
+  remarks?: string | null
+  allowDuplicate?: boolean
+  onProgress?: (percent: number) => void
+  signal?: AbortSignal
+}): Promise<EmployeeDocument> {
+  const form = new FormData()
+  appendUploadFields(form, input)
+  form.append("documentTypeId", input.documentTypeId)
+  return parseDocument(await apiUpload<unknown>(myDocumentsPath, form, {
     onProgress: input.onProgress,
     signal: input.signal,
   }))
@@ -174,6 +204,25 @@ export async function replaceEmployeeDocument(
     rowVersion: input.rowVersion,
   })
   return parseDocument(await apiUpload<unknown>(`${documentsPath(employeeId)}/${documentId}/replace`, form, {
+    onProgress: input.onProgress,
+    signal: input.signal,
+  }))
+}
+
+export async function replaceMyEmployeeDocument(documentId: string, input: {
+  file: File
+  issueDate?: string | null
+  issuingAuthority?: string | null
+  expirationDate?: string | null
+  remarks?: string | null
+  allowDuplicate?: boolean
+  rowVersion: string
+  onProgress?: (percent: number) => void
+  signal?: AbortSignal
+}): Promise<EmployeeDocument> {
+  const form = new FormData()
+  appendUploadFields(form, input)
+  return parseDocument(await apiUpload<unknown>(`${myDocumentsPath}/${documentId}/replace`, form, {
     onProgress: input.onProgress,
     signal: input.signal,
   }))
@@ -250,6 +299,18 @@ export async function fetchDocumentContent(
 ): Promise<Blob> {
   return apiBlobRequest(
     `${documentsPath(employeeId)}/${documentId}/versions/${versionId}/content?disposition=${disposition}`,
+    signal,
+  )
+}
+
+export async function fetchMyDocumentContent(
+  documentId: string,
+  versionId: string,
+  disposition: "inline" | "attachment",
+  signal?: AbortSignal,
+): Promise<Blob> {
+  return apiBlobRequest(
+    `${myDocumentsPath}/${documentId}/versions/${versionId}/content?disposition=${disposition}`,
     signal,
   )
 }

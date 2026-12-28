@@ -10,6 +10,7 @@ import {
   getEmployeeDirectory,
   getEmployeeEmploymentHistory,
   getEmployees,
+  getMyEmployeeCompleteness,
   getSeparationReasons,
   getWorkLocations,
   updateEmployee,
@@ -61,6 +62,15 @@ export function useEmployeeCompleteness(id: string | null, enabled = true) {
     queryKey: employeeCompletenessQueryKey(id ?? ""),
     queryFn: ({ signal }) => getEmployeeCompleteness(id!, signal),
     enabled: Boolean(id) && enabled,
+    retry: false,
+  })
+}
+
+export function useMyEmployeeCompleteness(employeeId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ["organization", "employees", "self", employeeId ?? "", "completeness"],
+    queryFn: ({ signal }) => getMyEmployeeCompleteness(signal),
+    enabled: Boolean(employeeId) && enabled,
     retry: false,
   })
 }

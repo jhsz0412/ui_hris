@@ -60,6 +60,7 @@ export const employeeDocumentTypeSchema = z.object({
   description: z.string().nullable().optional(),
   category: z.string().default("OTHER"),
   isRequired: z.boolean().default(false),
+  allowsEmployeeSelfService: z.boolean().default(false),
   requiredDepartmentId: z.string().nullable().optional(),
   requiredPositionId: z.string().nullable().optional(),
   requiredEmploymentTypeId: z.string().nullable().optional(),
@@ -85,6 +86,7 @@ export type DocumentTypePayload = {
   description: string | null
   category: string
   isRequired: boolean
+  allowsEmployeeSelfService: boolean
   requiredDepartmentId: string | null
   requiredPositionId: string | null
   requiredEmploymentTypeId: string | null
@@ -173,6 +175,7 @@ export const documentTypeFormSchema = z.object({
     "PERSONNEL-ACTIONS", "EMPLOYEE-RELATIONS", "TRAINING", "MEDICAL", "SEPARATION", "OTHER",
   ]),
   isRequired: z.boolean(),
+  allowsEmployeeSelfService: z.boolean().default(false),
   requiredDepartmentId: z.string(),
   requiredPositionId: z.string(),
   requiredEmploymentTypeId: z.string(),
@@ -227,6 +230,7 @@ export function toDocumentTypePayload(values: DocumentTypeFormInput, rowVersion?
     description: values.description.trim() || null,
     category: values.category,
     isRequired: values.isRequired,
+    allowsEmployeeSelfService: values.allowsEmployeeSelfService,
     requiredDepartmentId: values.requiredDepartmentId || null,
     requiredPositionId: values.requiredPositionId || null,
     requiredEmploymentTypeId: values.requiredEmploymentTypeId || null,

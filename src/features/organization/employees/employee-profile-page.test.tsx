@@ -139,7 +139,7 @@ function jsonResponse(body: unknown, status = 200) {
   })
 }
 
-function makeAccount(permissions: string[]) {
+function makeAccount(permissions: string[], employeeId: string | null = null) {
   return {
     id: "user-1",
     username: "hr.admin",
@@ -147,7 +147,7 @@ function makeAccount(permissions: string[]) {
     roles: ["HR"],
     permissions,
     mustChangePassword: false,
-    employeeId: null,
+    employeeId,
     departmentId: null,
     authenticatorEnabled: false,
   }
@@ -222,6 +222,7 @@ it("renders dedicated employee profile header, completeness overview, and lazy-l
     expect(calls.some(u => u.includes("/assignments"))).toBe(true)
     expect(calls.some(u => u.includes("/employment-history"))).toBe(true)
   })
+
   expect(calls.some(u => u.includes("/profile"))).toBe(false)
 
   // Switch to Personal tab -> lazy-loads profile.
@@ -240,6 +241,66 @@ it("renders dedicated employee profile header, completeness overview, and lazy-l
   })
   fireEvent.click(screen.getByRole("tab", { name: "Requirements" }))
   expect(await screen.findByText("NBI Clearance")).toBeTruthy()
+})
+
+it("renders self-service documents through the existing Employee Files UI and self-scoped APIs", async () => {
+  const calls: string[] = []
+  const permissions = ["employees.documents.self.read", "employees.documents.self.manage"]
+  const completeness: EmployeeCompleteness = {
+    employeeId: EMP_ID,
+    percentage: 50,
+    privateAccess: false,
+    historyAccess: false,
+    documentsAccess: true,
+    sections: [
+      { key: "employment", label: "Employment information", isComplete: true, completedCount: 2, requiredCount: 2, missingItems: [] },
+      { key: "documents", label: "Supporting documents", isComplete: false, completedCount: 0, requiredCount: 1, missingItems: ["PDS (PendingVerification)"] },
+    ],
+    documentRequirements: [{
+      documentTypeId: "50000000-0000-0000-0000-000000000010",
+      documentTypeName: "Personal Data Sheet",
+      status: "PendingVerification",
+      allowsExemption: false,
+      dueDate: null,
+      graceEndsOn: null,
+      expirationDate: null,
+      exemptionId: null,
+      exemptionRowVersion: null,
+    }],
+  }
+
+  vi.stubGlobal("fetch", withCompanyFetch(vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    calls.push(url)
+    if (url.endsWith("/api/users/me")) return jsonResponse(makeAccount(permissions, EMP_ID))
+    if (url.endsWith("/api/navigation/tree")) return jsonResponse([])
+    if (url.endsWith("/api/organization/me/completeness")) return jsonResponse(completeness)
+    if (url.endsWith("/api/organization/me/documents")) return jsonResponse([])
+    if (url.endsWith("/api/organization/me/document-types")) return jsonResponse([{
+      id: "50000000-0000-0000-0000-000000000010",
+      code: "PDS",
+      name: "Personal Data Sheet",
+      allowsEmployeeSelfService: true,
+      createdAtUtc: "2026-01-15T00:00:00Z",
+    }])
+    return jsonResponse({}, 404)
+  })))
+
+  signInWithPermissions()
+  render(
+    <MemoryRouter initialEntries={["/organization/me"]}>
+      <AppProviders><AppRouter/></AppProviders>
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByRole("heading", { name: "My employee documents" }, { timeout: 3000 })).toBeTruthy()
+  expect(screen.getByRole("heading", { name: "My documents" })).toBeTruthy()
+  expect(await screen.findByText("Pending Verification")).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Upload document" })).toBeTruthy()
+  const requestPaths = calls.map(call => new URL(call, "http://localhost").pathname)
+  expect(requestPaths).toContain("/api/organization/me/documents")
+  expect(requestPaths).toContain("/api/organization/me/document-types")
+  expect(requestPaths).not.toContain(`/api/organization/employees/${EMP_ID}/documents`)
 })
 
 it("lets authorized Employee 201 users record reasoned requirement exemptions", async () => {

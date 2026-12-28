@@ -70,6 +70,13 @@ export async function getEmployeeCompleteness(
   return result.data
 }
 
+export async function getMyEmployeeCompleteness(signal?: AbortSignal): Promise<EmployeeCompleteness> {
+  const response = await apiRequest<unknown>("/api/organization/me/completeness", { signal })
+  const result = employeeCompletenessSchema.safeParse(response)
+  if (!result.success) throw new Error("The server returned invalid completeness data.")
+  return result.data
+}
+
 export async function createEmployee(values: EmployeePayload): Promise<Employee> {
   return parseEmployee(await apiRequest<unknown>("/api/organization/employees", {
     method: "POST",

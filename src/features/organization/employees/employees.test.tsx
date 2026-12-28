@@ -894,6 +894,7 @@ function installBackend(config: {
     if (path === "/api/organization/document-types" && method === "POST") {
       const body = parseBody<{
         code: string; name: string; description?: string | null; category: string; isRequired?: boolean;
+        allowsEmployeeSelfService?: boolean;
         requiresExpiration: boolean; expirationReminderDays: number; validityPeriodDays: number | null;
         maxFileSizeBytes: number | null;
         requiredDepartmentId: string | null; requiredPositionId: string | null;
@@ -910,6 +911,7 @@ function installBackend(config: {
         id: crypto.randomUUID(), code, name, description: body.description?.trim() || null,
         category: body.category,
         isRequired: body.isRequired ?? false,
+        allowsEmployeeSelfService: body.allowsEmployeeSelfService ?? false,
         requiredDepartmentId: body.requiredDepartmentId, requiredPositionId: body.requiredPositionId,
         requiredEmploymentTypeId: body.requiredEmploymentTypeId, requiredEmploymentStatusId: body.requiredEmploymentStatusId,
         dueWithinDays: body.dueWithinDays, gracePeriodDays: body.gracePeriodDays,
@@ -2914,6 +2916,7 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
   expect(typePosts).toHaveLength(1)
   expect(bodyOf<{
     code: string; name: string; description: string | null; category: string; isRequired: boolean;
+    allowsEmployeeSelfService: boolean;
     requiredDepartmentId: string | null; requiredPositionId: string | null;
     requiredEmploymentTypeId: string | null; requiredEmploymentStatusId: string | null;
     dueWithinDays: number | null; gracePeriodDays: number; allowsExemption: boolean;
@@ -2922,7 +2925,7 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
     allowedExtensions: string; isActive: boolean; sortOrder: number
   }>(typePosts[0])).toEqual({
     code: "MEDICAL", name: "Medical Record", description: "Annual medical examination",
-    category: "MEDICAL", isRequired: false,
+    category: "MEDICAL", isRequired: false, allowsEmployeeSelfService: false,
     requiredDepartmentId: null, requiredPositionId: null, requiredEmploymentTypeId: null,
     requiredEmploymentStatusId: null, dueWithinDays: null, gracePeriodDays: 0, allowsExemption: false,
     requiresExpiration: true, expirationReminderDays: 14, validityPeriodDays: 365,

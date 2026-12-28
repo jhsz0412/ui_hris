@@ -8,7 +8,7 @@ import { changePasswordSchema } from "@/features/auth/schemas/change-password-sc
 import { endSession } from "@/features/auth/api/session"
 import { Enrollment } from "@/features/auth/components/Mfa"
 import { Alert } from "@/components/ui/alert"
-import { Button } from "@/components/ui/button"
+import { Button, buttonVariants } from "@/components/ui/button"
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
@@ -17,7 +17,8 @@ import { Pagination } from "@/components/ui/pagination"
 import { Section } from "@/components/ui/section"
 import { accounts } from "@/features/auth/api/accounts"
 import { PasswordField } from "@/features/auth/components/PasswordField"
-import { useAccount } from "@/features/auth/hooks/use-account"
+import { Link } from "react-router-dom"
+import { useAccount, usePermission } from "@/features/auth/hooks/use-account"
 
 const sessionPageSize = 25
 
@@ -111,6 +112,7 @@ function SecurityActionsSection() {
 
 export default function AccountPage() {
   const { data } = useAccount()
+  const canReadSelfDocuments = usePermission("employees.documents.self.read")
   const { register, handleSubmit, formState: { errors } } = useForm({ resolver: zodResolver(changePasswordSchema) })
   const change = useMutation({
     mutationFn: accounts.changePassword,
@@ -122,6 +124,17 @@ export default function AccountPage() {
       title="My account"
       description={data ? `${data.username} · ${data.roles.join(", ") || "No roles assigned"}` : undefined}
     />
+    {canReadSelfDocuments && data?.employeeId && <Card>
+      <CardHeader>
+        <CardTitle>Employee documents</CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-sm text-muted-foreground">
+          Review your document requirements, submissions and verification results.
+        </p>
+        <Link className={buttonVariants({ variant: "outline" })} to="/organization/me">Open my documents</Link>
+      </CardContent>
+    </Card>}
     {data?.mustChangePassword && <Alert variant="warning" role="status">Change your password to unlock application access.</Alert>}
     <Card>
       <CardHeader>

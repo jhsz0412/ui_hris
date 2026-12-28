@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import { usePermission } from "@/features/auth/hooks/use-account"
 import { useDepartments } from "@/features/organization/departments/hooks/use-departments"
 import { useEmploymentStatuses, useEmploymentTypes } from "@/features/organization/employment/hooks/use-employment"
 import { usePositions } from "@/features/organization/positions/hooks/use-positions"
@@ -13,6 +14,9 @@ import {
   createDocumentType,
   deleteDocumentType,
   fetchDocumentContent,
+  fetchMyDocumentContent,
+  replaceMyEmployeeDocument,
+  uploadMyEmployeeDocument,
   reviewEmployeeDocument,
   replaceEmployeeDocument,
   setDocumentTypeStatus,
@@ -52,6 +56,7 @@ type TypeFormState = {
   description: string
   category: string
   isRequired: boolean
+  allowsEmployeeSelfService: boolean
   requiredDepartmentId: string
   requiredPositionId: string
   requiredEmploymentTypeId: string
@@ -119,14 +124,17 @@ export default function EmployeeDocumentsSection({
   canManage,
   canVerify,
   isArchived,
+  selfService = false,
 }: {
   employeeId: string
   canManage: boolean
   canVerify: boolean
   isArchived: boolean
+  selfService?: boolean
 }) {
-  const documentsQuery = useEmployeeDocuments(employeeId)
-  const typesQuery = useDocumentTypes(true)
+  const canSelfManage = usePermission("employees.documents.self.manage")
+  const documentsQuery = useEmployeeDocuments(employeeId, true, selfService)
+  const typesQuery = useDocumentTypes(true, selfService)
   const documents = useMemo(() => documentsQuery.data ?? [], [documentsQuery.data])
   const types = useMemo(
     () => [...(typesQuery.data ?? [])].sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name)),
@@ -152,6 +160,11 @@ export default function EmployeeDocumentsSection({
       (expirationFilter === "expiring" ? doc.isExpiringSoon : doc.isExpired))),
   [documents, expirationFilter])
   const editable = canManage && !isArchived
+  const canSubmitDocuments = selfService ? canSelfManage && !isArchived : editable
+  const canReplaceSelf = (document: EmployeeDocument) =>
+    document.verificationStatus === "Rejected" ||
+    document.verificationStatus === "NeedsCorrection" ||
+    (document.verificationStatus === "Verified" && (document.isExpired || document.isExpiringSoon))
 
   const [notice, setNotice] = useState("")
   const [actionError, setActionError] = useState("")
@@ -220,7 +233,9 @@ export default function EmployeeDocumentsSection({
       allowDuplicate: boolean
       onProgress: (percent: number) => void
     }
-  >(employeeId, variables => uploadEmployeeDocument(employeeId, variables))
+  >(employeeId, variables => selfService
+    ? uploadMyEmployeeDocument(variables)
+    : uploadEmployeeDocument(employeeId, variables))
 
   const replaceMutation = useEmployeeDocumentMutation<
     {
@@ -234,7 +249,9 @@ export default function EmployeeDocumentsSection({
       rowVersion: string
       onProgress: (percent: number) => void
     }
-  >(employeeId, variables => replaceEmployeeDocument(employeeId, variables.documentId, variables))
+  >(employeeId, variables => selfService
+    ? replaceMyEmployeeDocument(variables.documentId, variables)
+    : replaceEmployeeDocument(employeeId, variables.documentId, variables))
 
   const metadataMutation = useEmployeeDocumentMutation<{ documentId: string; values: DocumentMetadataPayload }>(
     employeeId,
@@ -277,7 +294,9 @@ export default function EmployeeDocumentsSection({
     }
     setPreviewLoading(key)
     try {
-      const blob = await fetchDocumentContent(employeeId, doc.id, version.id, "inline")
+      const blob = selfService
+        ? await fetchMyDocumentContent(doc.id, version.id, "inline")
+        : await fetchDocumentContent(employeeId, doc.id, version.id, "inline")
       if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current)
       const url = URL.createObjectURL(blob)
       previewUrlRef.current = url
@@ -304,7 +323,9 @@ export default function EmployeeDocumentsSection({
     }
     setDownloadingKey(key)
     try {
-      const blob = await fetchDocumentContent(employeeId, doc.id, version.id, "attachment")
+      const blob = selfService
+        ? await fetchMyDocumentContent(doc.id, version.id, "attachment")
+        : await fetchDocumentContent(employeeId, doc.id, version.id, "attachment")
       const url = URL.createObjectURL(blob)
       const anchor = document.createElement("a")
       anchor.href = url
@@ -566,6 +587,7 @@ export default function EmployeeDocumentsSection({
       description: "",
       category: "OTHER",
       isRequired: false,
+      allowsEmployeeSelfService: false,
       requiredDepartmentId: "",
       requiredPositionId: "",
       requiredEmploymentTypeId: "",
@@ -593,6 +615,7 @@ export default function EmployeeDocumentsSection({
       description: type.description ?? "",
       category: type.category,
       isRequired: type.isRequired,
+      allowsEmployeeSelfService: type.allowsEmployeeSelfService,
       requiredDepartmentId: type.requiredDepartmentId ?? "",
       requiredPositionId: type.requiredPositionId ?? "",
       requiredEmploymentTypeId: type.requiredEmploymentTypeId ?? "",
@@ -627,6 +650,7 @@ export default function EmployeeDocumentsSection({
       description: typeForm.description,
       category: typeForm.category,
       isRequired: typeForm.isRequired,
+      allowsEmployeeSelfService: typeForm.allowsEmployeeSelfService,
       requiredDepartmentId: typeForm.requiredDepartmentId,
       requiredPositionId: typeForm.requiredPositionId,
       requiredEmploymentTypeId: typeForm.requiredEmploymentTypeId,
@@ -699,27 +723,31 @@ export default function EmployeeDocumentsSection({
   return <div className="space-y-4">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div>
-        <h3 id="profile-documents-heading" className="text-sm font-semibold text-foreground">Personnel documents</h3>
+        <h3 id="profile-documents-heading" className="text-sm font-semibold text-foreground">
+          {selfService ? "My documents" : "Personnel documents"}
+        </h3>
         <p className="text-xs text-muted-foreground">
-          Private 201 records with upload validation, preview, download, replacement and version history.
+          {selfService
+            ? "Your available documents, verification results, expiration dates and version history."
+            : "Private 201 records with upload validation, preview, download, replacement and version history."}
         </p>
       </div>
-      {editable && <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm"
+      {(editable || canSubmitDocuments) && <div className="flex flex-wrap gap-2">
+        {editable && <Button type="button" variant="outline" size="sm"
           onClick={() => {
             setTypesOpen(open => !open)
             setTypeForm(null)
             setTypeError("")
           }}>
           {typesOpen ? "Hide document types" : "Manage document types"}
-        </Button>
-        <Button type="button" size="sm" onClick={() => {
+        </Button>}
+        {canSubmitDocuments && <Button type="button" size="sm" onClick={() => {
           setUploadOpen(open => !open)
           setUploadError("")
           setActionError("")
         }}>
           <Upload size={14} aria-hidden="true"/> {uploadOpen ? "Close upload" : "Upload document"}
-        </Button>
+        </Button>}
       </div>}
     </div>
 
@@ -742,7 +770,7 @@ export default function EmployeeDocumentsSection({
           </p>}
     </section>}
 
-    {editable && uploadOpen && <form onSubmit={handleUpload} className="space-y-3 rounded-lg border border-border bg-card p-4"
+    {canSubmitDocuments && uploadOpen && <form onSubmit={handleUpload} className="space-y-3 rounded-lg border border-border bg-card p-4"
       aria-label="Upload document form">
       <h4 className="text-sm font-semibold text-foreground">Upload document</h4>
       {uploadError && <Alert variant="destructive">{uploadError}</Alert>}
@@ -901,6 +929,12 @@ export default function EmployeeDocumentsSection({
             onChange={event => setTypeForm({ ...typeForm, sortOrder: event.target.value })}
             disabled={typeMutation.isPending}/>
         </FormField>
+        <label className="flex items-center gap-2 text-sm text-foreground">
+          <input type="checkbox" className="size-4 accent-primary" checked={typeForm.allowsEmployeeSelfService}
+            onChange={event => setTypeForm({ ...typeForm, allowsEmployeeSelfService: event.target.checked })}
+            disabled={typeMutation.isPending}/>
+          Employees may submit this document type for themselves
+        </label>
         <div className="grid gap-3 sm:grid-cols-2">
           <FormField label="Default validity (days)" htmlFor="document-type-validity-days"
             description="Optional policy value, up to 36500 days.">
@@ -1108,7 +1142,7 @@ export default function EmployeeDocumentsSection({
                       onClick={() => setHistoryId(historyId === doc.id ? null : doc.id)}>
                       <History size={12} aria-hidden="true"/> History ({doc.versionCount})
                     </Button>
-                    {editable && doc.status !== "Archived" && <Button type="button" variant="outline" size="xs"
+                    {((editable && doc.status !== "Archived") || (selfService && canReplaceSelf(doc))) && <Button type="button" variant="outline" size="xs"
                       aria-label={`Replace ${doc.originalFileName}`}
                       onClick={() => openReplacePanel(doc)}>
                       <Upload size={12} aria-hidden="true"/> Replace
@@ -1216,7 +1250,8 @@ export default function EmployeeDocumentsSection({
                   </div>
                 </form>}
 
-                {editable && replacingId === doc.id && <form onSubmit={event => handleReplace(event, doc)}
+                {((editable && doc.status !== "Archived") || (selfService && canReplaceSelf(doc))) &&
+                  replacingId === doc.id && <form onSubmit={event => handleReplace(event, doc)}
                   className="space-y-3 rounded-lg border border-border bg-muted/20 p-3" aria-label="Replace document form">
                   <h4 className="text-sm font-semibold text-foreground">Replace document</h4>
                   <p className="text-xs text-muted-foreground">
