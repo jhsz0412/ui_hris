@@ -2,6 +2,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import {
   getDocumentTypes,
   getEmployeeDocuments,
+  getRecruitmentCandidateFiles,
   getMyEmployeeDocumentTypes,
   getMyEmployeeDocuments,
 } from "@/features/organization/employees/api/employee-document-api"
@@ -27,6 +28,15 @@ export function useEmployeeDocuments(employeeId: string | null, enabled = true, 
   return useQuery({
     queryKey: selfService ? myEmployeeDocumentsQueryKey(employeeId ?? "") : employeeDocumentsQueryKey(employeeId ?? ""),
     queryFn: ({ signal }) => selfService ? getMyEmployeeDocuments(signal) : getEmployeeDocuments(employeeId!, signal),
+    enabled: Boolean(employeeId) && enabled,
+    retry: false,
+  })
+}
+
+export function useRecruitmentCandidateFiles(employeeId: string | null, enabled = true) {
+  return useQuery({
+    queryKey: ["organization", "employees", "detail", employeeId ?? "", "recruitment-candidate-files"],
+    queryFn: ({ signal }) => getRecruitmentCandidateFiles(employeeId!, signal),
     enabled: Boolean(employeeId) && enabled,
     retry: false,
   })

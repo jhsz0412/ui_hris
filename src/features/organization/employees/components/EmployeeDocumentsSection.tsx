@@ -15,6 +15,7 @@ import {
   deleteDocumentType,
   fetchDocumentContent,
   fetchMyDocumentContent,
+  downloadRecruitmentCandidateFile,
   replaceMyEmployeeDocument,
   uploadMyEmployeeDocument,
   reviewEmployeeDocument,
@@ -30,6 +31,7 @@ import {
   useDocumentTypes,
   useEmployeeDocumentMutation,
   useEmployeeDocuments,
+  useRecruitmentCandidateFiles,
 } from "@/features/organization/employees/hooks/use-employee-documents"
 import {
   DOCUMENT_FILE_ACCEPT,
@@ -133,7 +135,11 @@ export default function EmployeeDocumentsSection({
   selfService?: boolean
 }) {
   const canSelfManage = usePermission("employees.documents.self.manage")
+  const canReadDocuments = usePermission("employees.documents.read")
+  const canReadRecruitmentCandidates = usePermission("recruitment.candidates.read")
   const documentsQuery = useEmployeeDocuments(employeeId, true, selfService)
+  const recruitmentCandidateFilesQuery = useRecruitmentCandidateFiles(employeeId,
+    !selfService && canReadDocuments && canReadRecruitmentCandidates)
   const typesQuery = useDocumentTypes(true, selfService)
   const documents = useMemo(() => documentsQuery.data ?? [], [documentsQuery.data])
   const types = useMemo(
@@ -208,7 +214,26 @@ export default function EmployeeDocumentsSection({
   const [preview, setPreview] = useState<PreviewState | null>(null)
   const [previewLoading, setPreviewLoading] = useState<string | null>(null)
   const [downloadingKey, setDownloadingKey] = useState<string | null>(null)
+  const [downloadingCandidateFileId, setDownloadingCandidateFileId] = useState<string | null>(null)
   const previewUrlRef = useRef<string | null>(null)
+
+  async function downloadCandidateFile(fileId: string, fileName: string) {
+    setDownloadingCandidateFileId(fileId)
+    setActionError("")
+    try {
+      const blob = await downloadRecruitmentCandidateFile(employeeId, fileId)
+      const url = URL.createObjectURL(blob)
+      const anchor = window.document.createElement("a")
+      anchor.href = url
+      anchor.download = fileName
+      anchor.click()
+      window.setTimeout(() => URL.revokeObjectURL(url), 30_000)
+    } catch (error) {
+      setActionError(errorMessage(error, "Unable to download the Recruitment source file."))
+    } finally {
+      setDownloadingCandidateFileId(null)
+    }
+  }
 
   const [typesOpen, setTypesOpen] = useState(false)
   const [typeForm, setTypeForm] = useState<TypeFormState | null>(null)
@@ -1053,6 +1078,34 @@ export default function EmployeeDocumentsSection({
             </ul>}
       {typesQuery.isError && <Button type="button" variant="outline" size="sm"
         onClick={() => void typesQuery.refetch()} disabled={typesQuery.isFetching}>Retry</Button>}
+    </section>}
+
+    {!selfService && canReadDocuments && canReadRecruitmentCandidates && <section
+      aria-label="Recruitment source documents" className="space-y-2 rounded-lg border border-border bg-card p-3">
+      <div>
+        <h3 className="text-sm font-semibold">Recruitment source documents</h3>
+        <p className="text-xs text-muted-foreground">
+          Authorized references to original Recruitment files. Files remain owned by Recruitment and are not copied into Employee Files.
+        </p>
+      </div>
+      {recruitmentCandidateFilesQuery.isPending ? <p role="status">Loading source documents…</p>
+        : recruitmentCandidateFilesQuery.error ? <div className="space-y-2">
+          <Alert variant="destructive">{errorMessage(recruitmentCandidateFilesQuery.error, "Unable to load source documents.")}</Alert>
+          <Button type="button" variant="outline" size="sm"
+            onClick={() => void recruitmentCandidateFilesQuery.refetch()}
+            disabled={recruitmentCandidateFilesQuery.isFetching}>Retry</Button>
+        </div>
+          : recruitmentCandidateFilesQuery.data?.length ? <ul className="space-y-2">
+            {recruitmentCandidateFilesQuery.data.map(file => <li key={file.id}
+              className="flex flex-wrap items-center justify-between gap-2 rounded-md border p-2">
+              <span className="text-sm">{file.purpose}: {file.name}</span>
+              <Button type="button" size="sm" variant="outline"
+                disabled={downloadingCandidateFileId === file.id}
+                onClick={() => void downloadCandidateFile(file.id, file.name)}>
+                {downloadingCandidateFileId === file.id ? "Downloading…" : "Download"}
+              </Button>
+            </li>)}
+          </ul> : <p className="text-sm text-muted-foreground">No Recruitment source documents are linked to this employee.</p>}
     </section>}
 
     {documentsQuery.isPending

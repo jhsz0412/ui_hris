@@ -55,6 +55,17 @@ function documentsPath(employeeId: string): string {
 }
 
 const myDocumentsPath = "/api/organization/me/documents"
+const recruitmentSourcesPath = (employeeId: string) =>
+  `/api/recruitment/employees/${employeeId}/candidate-files`
+
+export type RecruitmentCandidateFile = {
+  id: string
+  name: string
+  purpose: string
+  contentType: string
+  size: number
+  uploadedAtUtc: string
+}
 
 function appendUploadFields(
   form: FormData,
@@ -118,6 +129,14 @@ export async function getEmployeeDocuments(
   signal?: AbortSignal,
 ): Promise<EmployeeDocument[]> {
   return parseDocuments(await apiRequest<unknown>(documentsPath(employeeId), { signal }))
+}
+
+export function getRecruitmentCandidateFiles(employeeId: string, signal?: AbortSignal) {
+  return apiRequest<RecruitmentCandidateFile[]>(recruitmentSourcesPath(employeeId), { signal })
+}
+
+export function downloadRecruitmentCandidateFile(employeeId: string, fileId: string) {
+  return apiBlobRequest(`${recruitmentSourcesPath(employeeId)}/${fileId}/content`)
 }
 
 export async function getMyEmployeeDocuments(signal?: AbortSignal): Promise<EmployeeDocument[]> {
