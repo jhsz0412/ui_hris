@@ -126,22 +126,33 @@ export default function EmployeeDocumentsSection({
 
   const [uploadOpen, setUploadOpen] = useState(false)
   const [uploadTypeId, setUploadTypeId] = useState("")
+  const [uploadIssueDate, setUploadIssueDate] = useState("")
+  const [uploadIssuingAuthority, setUploadIssuingAuthority] = useState("")
   const [uploadExpiration, setUploadExpiration] = useState("")
+  const [uploadRemarks, setUploadRemarks] = useState("")
   const [uploadFile, setUploadFile] = useState<File | null>(null)
   const [uploadFileError, setUploadFileError] = useState("")
   const [uploadError, setUploadError] = useState("")
+  const [allowDuplicateUpload, setAllowDuplicateUpload] = useState(false)
   const [uploadProgress, setUploadProgress] = useState<number | null>(null)
 
   const [replacingId, setReplacingId] = useState<string | null>(null)
   const [replaceFile, setReplaceFile] = useState<File | null>(null)
+  const [replaceIssueDate, setReplaceIssueDate] = useState("")
+  const [replaceIssuingAuthority, setReplaceIssuingAuthority] = useState("")
   const [replaceExpiration, setReplaceExpiration] = useState("")
+  const [replaceRemarks, setReplaceRemarks] = useState("")
   const [replaceFileError, setReplaceFileError] = useState("")
   const [replaceError, setReplaceError] = useState("")
+  const [allowDuplicateReplace, setAllowDuplicateReplace] = useState(false)
   const [replaceProgress, setReplaceProgress] = useState<number | null>(null)
 
   const [editingMetaId, setEditingMetaId] = useState<string | null>(null)
   const [metaTypeId, setMetaTypeId] = useState("")
+  const [metaIssueDate, setMetaIssueDate] = useState("")
+  const [metaIssuingAuthority, setMetaIssuingAuthority] = useState("")
   const [metaExpiration, setMetaExpiration] = useState("")
+  const [metaRemarks, setMetaRemarks] = useState("")
   const [metaError, setMetaError] = useState("")
 
   const [historyId, setHistoryId] = useState<string | null>(null)
@@ -159,11 +170,30 @@ export default function EmployeeDocumentsSection({
   }, [])
 
   const uploadMutation = useEmployeeDocumentMutation<
-    { file: File; documentTypeId: string; expirationDate: string | null; onProgress: (percent: number) => void }
+    {
+      file: File
+      documentTypeId: string
+      issueDate: string | null
+      issuingAuthority: string | null
+      expirationDate: string | null
+      remarks: string | null
+      allowDuplicate: boolean
+      onProgress: (percent: number) => void
+    }
   >(employeeId, variables => uploadEmployeeDocument(employeeId, variables))
 
   const replaceMutation = useEmployeeDocumentMutation<
-    { documentId: string; file: File; expirationDate: string | null; rowVersion: string; onProgress: (percent: number) => void }
+    {
+      documentId: string
+      file: File
+      issueDate: string | null
+      issuingAuthority: string | null
+      expirationDate: string | null
+      remarks: string | null
+      allowDuplicate: boolean
+      rowVersion: string
+      onProgress: (percent: number) => void
+    }
   >(employeeId, variables => replaceEmployeeDocument(employeeId, variables.documentId, variables))
 
   const metadataMutation = useEmployeeDocumentMutation<{ documentId: string; values: DocumentMetadataPayload }>(
@@ -244,12 +274,16 @@ export default function EmployeeDocumentsSection({
 
   function pickUploadFile(file: File | null) {
     setUploadFile(file)
+    setAllowDuplicateUpload(false)
+    setUploadError("")
     const type = activeTypes.find(item => item.id === uploadTypeId)
     setUploadFileError(file ? validateDocumentFile(file, type) ?? "" : "")
   }
 
   function pickReplaceFile(file: File | null, documentTypeId: string) {
     setReplaceFile(file)
+    setAllowDuplicateReplace(false)
+    setReplaceError("")
     const type = types.find(item => item.id === documentTypeId)
     setReplaceFileError(file ? validateDocumentFile(file, type) ?? "" : "")
   }
@@ -258,9 +292,13 @@ export default function EmployeeDocumentsSection({
     if (uploadMutation.isPending) return
     setUploadOpen(false)
     setUploadError("")
+    setAllowDuplicateUpload(false)
     setUploadFileError("")
     setUploadFile(null)
+    setUploadIssueDate("")
+    setUploadIssuingAuthority("")
     setUploadExpiration("")
+    setUploadRemarks("")
     setUploadTypeId("")
     setUploadProgress(null)
   }
@@ -278,7 +316,8 @@ export default function EmployeeDocumentsSection({
       setUploadFileError(fileError)
       return
     }
-    if (selectedType.requiresExpiration && !uploadExpiration) {
+    if (selectedType.requiresExpiration && !uploadExpiration &&
+      !(uploadIssueDate && selectedType.validityPeriodDays)) {
       setUploadError("Enter an expiration date for this document type.")
       return
     }
@@ -287,17 +326,29 @@ export default function EmployeeDocumentsSection({
       await uploadMutation.mutateAsync({
         file: uploadFile!,
         documentTypeId: uploadTypeId,
+        issueDate: uploadIssueDate || null,
+        issuingAuthority: uploadIssuingAuthority || null,
         expirationDate: uploadExpiration || null,
+        remarks: uploadRemarks || null,
+        allowDuplicate: allowDuplicateUpload,
         onProgress: setUploadProgress,
       })
       setUploadOpen(false)
       setUploadFile(null)
+      setUploadIssueDate("")
+      setUploadIssuingAuthority("")
       setUploadExpiration("")
+      setUploadRemarks("")
+      setAllowDuplicateUpload(false)
       setUploadTypeId("")
       setUploadProgress(null)
       setNotice("Document uploaded.")
     } catch (error) {
-      setUploadError(errorMessage(error, "Unable to upload the document."))
+      const message = errorMessage(error, "Unable to upload the document.")
+      if (message.includes("An identical file already exists")) {
+        setAllowDuplicateUpload(true)
+        setUploadError(`${message} Submit again to confirm a separate record.`)
+      } else setUploadError(message)
       setUploadProgress(null)
     }
   }
@@ -308,8 +359,12 @@ export default function EmployeeDocumentsSection({
     setReplaceFile(null)
     setReplaceFileError("")
     setReplaceError("")
+    setAllowDuplicateReplace(false)
     setReplaceProgress(null)
+    setReplaceIssueDate(doc.issueDate ?? "")
+    setReplaceIssuingAuthority(doc.issuingAuthority ?? "")
     setReplaceExpiration(doc.expirationDate ?? "")
+    setReplaceRemarks(doc.remarks ?? "")
     setReplacingId(doc.id)
   }
 
@@ -317,8 +372,15 @@ export default function EmployeeDocumentsSection({
     if (replaceMutation.isPending) return
     setReplacingId(null)
     setReplaceFile(null)
+    setReplaceIssueDate("")
+    setReplaceIssuingAuthority("")
+    setReplaceExpiration("")
+    setReplaceRemarks("")
     setReplaceFileError("")
     setReplaceError("")
+    setReplaceIssueDate("")
+    setReplaceIssuingAuthority("")
+    setAllowDuplicateReplace(false)
     setReplaceProgress(null)
   }
 
@@ -331,7 +393,8 @@ export default function EmployeeDocumentsSection({
       setReplaceFileError(fileError)
       return
     }
-    if (documentType?.requiresExpiration && !replaceExpiration) {
+    if (documentType?.requiresExpiration && !replaceExpiration &&
+      !(replaceIssueDate && documentType.validityPeriodDays)) {
       setReplaceError("Enter an expiration date for this document type.")
       return
     }
@@ -340,16 +403,29 @@ export default function EmployeeDocumentsSection({
       await replaceMutation.mutateAsync({
         documentId: doc.id,
         file: replaceFile!,
+        issueDate: replaceIssueDate || null,
+        issuingAuthority: replaceIssuingAuthority || null,
         expirationDate: replaceExpiration || null,
+        remarks: replaceRemarks || null,
+        allowDuplicate: allowDuplicateReplace,
         rowVersion: doc.rowVersion,
         onProgress: setReplaceProgress,
       })
       setReplacingId(null)
       setReplaceFile(null)
+      setReplaceIssueDate("")
+      setReplaceIssuingAuthority("")
+      setReplaceExpiration("")
+      setReplaceRemarks("")
+      setAllowDuplicateReplace(false)
       setReplaceProgress(null)
       setNotice("Document replaced. A new version was saved.")
     } catch (error) {
-      setReplaceError(errorMessage(error, "Unable to replace the document."))
+      const message = errorMessage(error, "Unable to replace the document.")
+      if (message.includes("An identical file already exists")) {
+        setAllowDuplicateReplace(true)
+        setReplaceError(`${message} Submit again to confirm a separate version.`)
+      } else setReplaceError(message)
       setReplaceProgress(null)
     }
   }
@@ -358,7 +434,10 @@ export default function EmployeeDocumentsSection({
     setActionError("")
     setReplacingId(null)
     setMetaTypeId(doc.documentTypeId)
+    setMetaIssueDate(doc.issueDate ?? "")
+    setMetaIssuingAuthority(doc.issuingAuthority ?? "")
     setMetaExpiration(doc.expirationDate ?? "")
+    setMetaRemarks(doc.remarks ?? "")
     setMetaError("")
     setEditingMetaId(doc.id)
   }
@@ -366,11 +445,19 @@ export default function EmployeeDocumentsSection({
   async function handleMetadata(event: React.FormEvent<HTMLFormElement>, doc: EmployeeDocument) {
     event.preventDefault()
     setMetaError("")
-    if (types.find(type => type.id === metaTypeId)?.requiresExpiration && !metaExpiration) {
+    const metadataType = types.find(type => type.id === metaTypeId)
+    if (metadataType?.requiresExpiration && !metaExpiration &&
+      !(metaIssueDate && metadataType.validityPeriodDays)) {
       setMetaError("Enter an expiration date for this document type.")
       return
     }
-    const parsed = documentMetadataFormSchema.safeParse({ documentTypeId: metaTypeId, expirationDate: metaExpiration })
+    const parsed = documentMetadataFormSchema.safeParse({
+      documentTypeId: metaTypeId,
+      issueDate: metaIssueDate,
+      issuingAuthority: metaIssuingAuthority,
+      expirationDate: metaExpiration,
+      remarks: metaRemarks,
+    })
     if (!parsed.success) {
       setMetaError(parsed.error.issues[0]?.message ?? "Check the document details.")
       return
@@ -565,6 +652,8 @@ export default function EmployeeDocumentsSection({
             onChange={event => {
               const nextTypeId = event.target.value
               setUploadTypeId(nextTypeId)
+              setAllowDuplicateUpload(false)
+              setUploadError("")
               const nextType = activeTypes.find(type => type.id === nextTypeId)
               setUploadFileError(uploadFile ? validateDocumentFile(uploadFile, nextType) ?? "" : "")
             }} disabled={uploadMutation.isPending}>
@@ -572,13 +661,26 @@ export default function EmployeeDocumentsSection({
             {activeTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
           </Select>
         </FormField>
+        <FormField label="Issue date" htmlFor="document-upload-issue-date">
+          <Input id="document-upload-issue-date" type="date" value={uploadIssueDate}
+            onChange={event => setUploadIssueDate(event.target.value)} disabled={uploadMutation.isPending}/>
+        </FormField>
+        <FormField label="Issuing authority" htmlFor="document-upload-issuer">
+          <Input id="document-upload-issuer" value={uploadIssuingAuthority} maxLength={200}
+            onChange={event => setUploadIssuingAuthority(event.target.value)} disabled={uploadMutation.isPending}/>
+        </FormField>
         <FormField label="Expiration date" htmlFor="document-upload-expiration"
-          required={activeTypes.find(type => type.id === uploadTypeId)?.requiresExpiration}
-          description="Required only when configured for the selected document type.">
+          required={Boolean(activeTypes.find(type => type.id === uploadTypeId)?.requiresExpiration &&
+            !(uploadIssueDate && activeTypes.find(type => type.id === uploadTypeId)?.validityPeriodDays))}
+          description="If omitted, the configured validity period is calculated from the issue date.">
           <Input id="document-upload-expiration" type="date" value={uploadExpiration}
             onChange={event => setUploadExpiration(event.target.value)} disabled={uploadMutation.isPending}/>
         </FormField>
       </div>
+      <FormField label="Remarks" htmlFor="document-upload-remarks">
+        <Input id="document-upload-remarks" value={uploadRemarks} maxLength={1000}
+          onChange={event => setUploadRemarks(event.target.value)} disabled={uploadMutation.isPending}/>
+      </FormField>
       <FormField label="File" htmlFor="document-upload-file" required error={uploadFileError || undefined}
         description={`Allowed: ${activeTypes.find(type => type.id === uploadTypeId)?.allowedExtensions ??
           ".pdf,.jpg,.jpeg,.png,.docx"} · Maximum ${
@@ -594,7 +696,7 @@ export default function EmployeeDocumentsSection({
           Cancel
         </Button>
         <Button type="submit" disabled={uploadMutation.isPending || Boolean(uploadFileError)}>
-          {uploadMutation.isPending ? "Uploading…" : "Upload file"}
+          {uploadMutation.isPending ? "Uploading…" : allowDuplicateUpload ? "Upload separate copy" : "Upload file"}
         </Button>
       </div>
     </form>}
@@ -770,8 +872,11 @@ export default function EmployeeDocumentsSection({
                           : <Badge variant="success">Active</Badge>}
                     </div>
                     <p className="text-xs text-muted-foreground">
-                      {`Uploaded ${formatDate(doc.uploadedAtUtc)} · ${formatFileSize(doc.fileSize)} · ${doc.contentType} · ${doc.expirationDate ? `Expires ${doc.expirationDate}` : "No expiration"} · Version ${doc.versionCount}`}
+                      {`Uploaded ${formatDate(doc.uploadedAtUtc)} · ${formatFileSize(doc.fileSize)} · ${doc.contentType} · ${doc.issueDate ? `Issued ${doc.issueDate}` : "Issue date not recorded"} · ${doc.expirationDate ? `Expires ${doc.expirationDate}` : "No expiration"} · Version ${doc.versionCount}`}
                     </p>
+                    {doc.issuingAuthority && <p className="text-xs text-muted-foreground">
+                      Issuing authority: {doc.issuingAuthority}
+                    </p>}
                   </div>
                   <div className="flex flex-wrap gap-1.5">
                     {currentVersion && <>
@@ -860,19 +965,37 @@ export default function EmployeeDocumentsSection({
                         onChange={event => pickReplaceFile(event.target.files?.[0] ?? null, doc.documentTypeId)}
                         disabled={replaceMutation.isPending}/>
                     </FormField>
+                    <FormField label="Issue date" htmlFor={`replace-issue-date-${doc.id}`}>
+                      <Input id={`replace-issue-date-${doc.id}`} type="date" value={replaceIssueDate}
+                        onChange={event => setReplaceIssueDate(event.target.value)}
+                        disabled={replaceMutation.isPending}/>
+                    </FormField>
+                    <FormField label="Issuing authority" htmlFor={`replace-issuer-${doc.id}`}>
+                      <Input id={`replace-issuer-${doc.id}`} value={replaceIssuingAuthority} maxLength={200}
+                        onChange={event => setReplaceIssuingAuthority(event.target.value)}
+                        disabled={replaceMutation.isPending}/>
+                    </FormField>
                     <FormField label="Replacement expiration date" htmlFor={`replace-expiration-${doc.id}`}
-                      required={types.find(type => type.id === doc.documentTypeId)?.requiresExpiration}>
+                      required={Boolean(types.find(type => type.id === doc.documentTypeId)?.requiresExpiration &&
+                        !(replaceIssueDate && types.find(type => type.id === doc.documentTypeId)?.validityPeriodDays))}
+                      description="If omitted, the configured validity period is calculated from the issue date.">
                       <Input id={`replace-expiration-${doc.id}`} type="date" value={replaceExpiration}
                         onChange={event => setReplaceExpiration(event.target.value)}
                         disabled={replaceMutation.isPending}/>
                     </FormField>
                   </div>
+                  <FormField label="Remarks" htmlFor={`replace-remarks-${doc.id}`}>
+                    <Input id={`replace-remarks-${doc.id}`} value={replaceRemarks} maxLength={1000}
+                      onChange={event => setReplaceRemarks(event.target.value)}
+                      disabled={replaceMutation.isPending}/>
+                  </FormField>
                   {replaceProgress !== null && <UploadProgress percent={replaceProgress} label="Uploading replacement"/>}
                   <div className="flex flex-wrap justify-end gap-2">
                     <Button type="button" variant="outline" onClick={closeReplacePanel}
                       disabled={replaceMutation.isPending}>Cancel</Button>
                     <Button type="submit" disabled={replaceMutation.isPending || Boolean(replaceFileError)}>
-                      {replaceMutation.isPending ? "Replacing…" : "Replace file"}
+                      {replaceMutation.isPending ? "Replacing…" :
+                        allowDuplicateReplace ? "Save separate version" : "Replace file"}
                     </Button>
                   </div>
                 </form>}
@@ -890,13 +1013,30 @@ export default function EmployeeDocumentsSection({
                         </option>)}
                       </Select>
                     </FormField>
+                    <FormField label="Issue date" htmlFor={`meta-issue-date-${doc.id}`}>
+                      <Input id={`meta-issue-date-${doc.id}`} type="date" value={metaIssueDate}
+                        onChange={event => setMetaIssueDate(event.target.value)}
+                        disabled={metadataMutation.isPending}/>
+                    </FormField>
+                    <FormField label="Issuing authority" htmlFor={`meta-issuer-${doc.id}`}>
+                      <Input id={`meta-issuer-${doc.id}`} value={metaIssuingAuthority} maxLength={200}
+                        onChange={event => setMetaIssuingAuthority(event.target.value)}
+                        disabled={metadataMutation.isPending}/>
+                    </FormField>
                     <FormField label="Expiration date" htmlFor={`meta-expiration-${doc.id}`}
-                      required={types.find(type => type.id === metaTypeId)?.requiresExpiration}>
+                      required={Boolean(types.find(type => type.id === metaTypeId)?.requiresExpiration &&
+                        !(metaIssueDate && types.find(type => type.id === metaTypeId)?.validityPeriodDays))}
+                      description="If omitted, the configured validity period is calculated from the issue date.">
                       <Input id={`meta-expiration-${doc.id}`} type="date" value={metaExpiration}
                         onChange={event => setMetaExpiration(event.target.value)}
                         disabled={metadataMutation.isPending}/>
                     </FormField>
                   </div>
+                  <FormField label="Remarks" htmlFor={`meta-remarks-${doc.id}`}>
+                    <Input id={`meta-remarks-${doc.id}`} value={metaRemarks} maxLength={1000}
+                      onChange={event => setMetaRemarks(event.target.value)}
+                      disabled={metadataMutation.isPending}/>
+                  </FormField>
                   <div className="flex flex-wrap justify-end gap-2">
                     <Button type="button" variant="outline" onClick={() => setEditingMetaId(null)}
                       disabled={metadataMutation.isPending}>Cancel</Button>

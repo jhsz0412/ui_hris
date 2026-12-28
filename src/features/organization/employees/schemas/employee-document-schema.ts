@@ -29,7 +29,10 @@ export const employeeDocumentSchema = z.object({
   fileSize: z.number(),
   uploadedByUserId: z.string(),
   uploadedAtUtc: z.string(),
+  issueDate: z.string().nullable().optional(),
+  issuingAuthority: z.string().nullable().optional(),
   expirationDate: z.string().nullable().optional(),
+  remarks: z.string().nullable().optional(),
   status: z.string(),
   isExpired: z.boolean().default(false),
   isExpiringSoon: z.boolean().default(false),
@@ -75,7 +78,10 @@ export type DocumentTypePayload = {
 
 export type DocumentMetadataPayload = {
   documentTypeId: string
+  issueDate: string | null
+  issuingAuthority: string | null
   expirationDate: string | null
+  remarks: string | null
   rowVersion: string
 }
 
@@ -190,8 +196,12 @@ export function toDocumentTypePayload(values: DocumentTypeFormInput, rowVersion?
 
 export const documentMetadataFormSchema = z.object({
   documentTypeId: z.string().trim().min(1, "Select a document type."),
+  issueDate: z.string().trim()
+    .refine(value => value.length === 0 || isValidDateOnly(value), "Enter a valid issue date."),
+  issuingAuthority: z.string().trim().max(200, "Use 200 characters or fewer."),
   expirationDate: z.string().trim()
     .refine(value => value.length === 0 || isValidDateOnly(value), "Enter a valid expiration date."),
+  remarks: z.string().trim().max(1000, "Use 1000 characters or fewer."),
 })
 export type DocumentMetadataFormInput = z.infer<typeof documentMetadataFormSchema>
 
@@ -201,7 +211,10 @@ export function toDocumentMetadataPayload(
 ): DocumentMetadataPayload {
   return {
     documentTypeId: values.documentTypeId.trim(),
+    issueDate: values.issueDate.trim() || null,
+    issuingAuthority: values.issuingAuthority.trim() || null,
     expirationDate: values.expirationDate.trim() || null,
+    remarks: values.remarks.trim() || null,
     rowVersion,
   }
 }

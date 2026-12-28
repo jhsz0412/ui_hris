@@ -46,10 +46,22 @@ function documentsPath(employeeId: string): string {
 
 function appendUploadFields(
   form: FormData,
-  fields: { file: File; expirationDate?: string | null; rowVersion?: string },
+  fields: {
+    file: File
+    issueDate?: string | null
+    issuingAuthority?: string | null
+    expirationDate?: string | null
+    remarks?: string | null
+    allowDuplicate?: boolean
+    rowVersion?: string
+  },
 ) {
   form.append("file", fields.file, fields.file.name)
+  if (fields.issueDate) form.append("issueDate", fields.issueDate)
+  if (fields.issuingAuthority) form.append("issuingAuthority", fields.issuingAuthority)
   if (fields.expirationDate) form.append("expirationDate", fields.expirationDate)
+  if (fields.remarks) form.append("remarks", fields.remarks)
+  if (fields.allowDuplicate) form.append("allowDuplicate", "true")
   if (fields.rowVersion !== undefined) form.append("rowVersion", fields.rowVersion)
 }
 
@@ -101,13 +113,24 @@ export async function uploadEmployeeDocument(
   input: {
     file: File
     documentTypeId: string
+    issueDate?: string | null
+    issuingAuthority?: string | null
     expirationDate?: string | null
+    remarks?: string | null
+    allowDuplicate?: boolean
     onProgress?: (percent: number) => void
     signal?: AbortSignal
   },
 ): Promise<EmployeeDocument> {
   const form = new FormData()
-  appendUploadFields(form, { file: input.file, expirationDate: input.expirationDate })
+  appendUploadFields(form, {
+    file: input.file,
+    issueDate: input.issueDate,
+    issuingAuthority: input.issuingAuthority,
+    expirationDate: input.expirationDate,
+    remarks: input.remarks,
+    allowDuplicate: input.allowDuplicate,
+  })
   form.append("documentTypeId", input.documentTypeId)
   return parseDocument(await apiUpload<unknown>(documentsPath(employeeId), form, {
     onProgress: input.onProgress,
@@ -120,7 +143,11 @@ export async function replaceEmployeeDocument(
   documentId: string,
   input: {
     file: File
+    issueDate?: string | null
+    issuingAuthority?: string | null
     expirationDate?: string | null
+    remarks?: string | null
+    allowDuplicate?: boolean
     rowVersion: string
     onProgress?: (percent: number) => void
     signal?: AbortSignal
@@ -129,7 +156,11 @@ export async function replaceEmployeeDocument(
   const form = new FormData()
   appendUploadFields(form, {
     file: input.file,
+    issueDate: input.issueDate,
+    issuingAuthority: input.issuingAuthority,
     expirationDate: input.expirationDate,
+    remarks: input.remarks,
+    allowDuplicate: input.allowDuplicate,
     rowVersion: input.rowVersion,
   })
   return parseDocument(await apiUpload<unknown>(`${documentsPath(employeeId)}/${documentId}/replace`, form, {

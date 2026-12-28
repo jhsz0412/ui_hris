@@ -994,7 +994,12 @@ function installBackend(config: {
       const doc = list[index]
       if (method === "PUT") {
         const body = parseBody<{
-          documentTypeId: string; expirationDate?: string | null; rowVersion: string
+          documentTypeId: string
+          issueDate?: string | null
+          issuingAuthority?: string | null
+          expirationDate?: string | null
+          remarks?: string | null
+          rowVersion: string
         }>(init)
         if (body.rowVersion !== doc.rowVersion)
           return json({ message: "Record changed. Reload and try again." }, 409)
@@ -1002,7 +1007,10 @@ function installBackend(config: {
         doc.documentTypeId = body.documentTypeId
         doc.documentTypeCode = type?.code ?? doc.documentTypeCode
         doc.documentTypeName = type?.name ?? doc.documentTypeName
+        doc.issueDate = body.issueDate ?? null
+        doc.issuingAuthority = body.issuingAuthority ?? null
         doc.expirationDate = body.expirationDate ?? null
+        doc.remarks = body.remarks ?? null
         doc.rowVersion = nextVersion("document")
         return json(doc)
       }
@@ -2712,7 +2720,7 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
 
   const uploads: FormData[] = []
   let progressPending: ((event: ProgressEvent) => void) | null = null
-  let completePending: ((body: unknown) => void) | null = null
+  let completePending: ((body: unknown, status?: number) => void) | null = null
   class FakeXhr {
     upload: { onprogress?: (event: ProgressEvent) => void } = {}
     withCredentials = false
@@ -2729,7 +2737,8 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
     send(form: FormData) {
       uploads.push(form)
       progressPending = event => { this.upload.onprogress?.(event) }
-      completePending = body => {
+      completePending = (body, status = 200) => {
+        this.status = status
         this.responseText = JSON.stringify(body)
         this.onload?.()
       }
@@ -2777,13 +2786,25 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
   // Metadata editing updates type and expiration; records can be archived but not destroyed.
   fireEvent.click(profileDialog.getByRole("button", { name: "Edit metadata for appointment.pdf" }))
   const metadataForm = await profileDialog.findByRole("form", { name: "Edit document metadata form" })
+  fill(metadataForm, "Issue date", "2026-12-01")
+  fill(metadataForm, "Issuing authority", "Civil Registrar")
   fill(metadataForm, "Expiration date", "2030-12-31")
+  fill(metadataForm, "Remarks", "Verified copy")
   fireEvent.click(within(metadataForm).getByRole("button", { name: "Save document details" }))
   expect(await profileDialog.findByText("Document details updated.")).toBeTruthy()
   const metadataPuts = callsTo(api, `/api/organization/employees/${ALEX_ID}/documents/${uploadedDocument.id}`, "PUT")
   expect(metadataPuts).toHaveLength(1)
-  expect(bodyOf<{ documentTypeId: string; expirationDate: string | null; rowVersion: string }>(metadataPuts[0]))
-    .toEqual({ documentTypeId: DOCUMENT_TYPE_PDS, expirationDate: "2030-12-31", rowVersion: "doc-uploaded-rv" })
+  expect(bodyOf<{
+    documentTypeId: string
+    issueDate: string | null
+    issuingAuthority: string | null
+    expirationDate: string | null
+    remarks: string | null
+    rowVersion: string
+  }>(metadataPuts[0])).toEqual({
+    documentTypeId: DOCUMENT_TYPE_PDS, issueDate: "2026-12-01", issuingAuthority: "Civil Registrar",
+    expirationDate: "2030-12-31", remarks: "Verified copy", rowVersion: "doc-uploaded-rv",
+  })
   expect(await profileDialog.findByText(/Expires 2030-12-31/)).toBeTruthy()
 
   expect(profileDialog.queryByRole("button", { name: "Delete appointment.pdf" })).toBeNull()
@@ -2825,4 +2846,54 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
     category: "MEDICAL", isRequired: false, requiresExpiration: true, validityPeriodDays: 365,
     maxFileSizeBytes: 2621440, allowedExtensions: ".pdf,.jpg", isActive: true, sortOrder: 2,
   })
+
+  const medicalType = state.documentTypes.find(type => type.code === "MEDICAL")!
+  const medicalDocument: EmployeeDocument = {
+    ...uploadedDocument,
+    id: "90000000-0000-0000-0000-000000000020",
+    documentTypeId: medicalType.id,
+    documentTypeCode: medicalType.code,
+    documentTypeName: medicalType.name,
+    originalFileName: "medical.pdf",
+    issueDate: "2026-12-01",
+    expirationDate: "2027-12-01",
+    currentVersionId: "90000000-0000-0000-0000-000000000021",
+    versions: [{
+      ...uploadedDocument.versions[0],
+      id: "90000000-0000-0000-0000-000000000021",
+      originalFileName: "medical.pdf",
+    }],
+  }
+  state.documents.get(ALEX_ID)!.push(medicalDocument)
+  fireEvent.click(profileDialog.getByRole("button", { name: "Upload document" }))
+  const policyUploadForm = await profileDialog.findByRole("form", { name: "Upload document form" })
+  fireEvent.change(formField(policyUploadForm, "Document type"), { target: { value: medicalType.id } })
+  fireEvent.change(formField(policyUploadForm, "Issue date"), { target: { value: "2026-12-01" } })
+  fireEvent.change(formField(policyUploadForm, "File"), {
+    target: { files: [new File(["%PDF-1.4"], "medical.pdf", { type: "application/pdf" })] },
+  })
+  fireEvent.click(within(policyUploadForm).getByRole("button", { name: "Upload file" }))
+  await waitFor(() => expect(uploads).toHaveLength(2))
+  expect(uploads[1].get("expirationDate")).toBeNull()
+  completePending!(medicalDocument)
+  expect(await profileDialog.findByText("Document uploaded.")).toBeTruthy()
+
+  fireEvent.click(profileDialog.getByRole("button", { name: "Upload document" }))
+  const duplicateForm = await profileDialog.findByRole("form", { name: "Upload document form" })
+  fireEvent.change(formField(duplicateForm, "Document type"), { target: { value: medicalType.id } })
+  fireEvent.change(formField(duplicateForm, "Issue date"), { target: { value: "2026-12-01" } })
+  fireEvent.change(formField(duplicateForm, "File"), {
+    target: { files: [new File(["%PDF-1.4"], "medical.pdf", { type: "application/pdf" })] },
+  })
+  fireEvent.click(within(duplicateForm).getByRole("button", { name: "Upload file" }))
+  await waitFor(() => expect(uploads).toHaveLength(3))
+  completePending!({
+    message: "An identical file already exists for this employee and document type. Confirm to add another copy.",
+  }, 400)
+  expect(await within(duplicateForm).findByText(/Submit again to confirm a separate record/)).toBeTruthy()
+  fireEvent.click(within(duplicateForm).getByRole("button", { name: "Upload separate copy" }))
+  await waitFor(() => expect(uploads).toHaveLength(4))
+  expect(uploads[3].get("allowDuplicate")).toBe("true")
+  completePending!({ ...medicalDocument, id: "90000000-0000-0000-0000-000000000022" })
+  expect(await profileDialog.findByText("Document uploaded.")).toBeTruthy()
 })
