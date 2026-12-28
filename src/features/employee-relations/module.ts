@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { BookOpen, Scale, ShieldAlert } from "lucide-react"
+import { BookOpen, Gavel, Scale, ShieldAlert } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -28,5 +28,13 @@ export default {
     detail: "Create, assess and track employee relations incidents.",
     icon: ShieldAlert,
     page: lazy(() => import("./IncidentReportsPage")),
+  }, {
+    path: "/employee-relations/cases",
+    permission: "employee-relations.cases.read",
+    label: "Disciplinary Cases",
+    title: "Disciplinary Cases",
+    detail: "Manage confidential respondent cases and proceedings.",
+    icon: Gavel,
+    page: lazy(() => import("./DisciplinaryCasesPage")),
   }],
 } satisfies FeatureModule

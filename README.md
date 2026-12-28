@@ -36,6 +36,8 @@ Users with `personnel.contracts.manage` can create new, renewal and amendment dr
 
 **Incident Reports** (`/employee-relations/incidents`) requires `employee-relations.incidents.read`. It provides incident list/filter/detail views, drafts, submission, assessment/dismissal controls and confidential evidence attachments for authorized users.
 
+**Disciplinary Cases** (`/employee-relations/cases`) requires confidential case-read authorization. It provides respondent cases, linked incidents, investigator assignments, timeline history and authorized closure controls.
+
 ## Approvals
 
 Choose a company for changes and open **Administration → Approval Workflows**
