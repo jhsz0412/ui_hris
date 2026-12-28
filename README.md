@@ -6,6 +6,8 @@ The HRIS frontend is a React 19 and TypeScript 6 single-page application built w
 
 Select one company and open **Recruitment Management → Recruitment Settings** (`/recruitment/settings`). The page presents recruitment reference values and ordered pipelines in one workspace. Users need `recruitment.settings.read` to open it and `recruitment.settings.manage` to save changes. Stage order can be changed with labeled buttons in the pipeline editor.
 
+**My Manpower Requests** (`/recruitment/my-manpower`) lets an employee prepare requests for their department, attach supporting files and track the approval cycle. **Manage Manpower Requests** (`/recruitment/manpower`) gives authorized staff a company queue and a return for correction action. Proposed compensation uses separate read and manage permissions.
+
 ## Employees and Biometrics IDs
 
 Employees can optionally store a company-scoped Biometrics ID of up to 50 characters. Enter it in the **Biometrics ID** field on the employee create or edit form. Leading zeros are preserved, whitespace is trimmed on save, and a blank value is submitted as `null`. The ID appears on the employee directory row, details dialog, profile overview and employment tab. The directory search matches employee number, name or Biometrics ID. Reusing an ID previously assigned to another employee is rejected by the API. Saving requires the existing employee write permissions.
