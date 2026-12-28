@@ -95,6 +95,21 @@ export type EmployeeApplicationDocument = {
   verificationStatus: string
   expirationDate: string | null
 }
+export type JobOfferHiringOptions = {
+  applicationId: string
+  applicationStage: string
+  employeeId: string | null
+  isInternalCandidate: boolean
+  isComplete: boolean
+  employees: { id: string; name: string; employeeNumber: string; eligible: boolean }[]
+}
+export type JobOfferHiringResult = {
+  applicationId: string
+  candidateId: string
+  employeeId: string
+  applicationStage: string
+  vacancyStatus: string
+}
 
 const root = "/api/recruitment/offers"
 export const jobOffersApi = {
@@ -123,6 +138,16 @@ export const jobOffersApi = {
   employeeDocuments: (companyId: string, applicationId: string, signal?: AbortSignal) =>
     apiRequest<EmployeeApplicationDocument[]>(`/api/recruitment/applications/${applicationId}/employee-documents`, {
       companyId, companyIds: [companyId], signal,
+    }),
+  hiringOptions: (companyId: string, offerId: string, signal?: AbortSignal) =>
+    apiRequest<JobOfferHiringOptions>(`${root}/${offerId}/hiring-options`, {
+      companyId, companyIds: [companyId], signal,
+    }),
+  completeHiring: (companyId: string, offer: JobOffer, employeeId: string, identityVerificationReason: string) =>
+    apiRequest<JobOfferHiringResult>(`${root}/${offer.id}/complete-hiring`, {
+      method: "POST", companyId, body: {
+        employeeId, identityVerified: true, identityVerificationReason, rowVersion: offer.rowVersion,
+      },
     }),
   downloadEmployeeDocument: (companyId: string, applicationId: string, documentId: string, versionId: string) =>
     apiBlobRequest(`/api/recruitment/applications/${applicationId}/employee-documents/${documentId}/versions/${versionId}/content`,

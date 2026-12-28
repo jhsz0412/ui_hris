@@ -3,6 +3,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { FileSignature, Printer } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import Dialog from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
 import { FormField } from "@/components/ui/form-field"
@@ -93,6 +94,7 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
   canManage: boolean; onClose: () => void; onChanged: () => Promise<void>
 }) {
   const field = useId()
+  const canReadEmployees = usePermission("employees.read")
   const candidate = options.candidates.find(item => item.applicationId === offer.applicationId)
   const [start, setStart] = useState(offer.proposedStartDate || candidate?.targetHiringDate || options.today)
   const [compensation, setCompensation] = useState(offer.compensation?.toString() ?? "")
@@ -104,6 +106,9 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
   const [amending, setAmending] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [employmentId, setEmploymentId] = useState("")
+  const [identityVerified, setIdentityVerified] = useState(false)
+  const [identityVerificationReason, setIdentityVerificationReason] = useState("")
   async function act(action: () => Promise<JobOfferDetail>) {
     if (busy) return
     setBusy(true); setError("")
@@ -126,6 +131,24 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
     queryFn: ({ signal }) => api.employeeDocuments(company, item.applicationId, signal),
     enabled: item.status === "Accepted",
   })
+  const hiringOptions = useQuery({
+    queryKey: ["recruitment-offers", company, "hiring-options", item.id],
+    queryFn: ({ signal }) => api.hiringOptions(company, item.id, signal),
+    enabled: item.status === "Accepted" && canReadEmployees,
+  })
+  async function completeHiring() {
+    if (busy) return
+    setBusy(true); setError("")
+    try {
+      await api.completeHiring(company, item, employmentId, identityVerificationReason)
+      await onChanged()
+    } catch (cause) {
+      setError(cause instanceof Error ? cause.message : "Unable to complete hiring.")
+      await onChanged()
+    } finally {
+      setBusy(false)
+    }
+  }
   const [downloadingDocument, setDownloadingDocument] = useState<string | null>(null)
   async function downloadEmployeeDocument(document: NonNullable<typeof employeeDocuments.data>[number]) {
     const key = `${document.documentId}:${document.versionId}`
@@ -227,6 +250,43 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
             {entry.action} · {entry.status} · {new Date(entry.occurredAtUtc).toLocaleString()}
           </li>)}
         </ol>
+      </section>}
+      {item.status === "Accepted" && <section className="space-y-3 border-t pt-3">
+        <h3 className="font-semibold">Complete hiring</h3>
+        {!canReadEmployees ? <Alert>Employee directory access is required to link this candidate to HRIS.</Alert>
+          : hiringOptions.isPending ? <p role="status">Loading eligible HRIS employments…</p>
+            : hiringOptions.error ? <Alert variant="destructive">{hiringOptions.error.message}</Alert>
+              : hiringOptions.data?.isComplete
+                ? <Alert>Hiring is complete. Candidate is linked to HRIS employment {hiringOptions.data.employeeId}.</Alert>
+                : hiringOptions.data?.isInternalCandidate
+                  ? <Alert>Internal employee applications must be completed through the Personnel movement workflow.</Alert>
+                  : hiringOptions.data && <div className="space-y-3">
+                    <Alert>Create or confirm the employment in HRIS first. Recruitment will link to that record and will not create a duplicate employee.</Alert>
+                    {hiringOptions.data.employees.length ? <>
+                      <FormField label="HRIS employment" htmlFor={`${field}-employment`} required>
+                        <Select id={`${field}-employment`} required value={employmentId}
+                          onChange={event => setEmploymentId(event.target.value)}>
+                          <option value="">Select an eligible company employment</option>
+                          {hiringOptions.data.employees.map(employee => <option key={employee.id} value={employee.id}>
+                            {employee.employeeNumber} · {employee.name}
+                          </option>)}
+                        </Select>
+                      </FormField>
+                      <FormField label="Identity verification reason" htmlFor={`${field}-identity-reason`} required>
+                        <textarea id={`${field}-identity-reason`} required minLength={20} maxLength={500} rows={3}
+                          value={identityVerificationReason} onChange={event => setIdentityVerificationReason(event.target.value)}
+                          className="w-full rounded-md border bg-background p-2 text-sm" />
+                      </FormField>
+                      <label className="flex items-start gap-2 text-sm">
+                        <Checkbox checked={identityVerified} onChange={event => setIdentityVerified(event.target.checked)} />
+                        I verified this candidate’s identity against authoritative records and selected the correct HRIS employment.
+                      </label>
+                      <Button type="button" disabled={busy || !employmentId || !identityVerified ||
+                        identityVerificationReason.trim().length < 20} onClick={() => void completeHiring()}>
+                        {busy ? "Completing hiring…" : "Complete hiring"}
+                      </Button>
+                    </> : <p className="text-sm text-muted-foreground">No eligible HRIS employments are available. Create the employment through the Organization workflow, then reload.</p>}
+                  </div>}
       </section>}
       {item.status === "Accepted" && <section className="space-y-2 border-t pt-3">
         <h3 className="font-semibold">Pre-employment employee documents</h3>
