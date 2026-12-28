@@ -223,6 +223,8 @@ Schedule Patterns supports weekly and rotating cycles. Each cycle day selects a 
 
 Schedule Administration previews company employments and publishes work dates. My Schedule shows the signed-in employment's published work, rest, and missing coverage.
 
+Working Calendar is managed by Scheduling. Existing Leave calendar links open the same page, and holiday dates override published work unless an authorized work exception applies.
+
 ## Troubleshooting
 
 | Symptom | Action |

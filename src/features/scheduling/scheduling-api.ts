@@ -44,7 +44,7 @@ export type Assignment = Omit<AssignmentInput, "employeeIds"> & { id: string; em
 export type ScheduleDay = {
   employeeId: string; workDate: string; status: number; isPublished: boolean; shiftName?: string | null
   timeZoneId?: string | null; startsAt?: string | null; endsAt?: string | null; expectedMinutes: number
-  revisionId?: string | null; breaks: { interval: Interval; isPaid: boolean }[]
+  revisionId?: string | null; holidayName?: string | null; breaks: { interval: Interval; isPaid: boolean }[]
 }
 export type PublicationInput = { employeeIds: string[]; from: string; to: string }
 export type Publication = { days: ScheduleDay[]; errors: string[]; created: number }

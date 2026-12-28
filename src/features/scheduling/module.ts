@@ -36,5 +36,13 @@ export default {
     detail: "View published shifts and rest days.",
     icon: CalendarRange,
     page: lazy(() => import("./MySchedulePage")),
+  }, {
+    path: "/scheduling/calendar",
+    permission: "leave.calendar.read",
+    label: "Working Calendar",
+    title: "Working Calendar",
+    detail: "Manage holidays and the legacy company workweek.",
+    icon: CalendarRange,
+    page: lazy(() => import("../leave/LeaveCalendarPage")),
   }],
 } satisfies FeatureModule

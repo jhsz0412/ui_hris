@@ -19,7 +19,7 @@ export default {
     title: "Working Calendar",
     detail: "Configure company workweeks and holiday calendars.",
     icon: CalendarRange,
-    page: lazy(() => import("./LeaveCalendarPage")),
+    page: lazy(() => import("./LeaveCalendarRedirect")),
   }, {
     path: "/leave/balances",
     permission: "leave.balances.read",
