@@ -9,7 +9,7 @@ export default {
     permission: "personnel.contracts.read",
     label: "Employment Contracts",
     title: "Employment Contracts",
-    detail: "Manage company employment contract drafts and private attachments.",
+    detail: "Manage contract approvals, signatures, renewals, terminations and expirations.",
     icon: FileText,
     page: lazy(() => import("./EmploymentContractsPage")),
   }, {
