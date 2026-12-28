@@ -10,6 +10,7 @@ export const referenceKinds = {
   InterviewType: "Interview types",
   AssessmentType: "Assessment types",
   OfferDeclineReason: "Offer decline reasons",
+  TalentPoolCategory: "Talent pool categories",
 } as const
 
 export type ReferenceKind = keyof typeof referenceKinds

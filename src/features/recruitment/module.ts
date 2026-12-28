@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { Briefcase, FileText, Settings } from "lucide-react"
+import { Briefcase, FileText, Settings, Users } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -36,6 +36,22 @@ export default {
     detail: "Preview and publish vacancy postings by channel.",
     icon: FileText,
     page: lazy(() => import("./JobPostingsPage")),
+  }, {
+    path: "/recruitment/candidates",
+    permission: "recruitment.candidates.read",
+    label: "Candidates",
+    title: "Candidates",
+    detail: "Manage candidate profiles and application history.",
+    icon: Users,
+    page: lazy(() => import("./CandidatesPage")),
+  }, {
+    path: "/recruitment/talent-pool",
+    permission: "recruitment.candidates.read",
+    label: "Talent Pool",
+    title: "Talent Pool",
+    detail: "Find candidates by category, tags, and availability.",
+    icon: Users,
+    page: lazy(() => import("./CandidatesPage")),
   }, {
     path: "/recruitment/settings",
     permission: "recruitment.settings.read",
