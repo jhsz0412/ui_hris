@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { BookOpen, Gavel, Scale, ShieldAlert } from "lucide-react"
+import { BookOpen, Gavel, Mail, MailWarning, Scale, ShieldAlert } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -36,5 +36,21 @@ export default {
     detail: "Manage confidential respondent cases and proceedings.",
     icon: Gavel,
     page: lazy(() => import("./DisciplinaryCasesPage")),
+  }, {
+    path: "/employee-relations/notices",
+    permission: "employee-relations.notices.read",
+    label: "Notice to Explain",
+    title: "Notice to Explain",
+    detail: "Issue, serve and track Notices to Explain.",
+    icon: MailWarning,
+    page: lazy(() => import("./NoticesPage")),
+  }, {
+    path: "/employee-relations/my-notices",
+    permission: "employee-relations.notices.my",
+    label: "My Notices",
+    title: "My Notices",
+    detail: "Review released notices and submit explanations.",
+    icon: Mail,
+    page: lazy(() => import("./MyNoticesPage")),
   }],
 } satisfies FeatureModule

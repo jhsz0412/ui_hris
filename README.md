@@ -38,6 +38,8 @@ Users with `personnel.contracts.manage` can create new, renewal and amendment dr
 
 **Disciplinary Cases** (`/employee-relations/cases`) requires confidential case-read authorization. It provides respondent cases, linked incidents, investigator assignments, timeline history and authorized closure controls.
 
+**Notice to Explain** (`/employee-relations/notices`) and **My Notices** (`/employee-relations/my-notices`) manage draft issuance, verified service, response deadlines and employee explanations. Issued and submitted records are retained for due process.
+
 ## Approvals
 
 Choose a company for changes and open **Administration → Approval Workflows**
