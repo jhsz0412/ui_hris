@@ -32,6 +32,8 @@ Users with `personnel.contracts.manage` can create new, renewal and amendment dr
 
 **Reference Data** (`/employee-relations/reference-data`) requires `employee-relations.references.read`. It manages company-scoped incident types, violation classifications, severity levels, disciplinary action types and case closure reasons. Users with `employee-relations.references.manage` can create, edit, activate and deactivate values. Rows use row-version concurrency and a single explicit company scope.
 
+**Code of Conduct** (`/employee-relations/code-of-conduct`) requires `employee-relations.policies.read`. It manages draft/published/inactive policy versions, violation categories and policy offenses. Publishing preserves the version as historical configuration; recommended sanctions remain informational and do not determine disciplinary outcomes.
+
 ## Approvals
 
 Choose a company for changes and open **Administration → Approval Workflows**

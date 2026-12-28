@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { Scale } from "lucide-react"
+import { BookOpen, Scale } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -12,5 +12,13 @@ export default {
     detail: "Configure company Employee Relations reference values.",
     icon: Scale,
     page: lazy(() => import("./ReferenceDataPage")),
+  }, {
+    path: "/employee-relations/code-of-conduct",
+    permission: "employee-relations.policies.read",
+    label: "Code of Conduct",
+    title: "Code of Conduct",
+    detail: "Manage policy versions, violation categories and offenses.",
+    icon: BookOpen,
+    page: lazy(() => import("./CodeOfConductPage")),
   }],
 } satisfies FeatureModule
