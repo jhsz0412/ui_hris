@@ -14,7 +14,17 @@ import type {
   EmployeeWorkExperience,
 } from "@/features/organization/employees/schemas/employee-profile-schema"
 
-export type ProfileTab = "overview" | "personal" | "employment" | "family" | "qualifications" | "documents"
+export type ProfileTab =
+  | "overview"
+  | "personal"
+  | "employment"
+  | "family"
+  | "qualifications"
+  | "documents"
+  | "requirements"
+  | "contracts"
+  | "movements"
+  | "relations"
 
 export type ProfileEditor =
   | { kind: "personal"; record?: EmployeePersonalInformation }

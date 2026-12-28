@@ -6,6 +6,8 @@ The HRIS frontend is a React 19 and TypeScript 6 single-page application built w
 
 Employees can optionally store a company-scoped Biometrics ID of up to 50 characters. Enter it in the **Biometrics ID** field on the employee create or edit form. Leading zeros are preserved, whitespace is trimmed on save, and a blank value is submitted as `null`. The ID appears on the employee directory row, details dialog, profile overview and employment tab. The directory search matches employee number, name or Biometrics ID. Reusing an ID previously assigned to another employee is rejected by the API. Saving requires the existing employee write permissions.
 
+The existing Employee 201 profile is the central workspace for Organization-owned personal records and Employee Files, plus permission-gated read projections of Personnel Management contracts/movements and Employee Relations history. Employee Files uses the existing document types, private storage and version history; documents are archived rather than permanently deleted. Source records remain editable in their owning module. The backend [Employee 201 and Employee Files guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/EMPLOYEE_201_FILES.md) records the ownership audit and known gaps.
+
 ## Raw Attendance Logs
 
 Choose a single company and open **Workspace → Workshift & Schedules → Raw Attendance Logs** or `/timekeeping/attendance`. The page requires `timekeeping.attendance.read` and is read-only: it has no create, edit or delete controls. The API rejects requests unless exactly one company is selected, so the page shows a selection notice instead of data for combined company selections.

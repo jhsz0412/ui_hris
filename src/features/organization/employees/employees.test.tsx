@@ -2718,7 +2718,7 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
   fireEvent.click(await profileDialog.findByRole("button", { name: "Restore pds-2026.pdf" }))
   expect(await profileDialog.findByText("Document restored.")).toBeTruthy()
 
-  // Metadata editing updates type and expiration; deletion asks for confirmation.
+  // Metadata editing updates type and expiration; records can be archived but not destroyed.
   fireEvent.click(profileDialog.getByRole("button", { name: "Edit metadata for appointment.pdf" }))
   const metadataForm = await profileDialog.findByRole("form", { name: "Edit document metadata form" })
   fill(metadataForm, "Expiration date", "2030-12-31")
@@ -2730,13 +2730,16 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
     .toEqual({ documentTypeId: DOCUMENT_TYPE_PDS, expirationDate: "2030-12-31", rowVersion: "doc-uploaded-rv" })
   expect(await profileDialog.findByText(/Expires 2030-12-31/)).toBeTruthy()
 
-  fireEvent.click(profileDialog.getByRole("button", { name: "Delete appointment.pdf" }))
-  fireEvent.click(await profileDialog.findByRole("button", { name: "Confirm delete" }))
-  expect(await profileDialog.findByText("Document deleted.")).toBeTruthy()
-  const documentDeletes = callsTo(api, `/api/organization/employees/${ALEX_ID}/documents/${uploadedDocument.id}`, "DELETE")
-  expect(documentDeletes).toHaveLength(1)
-  expect(bodyOf<{ rowVersion: string }>(documentDeletes[0])).toEqual({ rowVersion: "document-rv-3" })
-  await waitFor(() => expect(profileDialog.queryByText("appointment.pdf")).toBeNull())
+  expect(profileDialog.queryByRole("button", { name: "Delete appointment.pdf" })).toBeNull()
+  fireEvent.click(profileDialog.getByRole("button", { name: "Archive appointment.pdf" }))
+  expect(await profileDialog.findByText("Document archived.")).toBeTruthy()
+  const uploadedStatus = callsTo(api,
+    `/api/organization/employees/${ALEX_ID}/documents/${uploadedDocument.id}/status`, "PUT")
+  expect(uploadedStatus).toHaveLength(1)
+  const archiveBody = bodyOf<{ status: string; rowVersion: string }>(uploadedStatus[0])
+  expect(archiveBody.status).toBe("Archived")
+  expect(archiveBody.rowVersion).toMatch(/^document-rv-/)
+  expect(await profileDialog.findByText("appointment.pdf")).toBeTruthy()
 
   // Configurable document types can be added and validated for duplicates.
   fireEvent.click(profileDialog.getByRole("button", { name: "Manage document types" }))

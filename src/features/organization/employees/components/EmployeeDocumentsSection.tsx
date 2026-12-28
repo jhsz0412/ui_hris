@@ -9,7 +9,6 @@ import { Select } from "@/components/ui/select"
 import {
   createDocumentType,
   deleteDocumentType,
-  deleteEmployeeDocument,
   fetchDocumentContent,
   replaceEmployeeDocument,
   setDocumentTypeStatus,
@@ -125,7 +124,6 @@ export default function EmployeeDocumentsSection({
   const [metaExpiration, setMetaExpiration] = useState("")
   const [metaError, setMetaError] = useState("")
 
-  const [deletingId, setDeletingId] = useState<string | null>(null)
   const [historyId, setHistoryId] = useState<string | null>(null)
   const [preview, setPreview] = useState<PreviewState | null>(null)
   const [previewLoading, setPreviewLoading] = useState<string | null>(null)
@@ -156,11 +154,6 @@ export default function EmployeeDocumentsSection({
   const statusMutation = useEmployeeDocumentMutation<{ documentId: string; status: "Active" | "Archived"; rowVersion: string }>(
     employeeId,
     variables => setEmployeeDocumentStatus(employeeId, variables.documentId, variables.status, variables.rowVersion),
-  )
-
-  const deleteMutation = useEmployeeDocumentMutation<{ documentId: string; rowVersion: string }, void>(
-    employeeId,
-    variables => deleteEmployeeDocument(employeeId, variables.documentId, variables.rowVersion),
   )
 
   const typeMutation = useDocumentTypeMutation((variables: TypeMutation) => {
@@ -285,7 +278,6 @@ export default function EmployeeDocumentsSection({
   function openReplacePanel(doc: EmployeeDocument) {
     setActionError("")
     setEditingMetaId(null)
-    setDeletingId(null)
     setReplaceFile(null)
     setReplaceFileError("")
     setReplaceError("")
@@ -333,7 +325,6 @@ export default function EmployeeDocumentsSection({
   function openMetadataEditor(doc: EmployeeDocument) {
     setActionError("")
     setReplacingId(null)
-    setDeletingId(null)
     setMetaTypeId(doc.documentTypeId)
     setMetaExpiration(doc.expirationDate ?? "")
     setMetaError("")
@@ -369,20 +360,6 @@ export default function EmployeeDocumentsSection({
       setNotice(nextStatus === "Archived" ? "Document archived." : "Document restored.")
     } catch (error) {
       setActionError(errorMessage(error, "Unable to update the document status."))
-    }
-  }
-
-  async function confirmDelete(doc: EmployeeDocument) {
-    setActionError("")
-    setNotice("")
-    try {
-      await deleteMutation.mutateAsync({ documentId: doc.id, rowVersion: doc.rowVersion })
-      setDeletingId(null)
-      if (historyId === doc.id) setHistoryId(null)
-      if (preview?.key.startsWith(`${doc.id}:`)) closePreview()
-      setNotice("Document deleted.")
-    } catch (error) {
-      setActionError(errorMessage(error, "Unable to delete the document."))
     }
   }
 
@@ -731,15 +708,6 @@ export default function EmployeeDocumentsSection({
                       onClick={() => void toggleStatus(doc)} disabled={statusMutation.isPending}>
                       {doc.status === "Archived" ? "Restore" : "Archive"}
                     </Button>}
-                    {editable && <Button type="button" variant="destructive" size="xs"
-                      aria-label={`Delete ${doc.originalFileName}`}
-                      onClick={() => {
-                        setDeletingId(deletingId === doc.id ? null : doc.id)
-                        setReplacingId(null)
-                        setEditingMetaId(null)
-                      }}>
-                      <Trash2 size={12} aria-hidden="true"/> Delete
-                    </Button>}
                   </div>
                 </div>
 
@@ -834,19 +802,6 @@ export default function EmployeeDocumentsSection({
                   </div>
                 </form>}
 
-                {editable && deletingId === doc.id && <div className="space-y-3 rounded-lg border border-destructive-border bg-destructive-subtle p-3">
-                  <Alert variant="warning" role="status">
-                    {`Delete ${doc.originalFileName}? This removes the document and its version history and cannot be undone.`}
-                  </Alert>
-                  <div className="flex flex-wrap justify-end gap-2">
-                    <Button type="button" variant="outline" onClick={() => setDeletingId(null)}
-                      disabled={deleteMutation.isPending}>Cancel</Button>
-                    <Button type="button" variant="destructive" onClick={() => void confirmDelete(doc)}
-                      disabled={deleteMutation.isPending}>
-                      {deleteMutation.isPending ? "Deleting…" : "Confirm delete"}
-                    </Button>
-                  </div>
-                </div>}
               </li>
             })}
           </ul>}

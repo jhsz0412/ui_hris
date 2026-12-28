@@ -25,10 +25,12 @@ import EmployeeAssignmentChangeDialog from "@/features/organization/employees/co
 import EmployeeDocumentsSection from "@/features/organization/employees/components/EmployeeDocumentsSection"
 import EmployeeEmploymentStatusChangeDialog from "@/features/organization/employees/components/EmployeeEmploymentStatusChangeDialog"
 import EmployeeFormDialog from "@/features/organization/employees/components/EmployeeFormDialog"
+import EmployeeSourceRecordTabs from "@/features/organization/employees/components/EmployeeSourceRecordTabs"
 import EmploymentTab from "@/features/organization/employees/components/profile/EmploymentTab"
 import FamilyTab from "@/features/organization/employees/components/profile/FamilyTab"
 import OverviewTab from "@/features/organization/employees/components/profile/OverviewTab"
 import PersonalTab from "@/features/organization/employees/components/profile/PersonalTab"
+import RequirementsTab from "@/features/organization/employees/components/profile/RequirementsTab"
 import {
   ProfileDeleteDialog,
   ProfileEditorDialog,
@@ -49,14 +51,19 @@ import {
   useEmployeeCompleteness,
 } from "@/features/organization/employees/hooks/use-employees"
 import { formatEmployeeName } from "@/features/organization/employees/schemas/employee-schema"
+import { useCompanyIds } from "@/services/company-context"
 
-const ALL_TABS: { id: ProfileTab; label: string; gate?: "private" | "documents" }[] = [
+const ALL_TABS: { id: ProfileTab; label: string; gate?: string }[] = [
   { id: "overview", label: "Overview" },
   { id: "personal", label: "Personal", gate: "private" },
   { id: "employment", label: "Employment" },
   { id: "family", label: "Family", gate: "private" },
   { id: "qualifications", label: "Qualifications", gate: "private" },
   { id: "documents", label: "Documents", gate: "documents" },
+  { id: "requirements", label: "Requirements", gate: "documents" },
+  { id: "contracts", label: "Contracts", gate: "personnel.contracts.read" },
+  { id: "movements", label: "Movements", gate: "personnel.movements.read" },
+  { id: "relations", label: "Relations", gate: "employee-relations.history.read" },
 ]
 
 export default function EmployeeProfilePage() {
@@ -69,6 +76,11 @@ export default function EmployeeProfilePage() {
   const canReadHistory = usePermission("employees.history.read")
   const canReadDocuments = usePermission("employees.documents.read")
   const canManageDocuments = usePermission("employees.documents.manage")
+  const canReadContracts = usePermission("personnel.contracts.read")
+  const canReadMovements = usePermission("personnel.movements.read")
+  const canReadRelations = usePermission("employee-relations.history.read")
+  const companyIds = useCompanyIds()
+  const sourceCompanyId = companyIds.length === 1 ? companyIds[0] : null
   const canManage = canManageEmployees && canReadPrivate
 
   const employeeQuery = useEmployee(employeeId || null)
@@ -84,9 +96,12 @@ export default function EmployeeProfilePage() {
     () => ALL_TABS.filter(tab => {
       if (tab.gate === "private") return effectivePrivate
       if (tab.gate === "documents") return effectiveDocuments
+      if (tab.gate === "personnel.contracts.read") return canReadContracts
+      if (tab.gate === "personnel.movements.read") return canReadMovements
+      if (tab.gate === "employee-relations.history.read") return canReadRelations
       return true
     }),
-    [effectivePrivate, effectiveDocuments],
+    [effectivePrivate, effectiveDocuments, canReadContracts, canReadMovements, canReadRelations],
   )
 
   const requestedTab = searchParams.get("tab") as ProfileTab | null
@@ -371,6 +386,28 @@ export default function EmployeeProfilePage() {
           canManage={canManageDocuments}
           isArchived={employee.isArchived}
         />
+      )}
+
+      {activeTab === "requirements" && effectiveDocuments && (
+        <RequirementsTab
+          completeness={completeness}
+          isPending={completenessQuery.isPending}
+          error={completenessQuery.error?.message}
+          onRetry={() => void completenessQuery.refetch()}
+          onOpenDocuments={() => selectTab("documents")}
+        />
+      )}
+
+      {activeTab === "contracts" && canReadContracts && (
+        <EmployeeSourceRecordTabs employeeId={employee.id} companyId={sourceCompanyId} tab="contracts"/>
+      )}
+
+      {activeTab === "movements" && canReadMovements && (
+        <EmployeeSourceRecordTabs employeeId={employee.id} companyId={sourceCompanyId} tab="movements"/>
+      )}
+
+      {activeTab === "relations" && canReadRelations && (
+        <EmployeeSourceRecordTabs employeeId={employee.id} companyId={sourceCompanyId} tab="relations"/>
       )}
     </div>
 

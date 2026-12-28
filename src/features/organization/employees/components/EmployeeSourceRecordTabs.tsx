@@ -1,0 +1,134 @@
+import { useQuery } from "@tanstack/react-query"
+import { ArrowUpRight, History } from "lucide-react"
+import { Link } from "react-router-dom"
+import { Alert } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { EmptyState } from "@/components/ui/empty-state"
+import { contractsApi } from "@/features/personnel-management/contracts-api"
+import { movementsApi } from "@/features/personnel-management/movements-api"
+import { employeeRelationsOverviewApi } from "@/features/employee-relations/overview-api"
+
+function SourceLink({ to, children }: { to: string; children: React.ReactNode }) {
+  return <Link to={to}
+    className="inline-flex h-7 items-center gap-1.5 rounded-lg border border-border bg-background px-2.5 text-xs font-medium text-foreground hover:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring">
+    {children}<ArrowUpRight size={14} aria-hidden="true"/>
+  </Link>
+}
+
+function CompanyRequired() {
+  return <Alert>Select one company to view source-owned records.</Alert>
+}
+
+function ContractsTab({ employeeId, companyId }: { employeeId: string; companyId: string | null }) {
+  const query = useQuery({
+    queryKey: ["employee-profile-contracts", companyId, employeeId],
+    queryFn: ({ signal }) => contractsApi.list(companyId!, { employeeId }, signal),
+    enabled: Boolean(companyId),
+    retry: false,
+  })
+  return <section className="space-y-4" aria-label="Employment contracts">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 className="text-sm font-semibold">Employment contracts</h2>
+        <p className="text-xs text-muted-foreground">Records remain owned and managed by Personnel Management.</p>
+      </div>
+      <SourceLink to="/personnel/contracts">Open contract management</SourceLink>
+    </div>
+    {!companyId ? <CompanyRequired/> : query.isPending ? <p role="status">Loading contracts…</p>
+      : query.isError ? <Alert variant="destructive">{query.error.message}</Alert>
+        : query.data?.length ? <ul className="space-y-2">{query.data.map(contract =>
+          <li key={contract.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border bg-card p-3">
+            <div>
+              <p className="font-medium">{contract.contractNumber} · {contract.contractTypeName}</p>
+              <p className="text-sm text-muted-foreground">
+                {contract.startDate} to {contract.endDate ?? "open"}{contract.jobTitle ? ` · ${contract.jobTitle}` : ""}
+              </p>
+            </div>
+            <Badge variant={contract.status === "Active" ? "success" : "outline"}>{contract.status}</Badge>
+          </li>)}</ul>
+          : <EmptyState icon={<History size={18}/>} title="No contracts recorded"
+            description="No source-owned employment contracts are available for this employee."/>}
+  </section>
+}
+
+function MovementsTab({ employeeId, companyId }: { employeeId: string; companyId: string | null }) {
+  const query = useQuery({
+    queryKey: ["employee-profile-movements", companyId, employeeId],
+    queryFn: ({ signal }) => movementsApi.list(companyId!, { employeeId }, signal),
+    enabled: Boolean(companyId),
+    retry: false,
+  })
+  return <section className="space-y-4" aria-label="Employee movements">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 className="text-sm font-semibold">Employee movements</h2>
+        <p className="text-xs text-muted-foreground">Source-owned movement records and their original company context.</p>
+      </div>
+      <SourceLink to="/personnel/movements">Open movement management</SourceLink>
+    </div>
+    {!companyId ? <CompanyRequired/> : query.isPending ? <p role="status">Loading movements…</p>
+      : query.isError ? <Alert variant="destructive">{query.error.message}</Alert>
+        : query.data?.length ? <ol className="space-y-2">{query.data.map(movement =>
+          <li key={movement.id} className="space-y-1 rounded-lg border border-border bg-card p-3">
+            <div className="flex flex-wrap items-start justify-between gap-2">
+              <p className="font-medium">{movement.movementNumber} · {movement.movementTypeName}</p>
+              <Badge variant={movement.status === "Executed" ? "success" : "outline"}>{movement.status}</Badge>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Effective {movement.effectiveDate} · {movement.companyName}
+              {movement.isCrossCompany ? ` → ${movement.targetCompanyName}` : ""}
+            </p>
+            {movement.reason && <p className="text-sm">{movement.reason}</p>}
+          </li>)}</ol>
+          : <EmptyState icon={<History size={18}/>} title="No movements recorded"
+            description="No source-owned personnel movements are available for this employee."/>}
+  </section>
+}
+
+function RelationsTab({ employeeId, companyId }: { employeeId: string; companyId: string | null }) {
+  const query = useQuery({
+    queryKey: ["employee-profile-relations-history", companyId, employeeId],
+    queryFn: ({ signal }) => employeeRelationsOverviewApi.history(companyId!, employeeId, signal),
+    enabled: Boolean(companyId),
+    retry: false,
+  })
+  return <section className="space-y-4" aria-label="Employee Relations history">
+    <div className="flex flex-wrap items-center justify-between gap-2">
+      <div>
+        <h2 className="text-sm font-semibold">Authorized Employee Relations history</h2>
+        <p className="text-xs text-muted-foreground">
+          Confidential source records are not copied here; this view uses the existing authorized history projection.
+        </p>
+      </div>
+      <SourceLink to="/employee-relations/case-history">Open case history</SourceLink>
+    </div>
+    {!companyId ? <CompanyRequired/> : query.isPending ? <p role="status">Loading case history…</p>
+      : query.isError ? <Alert variant="destructive">{query.error.message}</Alert>
+        : query.data?.length ? <ol className="space-y-2">{query.data.map(event =>
+          <li key={event.id} className="space-y-1 rounded-lg border border-border bg-card p-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <p className="font-medium">{event.caseNumber} · {event.eventType}</p>
+              <time className="text-xs text-muted-foreground" dateTime={event.occurredAtUtc}>
+                {new Date(event.occurredAtUtc).toLocaleString()}
+              </time>
+            </div>
+            <p className="text-sm text-muted-foreground">{event.details}</p>
+          </li>)}</ol>
+          : <EmptyState icon={<History size={18}/>} title="No authorized relations history"
+            description="No released Employee Relations timeline entries are available for this employee."/>}
+  </section>
+}
+
+export default function EmployeeSourceRecordTabs({
+  employeeId,
+  companyId,
+  tab,
+}: {
+  employeeId: string
+  companyId: string | null
+  tab: "contracts" | "movements" | "relations"
+}) {
+  if (tab === "contracts") return <ContractsTab employeeId={employeeId} companyId={companyId}/>
+  if (tab === "movements") return <MovementsTab employeeId={employeeId} companyId={companyId}/>
+  return <RelationsTab employeeId={employeeId} companyId={companyId}/>
+}

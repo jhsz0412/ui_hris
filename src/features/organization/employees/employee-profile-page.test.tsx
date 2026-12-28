@@ -5,6 +5,7 @@ import { MemoryRouter } from "react-router-dom"
 import AppProviders from "@/app/providers/AppProviders"
 import AppRouter from "@/app/router/AppRouter"
 import { signedIn, signedOut, store } from "@/app/store/store"
+import { companyContext } from "@/services/company-context"
 import type { Employee, EmployeeCompleteness } from "@/features/organization/employees/schemas/employee-schema"
 import type { EmployeeProfile } from "@/features/organization/employees/schemas/employee-profile-schema"
 
@@ -236,6 +237,59 @@ it("renders dedicated employee profile header, completeness overview, and lazy-l
   await waitFor(() => {
     expect(calls.some(u => u.endsWith("/documents"))).toBe(true)
   })
+  fireEvent.click(screen.getByRole("tab", { name: "Requirements" }))
+  expect(await screen.findByText("NBI Clearance")).toBeTruthy()
+})
+
+it("shows source-owned contracts, movements and authorized relations in the same Employee 201 workspace", async () => {
+  const companyId = "50000000-0000-0000-0000-000000000010"
+  const calls: string[] = []
+  companyContext.select(companyId, true)
+  const perms = [
+    "employees.read",
+    "personnel.contracts.read",
+    "personnel.movements.read",
+    "employee-relations.history.read",
+  ]
+  vi.stubGlobal("fetch", withCompanyFetch(vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    calls.push(url)
+    if (url.endsWith("/api/users/me")) return jsonResponse(makeAccount(perms))
+    if (url.endsWith("/api/navigation/tree")) return jsonResponse([])
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}`)) return jsonResponse(makeEmployee())
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}/completeness`))
+      return jsonResponse(makeCompleteness())
+    if (url.includes("/api/personnel/contracts?employeeId=")) return jsonResponse([{
+      id: "contract-1", contractNumber: "CON-001", contractTypeName: "Regular",
+      startDate: "2024-01-01", endDate: null, jobTitle: "HR Officer", status: "Active",
+    }])
+    if (url.includes("/api/personnel/movements?employeeId=")) return jsonResponse([{
+      id: "movement-1", movementNumber: "MOV-001", movementTypeName: "Promotion",
+      effectiveDate: "2025-01-01", companyName: "Example Company", targetCompanyName: "Example Company",
+      isCrossCompany: false, status: "Executed", reason: "Promotion",
+    }])
+    if (url.includes("/api/employee-relations/history?employeeId=")) return jsonResponse([{
+      id: "history-1", caseId: "case-1", caseNumber: "ER-001", respondentEmployeeId: EMP_ID,
+      eventType: "Case closed", details: "Authorized release", occurredAtUtc: "2025-01-02T00:00:00Z",
+    }])
+    return jsonResponse({}, 404)
+  })))
+  signInWithPermissions()
+  render(
+    <MemoryRouter initialEntries={[`/organization/employees/${EMP_ID}`]}>
+      <AppProviders><AppRouter/></AppProviders>
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByRole("heading", { name: "Juan Dela Cruz" }, { timeout: 3000 })).toBeTruthy()
+  fireEvent.click(screen.getByRole("tab", { name: "Contracts" }))
+  expect(await screen.findByText(/CON-001/)).toBeTruthy()
+  fireEvent.click(screen.getByRole("tab", { name: "Movements" }))
+  expect(await screen.findByText(/MOV-001/)).toBeTruthy()
+  fireEvent.click(screen.getByRole("tab", { name: "Relations" }))
+  expect(await screen.findByText(/ER-001/)).toBeTruthy()
+  expect(calls.some(url => url.includes("employeeId=" + EMP_ID))).toBe(true)
+  companyContext.select(null, true)
 })
 
 it("hides private 201 tabs and blocks private requests when employees.private is missing", async () => {

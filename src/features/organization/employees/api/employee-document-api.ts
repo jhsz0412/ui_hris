@@ -161,17 +161,6 @@ export async function setEmployeeDocumentStatus(
   }))
 }
 
-export async function deleteEmployeeDocument(
-  employeeId: string,
-  documentId: string,
-  rowVersion: string,
-): Promise<void> {
-  await apiRequest<void>(`${documentsPath(employeeId)}/${documentId}`, {
-    method: "DELETE",
-    body: { rowVersion },
-  })
-}
-
 export async function fetchDocumentContent(
   employeeId: string,
   documentId: string,
