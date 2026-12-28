@@ -106,7 +106,7 @@ const DANA_NAME = "Dana Lim"
 const allManagePermissions = [
   "employees.read", "employees.manage", "employees.private", "employees.identifiers.read",
   "employees.history.read", "employees.documents.read", "employees.documents.manage",
-  "employees.documents.verify",
+  "employees.documents.verify", "employees.documents.requirements.manage",
   "departments.read", "positions.read", "employment.read",
 ]
 
@@ -380,6 +380,8 @@ function installBackend(config: {
     documentTypes: [{
       id: DOCUMENT_TYPE_PDS, code: "PDS", name: "Personal Data Sheet",
       description: "Completed Personal Data Sheet (CS Form 212).", category: "PERSONAL", isRequired: true,
+      requiredDepartmentId: null, requiredPositionId: null, requiredEmploymentTypeId: null,
+      requiredEmploymentStatusId: null, dueWithinDays: null, gracePeriodDays: 0, allowsExemption: false,
       requiresExpiration: false, validityPeriodDays: null, maxFileSizeBytes: null,
       allowedExtensions: ".pdf,.jpg,.jpeg,.png,.docx", isActive: true,
       sortOrder: 1, documentCount: 1, createdAtUtc: "2026-12-26T01:00:00Z", updatedAtUtc: null,
@@ -893,6 +895,9 @@ function installBackend(config: {
       const body = parseBody<{
         code: string; name: string; description?: string | null; category: string; isRequired?: boolean;
         requiresExpiration: boolean; validityPeriodDays: number | null; maxFileSizeBytes: number | null;
+        requiredDepartmentId: string | null; requiredPositionId: string | null;
+        requiredEmploymentTypeId: string | null; requiredEmploymentStatusId: string | null;
+        dueWithinDays: number | null; gracePeriodDays: number; allowsExemption: boolean;
         allowedExtensions: string; isActive?: boolean; sortOrder?: number
       }>(init)
       const code = body.code.trim().toUpperCase()
@@ -903,7 +908,11 @@ function installBackend(config: {
       const created: EmployeeDocumentType = {
         id: crypto.randomUUID(), code, name, description: body.description?.trim() || null,
         category: body.category,
-        isRequired: body.isRequired ?? false, isActive: body.isActive ?? true,
+        isRequired: body.isRequired ?? false,
+        requiredDepartmentId: body.requiredDepartmentId, requiredPositionId: body.requiredPositionId,
+        requiredEmploymentTypeId: body.requiredEmploymentTypeId, requiredEmploymentStatusId: body.requiredEmploymentStatusId,
+        dueWithinDays: body.dueWithinDays, gracePeriodDays: body.gracePeriodDays,
+        allowsExemption: body.allowsExemption, isActive: body.isActive ?? true,
         requiresExpiration: body.requiresExpiration, validityPeriodDays: body.validityPeriodDays,
         maxFileSizeBytes: body.maxFileSizeBytes, allowedExtensions: body.allowedExtensions,
         sortOrder: body.sortOrder ?? 0, documentCount: 0,
@@ -2662,6 +2671,13 @@ it("validates document type categories, expiration and upload policies", () => {
     description: "",
     category: "MEDICAL",
     isRequired: false,
+    requiredDepartmentId: "",
+    requiredPositionId: "",
+    requiredEmploymentTypeId: "",
+    requiredEmploymentStatusId: "",
+    dueWithinDays: "",
+    gracePeriodDays: "0",
+    allowsExemption: false,
     requiresExpiration: true,
     validityPeriodDays: "365",
     maxFileSizeMb: "2.5",
@@ -2674,6 +2690,9 @@ it("validates document type categories, expiration and upload policies", () => {
   if (parsed.success) {
     expect(toDocumentTypePayload(parsed.data)).toMatchObject({
       category: "MEDICAL",
+        dueWithinDays: null,
+        gracePeriodDays: 0,
+        allowsExemption: false,
       requiresExpiration: true,
       validityPeriodDays: 365,
       maxFileSizeBytes: 2_621_440,
@@ -2882,11 +2901,17 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
   expect(typePosts).toHaveLength(1)
   expect(bodyOf<{
     code: string; name: string; description: string | null; category: string; isRequired: boolean;
+    requiredDepartmentId: string | null; requiredPositionId: string | null;
+    requiredEmploymentTypeId: string | null; requiredEmploymentStatusId: string | null;
+    dueWithinDays: number | null; gracePeriodDays: number; allowsExemption: boolean;
     requiresExpiration: boolean; validityPeriodDays: number | null; maxFileSizeBytes: number | null;
     allowedExtensions: string; isActive: boolean; sortOrder: number
   }>(typePosts[0])).toEqual({
     code: "MEDICAL", name: "Medical Record", description: "Annual medical examination",
-    category: "MEDICAL", isRequired: false, requiresExpiration: true, validityPeriodDays: 365,
+    category: "MEDICAL", isRequired: false,
+    requiredDepartmentId: null, requiredPositionId: null, requiredEmploymentTypeId: null,
+    requiredEmploymentStatusId: null, dueWithinDays: null, gracePeriodDays: 0, allowsExemption: false,
+    requiresExpiration: true, validityPeriodDays: 365,
     maxFileSizeBytes: 2621440, allowedExtensions: ".pdf,.jpg", isActive: true, sortOrder: 2,
   })
 

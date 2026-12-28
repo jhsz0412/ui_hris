@@ -11,6 +11,16 @@ import {
 
 const documentListSchema = z.array(employeeDocumentSchema)
 const typeListSchema = z.array(employeeDocumentTypeSchema)
+const requirementExemptionSchema = z.object({
+  id: z.string(),
+  employeeId: z.string(),
+  documentTypeId: z.string(),
+  reason: z.string(),
+  expiresOn: z.string().nullable(),
+  status: z.enum(["Active", "Expired", "Revoked"]),
+  createdAtUtc: z.string(),
+  rowVersion: z.string(),
+})
 
 function invalidDocuments(): never {
   throw new Error("The server returned invalid employee document data.")
@@ -203,6 +213,32 @@ export async function reviewEmployeeDocument(
     method: "POST",
     body: { decision, reason, rowVersion },
   }))
+}
+
+export async function createEmployeeDocumentRequirementExemption(
+  employeeId: string,
+  documentTypeId: string,
+  reason: string,
+  expiresOn: string | null,
+) {
+  const response = await apiRequest<unknown>(
+    `${documentsPath(employeeId)}/requirements/${documentTypeId}/exemption`,
+    { method: "PUT", body: { reason, expiresOn } },
+  )
+  const result = requirementExemptionSchema.safeParse(response)
+  if (!result.success) throw new Error("The server returned invalid requirement exemption data.")
+  return result.data
+}
+
+export async function revokeEmployeeDocumentRequirementExemption(
+  employeeId: string,
+  exemptionId: string,
+  rowVersion: string,
+): Promise<void> {
+  await apiRequest<void>(`${documentsPath(employeeId)}/requirements/exemptions/${exemptionId}`, {
+    method: "DELETE",
+    body: { rowVersion },
+  })
 }
 
 export async function fetchDocumentContent(

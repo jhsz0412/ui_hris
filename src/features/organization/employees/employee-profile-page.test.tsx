@@ -77,6 +77,7 @@ function makeCompleteness(overrides: Partial<EmployeeCompleteness> = {}): Employ
       { key: "documents", label: "Supporting documents", isComplete: false, completedCount: 0, requiredCount: 1, missingItems: ["NBI Clearance"] },
     ],
     ...overrides,
+    documentRequirements: overrides.documentRequirements ?? [],
   }
 }
 
@@ -239,6 +240,70 @@ it("renders dedicated employee profile header, completeness overview, and lazy-l
   })
   fireEvent.click(screen.getByRole("tab", { name: "Requirements" }))
   expect(await screen.findByText("NBI Clearance")).toBeTruthy()
+})
+
+it("lets authorized Employee 201 users record reasoned requirement exemptions", async () => {
+  const typeId = "60000000-0000-0000-0000-000000000010"
+  const perms = [
+    "employees.read",
+    "employees.documents.read",
+    "employees.documents.requirements.manage",
+  ]
+  const completeness = makeCompleteness({
+    documentRequirements: [{
+      documentTypeId: typeId,
+      documentTypeName: "NBI Clearance",
+      status: "Overdue",
+      allowsExemption: true,
+      dueDate: "2026-01-15",
+      graceEndsOn: "2026-01-20",
+      expirationDate: null,
+      exemptionId: null,
+      exemptionRowVersion: null,
+    }],
+  })
+  const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
+    const url = String(input)
+    if (url.endsWith("/api/users/me")) return jsonResponse(makeAccount(perms))
+    if (url.endsWith("/api/navigation/tree")) return jsonResponse([])
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}`)) return jsonResponse(makeEmployee())
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}/completeness`)) return jsonResponse(completeness)
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}/documents/requirements/${typeId}/exemption`)
+      && init?.method === "PUT") {
+      return jsonResponse({
+        id: "70000000-0000-0000-0000-000000000010",
+        employeeId: EMP_ID,
+        documentTypeId: typeId,
+        reason: "Awaiting government appointment",
+        expiresOn: null,
+        status: "Active",
+        createdAtUtc: "2026-01-15T00:00:00Z",
+        rowVersion: "AQ==",
+      })
+    }
+    return jsonResponse({}, 404)
+  })
+  vi.stubGlobal("fetch", withCompanyFetch(fetchMock))
+  signInWithPermissions()
+  render(
+    <MemoryRouter initialEntries={[`/organization/employees/${EMP_ID}`]}>
+      <AppProviders><AppRouter/></AppProviders>
+    </MemoryRouter>,
+  )
+
+  fireEvent.click(await screen.findByRole("tab", { name: "Requirements" }))
+  fireEvent.click(await screen.findByRole("button", { name: "Exempt requirement" }))
+  fireEvent.change(screen.getByLabelText(/Reason/), { target: { value: "Awaiting government appointment" } })
+  fireEvent.click(screen.getByRole("button", { name: "Save exemption" }))
+
+  expect(await screen.findByText("Requirement exemption recorded.")).toBeTruthy()
+  const call = fetchMock.mock.calls.find(([input, init]) =>
+    String(input).endsWith(`/documents/requirements/${typeId}/exemption`) && init?.method === "PUT")
+  expect(call).toBeTruthy()
+  expect(JSON.parse(String(call?.[1]?.body))).toMatchObject({
+    reason: "Awaiting government appointment",
+    expiresOn: null,
+  })
 })
 
 it("shows source-owned contracts, movements and authorized relations in the same Employee 201 workspace", async () => {

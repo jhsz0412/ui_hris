@@ -14,18 +14,20 @@ import {
 } from "@/features/organization/employment/hooks/query-keys"
 import type { EmploymentStatus, EmploymentType } from "@/features/organization/employment/schemas/employment-schema"
 
-export function useEmploymentTypes() {
+export function useEmploymentTypes(enabled = true) {
   return useQuery({
     queryKey: employmentTypesQueryKey,
     queryFn: ({ signal }) => getEmploymentTypes(signal),
+    enabled,
     retry: false,
   })
 }
 
-export function useEmploymentStatuses() {
+export function useEmploymentStatuses(enabled = true) {
   return useQuery({
     queryKey: employmentStatusesQueryKey,
     queryFn: ({ signal }) => getEmploymentStatuses(signal),
+    enabled,
     retry: false,
   })
 }

@@ -6,6 +6,9 @@ import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import { useDepartments } from "@/features/organization/departments/hooks/use-departments"
+import { useEmploymentStatuses, useEmploymentTypes } from "@/features/organization/employment/hooks/use-employment"
+import { usePositions } from "@/features/organization/positions/hooks/use-positions"
 import {
   createDocumentType,
   deleteDocumentType,
@@ -49,6 +52,13 @@ type TypeFormState = {
   description: string
   category: string
   isRequired: boolean
+  requiredDepartmentId: string
+  requiredPositionId: string
+  requiredEmploymentTypeId: string
+  requiredEmploymentStatusId: string
+  dueWithinDays: string
+  gracePeriodDays: string
+  allowsExemption: boolean
   requiresExpiration: boolean
   validityPeriodDays: string
   maxFileSizeMb: string
@@ -171,6 +181,10 @@ export default function EmployeeDocumentsSection({
   const [typesOpen, setTypesOpen] = useState(false)
   const [typeForm, setTypeForm] = useState<TypeFormState | null>(null)
   const [typeError, setTypeError] = useState("")
+  const departmentsQuery = useDepartments(typesOpen)
+  const positionsQuery = usePositions(typesOpen)
+  const employmentTypesQuery = useEmploymentTypes(typesOpen)
+  const employmentStatusesQuery = useEmploymentStatuses(typesOpen)
 
   useEffect(() => () => {
     if (previewUrlRef.current && typeof URL.revokeObjectURL === "function") URL.revokeObjectURL(previewUrlRef.current)
@@ -533,6 +547,13 @@ export default function EmployeeDocumentsSection({
       description: "",
       category: "OTHER",
       isRequired: false,
+      requiredDepartmentId: "",
+      requiredPositionId: "",
+      requiredEmploymentTypeId: "",
+      requiredEmploymentStatusId: "",
+      dueWithinDays: "",
+      gracePeriodDays: "0",
+      allowsExemption: false,
       requiresExpiration: false,
       validityPeriodDays: "",
       maxFileSizeMb: "",
@@ -552,6 +573,13 @@ export default function EmployeeDocumentsSection({
       description: type.description ?? "",
       category: type.category,
       isRequired: type.isRequired,
+      requiredDepartmentId: type.requiredDepartmentId ?? "",
+      requiredPositionId: type.requiredPositionId ?? "",
+      requiredEmploymentTypeId: type.requiredEmploymentTypeId ?? "",
+      requiredEmploymentStatusId: type.requiredEmploymentStatusId ?? "",
+      dueWithinDays: type.dueWithinDays == null ? "" : String(type.dueWithinDays),
+      gracePeriodDays: String(type.gracePeriodDays),
+      allowsExemption: type.allowsExemption,
       requiresExpiration: type.requiresExpiration,
       validityPeriodDays: type.validityPeriodDays == null ? "" : String(type.validityPeriodDays),
       maxFileSizeMb: type.maxFileSizeBytes == null ? "" :
@@ -566,12 +594,25 @@ export default function EmployeeDocumentsSection({
     event.preventDefault()
     if (!typeForm) return
     setTypeError("")
+    if (typeForm.isRequired && [
+      departmentsQuery, positionsQuery, employmentTypesQuery, employmentStatusesQuery,
+    ].some(query => query.isPending || query.isError)) {
+      setTypeError("Wait for requirement reference data to load successfully before saving.")
+      return
+    }
     const parsed = documentTypeFormSchema.safeParse({
       code: typeForm.code,
       name: typeForm.name,
       description: typeForm.description,
       category: typeForm.category,
       isRequired: typeForm.isRequired,
+      requiredDepartmentId: typeForm.requiredDepartmentId,
+      requiredPositionId: typeForm.requiredPositionId,
+      requiredEmploymentTypeId: typeForm.requiredEmploymentTypeId,
+      requiredEmploymentStatusId: typeForm.requiredEmploymentStatusId,
+      dueWithinDays: typeForm.dueWithinDays,
+      gracePeriodDays: typeForm.gracePeriodDays,
+      allowsExemption: typeForm.allowsExemption,
       requiresExpiration: typeForm.requiresExpiration,
       validityPeriodDays: typeForm.validityPeriodDays,
       maxFileSizeMb: typeForm.maxFileSizeMb,
@@ -773,6 +814,66 @@ export default function EmployeeDocumentsSection({
             onChange={event => setTypeForm({ ...typeForm, description: event.target.value })}
             disabled={typeMutation.isPending}/>
         </FormField>
+        {typeForm.isRequired && <div className="space-y-3 rounded-md border border-border p-3">
+          <h5 className="text-sm font-medium text-foreground">Requirement applicability and deadline</h5>
+          <p className="text-xs text-muted-foreground">
+            Empty scope fields apply to all employees. Selected filters are combined. Due dates are measured from the current employment start date.
+          </p>
+          {(departmentsQuery.isError || positionsQuery.isError || employmentTypesQuery.isError ||
+            employmentStatusesQuery.isError) && <Alert variant="destructive">
+            Reference data could not be loaded. Retry the page before configuring requirement scope.
+          </Alert>}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <FormField label="Department" htmlFor="document-type-required-department">
+              <Select id="document-type-required-department" value={typeForm.requiredDepartmentId}
+                onChange={event => setTypeForm({ ...typeForm, requiredDepartmentId: event.target.value })}
+                disabled={typeMutation.isPending}>
+                <option value="">All departments</option>
+                {(departmentsQuery.data ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </Select>
+            </FormField>
+            <FormField label="Position" htmlFor="document-type-required-position">
+              <Select id="document-type-required-position" value={typeForm.requiredPositionId}
+                onChange={event => setTypeForm({ ...typeForm, requiredPositionId: event.target.value })}
+                disabled={typeMutation.isPending}>
+                <option value="">All positions</option>
+                {(positionsQuery.data ?? []).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
+              </Select>
+            </FormField>
+            <FormField label="Employment type" htmlFor="document-type-required-employment-type">
+              <Select id="document-type-required-employment-type" value={typeForm.requiredEmploymentTypeId}
+                onChange={event => setTypeForm({ ...typeForm, requiredEmploymentTypeId: event.target.value })}
+                disabled={typeMutation.isPending}>
+                <option value="">All employment types</option>
+                {(employmentTypesQuery.data ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </Select>
+            </FormField>
+            <FormField label="Employment status" htmlFor="document-type-required-employment-status">
+              <Select id="document-type-required-employment-status" value={typeForm.requiredEmploymentStatusId}
+                onChange={event => setTypeForm({ ...typeForm, requiredEmploymentStatusId: event.target.value })}
+                disabled={typeMutation.isPending}>
+                <option value="">All employment statuses</option>
+                {(employmentStatusesQuery.data ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+              </Select>
+            </FormField>
+            <FormField label="Due after employment start (days)" htmlFor="document-type-due-days">
+              <Input id="document-type-due-days" inputMode="numeric" value={typeForm.dueWithinDays}
+                onChange={event => setTypeForm({ ...typeForm, dueWithinDays: event.target.value })}
+                disabled={typeMutation.isPending}/>
+            </FormField>
+            <FormField label="Grace period (days)" htmlFor="document-type-grace-days">
+              <Input id="document-type-grace-days" inputMode="numeric" value={typeForm.gracePeriodDays}
+                onChange={event => setTypeForm({ ...typeForm, gracePeriodDays: event.target.value })}
+                disabled={typeMutation.isPending}/>
+            </FormField>
+          </div>
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <input type="checkbox" className="size-4 accent-primary" checked={typeForm.allowsExemption}
+              onChange={event => setTypeForm({ ...typeForm, allowsExemption: event.target.checked })}
+              disabled={typeMutation.isPending}/>
+            Authorized exemptions allowed
+          </label>
+        </div>}
         <FormField label="Sort order" htmlFor="document-type-sort-order" required>
           <Input id="document-type-sort-order" inputMode="numeric" value={typeForm.sortOrder}
             onChange={event => setTypeForm({ ...typeForm, sortOrder: event.target.value })}
@@ -802,7 +903,19 @@ export default function EmployeeDocumentsSection({
         <div className="flex flex-wrap gap-4">
           <label className="flex items-center gap-2 text-sm text-foreground">
             <input type="checkbox" className="size-4 accent-primary" checked={typeForm.isRequired}
-              onChange={event => setTypeForm({ ...typeForm, isRequired: event.target.checked })}
+              onChange={event => setTypeForm({
+                ...typeForm,
+                isRequired: event.target.checked,
+                ...(!event.target.checked ? {
+                  requiredDepartmentId: "",
+                  requiredPositionId: "",
+                  requiredEmploymentTypeId: "",
+                  requiredEmploymentStatusId: "",
+                  dueWithinDays: "",
+                  gracePeriodDays: "0",
+                  allowsExemption: false,
+                } : {}),
+              })}
               disabled={typeMutation.isPending}/>
             Required document type
           </label>

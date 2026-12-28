@@ -77,6 +77,7 @@ export default function EmployeeProfilePage() {
   const canReadDocuments = usePermission("employees.documents.read")
   const canManageDocuments = usePermission("employees.documents.manage")
   const canVerifyDocuments = usePermission("employees.documents.verify")
+  const canManageDocumentRequirements = usePermission("employees.documents.requirements.manage")
   const canReadContracts = usePermission("personnel.contracts.read")
   const canReadMovements = usePermission("personnel.movements.read")
   const canReadRelations = usePermission("employee-relations.history.read")
@@ -392,6 +393,8 @@ export default function EmployeeProfilePage() {
 
       {activeTab === "requirements" && effectiveDocuments && (
         <RequirementsTab
+          employeeId={employee.id}
+          canManageRequirements={canManageDocumentRequirements}
           completeness={completeness}
           isPending={completenessQuery.isPending}
           error={completenessQuery.error?.message}

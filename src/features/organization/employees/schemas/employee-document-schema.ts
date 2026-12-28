@@ -60,6 +60,13 @@ export const employeeDocumentTypeSchema = z.object({
   description: z.string().nullable().optional(),
   category: z.string().default("OTHER"),
   isRequired: z.boolean().default(false),
+  requiredDepartmentId: z.string().nullable().optional(),
+  requiredPositionId: z.string().nullable().optional(),
+  requiredEmploymentTypeId: z.string().nullable().optional(),
+  requiredEmploymentStatusId: z.string().nullable().optional(),
+  dueWithinDays: z.number().nullable().optional(),
+  gracePeriodDays: z.number().default(0),
+  allowsExemption: z.boolean().default(false),
   requiresExpiration: z.boolean().default(false),
   validityPeriodDays: z.number().nullable().optional(),
   maxFileSizeBytes: z.number().nullable().optional(),
@@ -77,6 +84,13 @@ export type DocumentTypePayload = {
   description: string | null
   category: string
   isRequired: boolean
+  requiredDepartmentId: string | null
+  requiredPositionId: string | null
+  requiredEmploymentTypeId: string | null
+  requiredEmploymentStatusId: string | null
+  dueWithinDays: number | null
+  gracePeriodDays: number
+  allowsExemption: boolean
   requiresExpiration: boolean
   validityPeriodDays: number | null
   maxFileSizeBytes: number | null
@@ -157,6 +171,19 @@ export const documentTypeFormSchema = z.object({
     "PERSONNEL-ACTIONS", "EMPLOYEE-RELATIONS", "TRAINING", "MEDICAL", "SEPARATION", "OTHER",
   ]),
   isRequired: z.boolean(),
+  requiredDepartmentId: z.string(),
+  requiredPositionId: z.string(),
+  requiredEmploymentTypeId: z.string(),
+  requiredEmploymentStatusId: z.string(),
+  dueWithinDays: z.string().trim().refine(
+    value => value === "" || (/^\d+$/.test(value) && Number(value) <= 36500),
+    "Enter a whole-number requirement period from 0 to 36500 days.",
+  ),
+  gracePeriodDays: z.string().trim().refine(
+    value => /^\d+$/.test(value) && Number(value) <= 36500,
+    "Enter a whole-number grace period from 0 to 36500 days.",
+  ),
+  allowsExemption: z.boolean(),
   requiresExpiration: z.boolean(),
   validityPeriodDays: z.string().trim().refine(
     value => value === "" || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 36500),
@@ -194,6 +221,13 @@ export function toDocumentTypePayload(values: DocumentTypeFormInput, rowVersion?
     description: values.description.trim() || null,
     category: values.category,
     isRequired: values.isRequired,
+    requiredDepartmentId: values.requiredDepartmentId || null,
+    requiredPositionId: values.requiredPositionId || null,
+    requiredEmploymentTypeId: values.requiredEmploymentTypeId || null,
+    requiredEmploymentStatusId: values.requiredEmploymentStatusId || null,
+    dueWithinDays: values.dueWithinDays ? Number(values.dueWithinDays) : null,
+    gracePeriodDays: Number(values.gracePeriodDays),
+    allowsExemption: values.allowsExemption,
     requiresExpiration: values.requiresExpiration,
     validityPeriodDays: values.validityPeriodDays ? Number(values.validityPeriodDays) : null,
     maxFileSizeBytes: values.maxFileSizeMb ? Math.round(Number(values.maxFileSizeMb) * 1024 * 1024) : null,

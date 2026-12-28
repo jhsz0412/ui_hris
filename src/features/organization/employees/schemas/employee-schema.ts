@@ -367,5 +367,16 @@ export const employeeCompletenessSchema = z.object({
   historyAccess: z.boolean().default(false),
   documentsAccess: z.boolean().default(false),
   sections: z.array(employeeCompletenessSectionSchema),
+  documentRequirements: z.array(z.object({
+    documentTypeId: z.string(),
+    documentTypeName: z.string(),
+    status: z.string(),
+    allowsExemption: z.boolean().default(false),
+    dueDate: z.string().nullable(),
+    graceEndsOn: z.string().nullable(),
+    expirationDate: z.string().nullable(),
+    exemptionId: z.string().nullable(),
+    exemptionRowVersion: z.string().nullable(),
+  })).nullable().default([]),
 })
 export type EmployeeCompleteness = z.infer<typeof employeeCompletenessSchema>
