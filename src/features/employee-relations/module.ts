@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { BadgeAlert, BookOpen, Gavel, Mail, MailWarning, Scale, Search, ShieldAlert } from "lucide-react"
+import { BadgeAlert, BookOpen, Gavel, History, LayoutDashboard, Mail, MailWarning, Scale, Search, ShieldAlert } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -76,5 +76,21 @@ export default {
     detail: "Track approved disciplinary action execution.",
     icon: BadgeAlert,
     page: lazy(() => import("./ActionsPage")),
+  }, {
+    path: "/employee-relations/overview",
+    permission: "employee-relations.overview.read",
+    label: "Overview",
+    title: "Overview",
+    detail: "Employee Relations operational summary.",
+    icon: LayoutDashboard,
+    page: lazy(() => import("./OverviewPage")),
+  }, {
+    path: "/employee-relations/case-history",
+    permission: "employee-relations.history.read",
+    label: "Case History",
+    title: "Case History",
+    detail: "Authorized chronological case history.",
+    icon: History,
+    page: lazy(() => import("./CaseHistoryPage")),
   }],
 } satisfies FeatureModule

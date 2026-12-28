@@ -44,6 +44,8 @@ Users with `personnel.contracts.manage` can create new, renewal and amendment dr
 
 **Disciplinary Actions** tracks approved action types, effective dates and execution outcomes without directly modifying salary, attendance or termination records.
 
+**Overview** and **Case History** provide authorized summary cards and chronological case timelines. They do not expose confidential records to users without case/history permissions.
+
 ## Approvals
 
 Choose a company for changes and open **Administration → Approval Workflows**
