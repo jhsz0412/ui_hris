@@ -12,6 +12,7 @@ import { SearchInput } from "@/components/ui/search-input"
 import { Select } from "@/components/ui/select"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { usePermission } from "@/features/auth/hooks/use-account"
+import { requestStatus } from "@/features/approvals/inbox-api"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { movementsApi, type EmployeeMovement, type MovementFilters, type MovementInput, type MovementOptions } from "./movements-api"
 
@@ -240,11 +241,38 @@ function MovementDetails({ companyId, item, canManage, onClose, onEdit, onChange
     queryFn: ({ signal }) => movementsApi.attachments(companyId, item.id, signal),
   })
   const current = detailQuery.data ?? item
+  const approvalQuery = useQuery({
+    queryKey: ["personnel-movement-approval", companyId, item.id, current.approvalRequestId],
+    enabled: Boolean(current.approvalRequestId || current.status !== "Draft"),
+    queryFn: ({ signal }) => movementsApi.approval(companyId, item.id, signal),
+    retry: false,
+  })
 
-  async function cancelDraft() {
+  async function cancelMovement() {
     setBusy(true); setError("")
     try { await movementsApi.cancel(companyId, current); onChanged(); onClose() }
     catch (cause) { setError(errorText(cause)) }
+    finally { setBusy(false) }
+  }
+
+  async function submitMovement() {
+    setBusy(true); setError("")
+    try {
+      await movementsApi.submit(companyId, current)
+      await detailQuery.refetch()
+      await approvalQuery.refetch()
+      onChanged()
+    } catch (cause) { setError(errorText(cause)) }
+    finally { setBusy(false) }
+  }
+
+  async function retryExecution() {
+    setBusy(true); setError("")
+    try {
+      await movementsApi.retryExecution(companyId, current)
+      await detailQuery.refetch()
+      onChanged()
+    } catch (cause) { setError(errorText(cause)) }
     finally { setBusy(false) }
   }
 
@@ -279,11 +307,29 @@ function MovementDetails({ companyId, item, canManage, onClose, onEdit, onChange
           <div><div className="text-xs text-[var(--muted-foreground)]">Movement Type</div><div>{current.movementTypeName} ({current.movementTypeCode})</div></div>
           <div><div className="text-xs text-[var(--muted-foreground)]">Status</div><div>{current.status} (v{current.version})</div></div>
           <div><div className="text-xs text-[var(--muted-foreground)]">Effective Date</div><div>{current.effectiveDate}{current.endDate ? ` to ${current.endDate}` : ""}</div></div>
+          <div><div className="text-xs text-[var(--muted-foreground)]">Actual Execution Date</div><div>{current.executedDate ? `${current.executedDate}${current.executedAtUtc ? ` (${new Date(current.executedAtUtc).toLocaleString()})` : ""}` : "Not executed"}</div></div>
           <div><div className="text-xs text-[var(--muted-foreground)]">Source Company</div><div>{current.companyName}</div></div>
           <div><div className="text-xs text-[var(--muted-foreground)]">Target Company</div><div>{current.targetCompanyName}{current.isCrossCompany ? " (Cross-company)" : ""}</div></div>
         </div>
+        {current.failureReason && <Alert variant="destructive">Execution failed: {current.failureReason}</Alert>}
+        {current.destinationSetupRequired && (
+          <Alert>{current.destinationSetupNotes ?? "Destination company setup review required."}</Alert>
+        )}
         {current.reason && <div><div className="text-xs text-[var(--muted-foreground)]">Reason</div><div>{current.reason}</div></div>}
         {current.remarks && <div><div className="text-xs text-[var(--muted-foreground)]">Remarks</div><div>{current.remarks}</div></div>}
+        {approvalQuery.data && (
+          <div className="space-y-1 rounded-md border border-[var(--border)] p-3 text-xs">
+            <div className="font-medium">
+              Approval Progress · {requestStatus[approvalQuery.data.request.status as keyof typeof requestStatus] ?? "Pending"}
+            </div>
+            <ul className="space-y-0.5">
+              {approvalQuery.data.levels?.map(l => (
+                <li key={l.number}>{l.number}. {l.name}: {l.status} ({l.approvedTasks}/{l.totalTasks})</li>
+              ))}
+            </ul>
+            <a className="underline" href="/approvals/inbox">Open approval inbox</a>
+          </div>
+        )}
 
         <div className="space-y-2">
           <div className="text-xs font-medium text-[var(--muted-foreground)]">Proposed Changes (Current vs Target)</div>
@@ -333,12 +379,18 @@ function MovementDetails({ companyId, item, canManage, onClose, onEdit, onChange
         </div>
 
         {error && <Alert variant="destructive">{error}</Alert>}
-        <div className="flex justify-end gap-2">
+        <div className="flex flex-wrap justify-end gap-2">
           {canManage && current.status === "Draft" && (
             <>
+              <Button type="button" disabled={busy} onClick={submitMovement}>Submit for approval</Button>
               <Button type="button" variant="outline" disabled={busy} onClick={onEdit}>Edit draft</Button>
-              <Button type="button" variant="destructive" disabled={busy} onClick={cancelDraft}>Cancel movement</Button>
             </>
+          )}
+          {canManage && current.status === "ExecutionFailed" && (
+            <Button type="button" disabled={busy} onClick={retryExecution}>Retry execution</Button>
+          )}
+          {canManage && ["Draft", "PendingApproval", "Approved", "Scheduled", "ExecutionFailed"].includes(current.status) && (
+            <Button type="button" variant="destructive" disabled={busy} onClick={cancelMovement}>Cancel movement</Button>
           )}
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Close</Button>
         </div>
@@ -441,6 +493,7 @@ export default function EmployeeMovementsPage() {
               { key: "employee", label: "Employee", cell: item => `${item.employeeNumber} · ${item.employeeName}` },
               { key: "type", label: "Type", cell: item => item.movementTypeName },
               { key: "effective", label: "Effective", cell: item => item.effectiveDate },
+              { key: "executed", label: "Executed", cell: item => item.executedDate ?? "—" },
               { key: "target", label: "Target", cell: item => item.isCrossCompany ? `To ${item.targetCompanyName}` : item.companyName },
               { key: "status", label: "Status", cell: item => item.status },
             ]}

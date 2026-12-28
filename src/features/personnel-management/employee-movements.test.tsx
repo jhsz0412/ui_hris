@@ -71,6 +71,8 @@ const sampleMovement: EmployeeMovement = {
   executedDate: null,
   executedAtUtc: null,
   destinationEmployeeId: null,
+  destinationSetupRequired: false,
+  destinationSetupNotes: null,
   failureReason: null,
   createdAtUtc: "2027-01-01T00:00:00Z",
   updatedAtUtc: null,
@@ -117,6 +119,11 @@ it("creates and cancels a draft employee movement with company scope and rowVers
     }
     if (url.pathname === `/api/personnel/movements/${movementId}`) return Response.json(items[0])
     if (url.pathname === `/api/personnel/movements/${movementId}/attachments`) return Response.json([])
+    if (url.pathname === `/api/personnel/movements/${movementId}/approval`) return Response.json(null)
+    if (url.pathname === `/api/personnel/movements/${movementId}/submit`) {
+      items = [{ ...sampleMovement, status: "PendingApproval" }]
+      return Response.json(items[0])
+    }
     if (url.pathname === `/api/personnel/movements/${movementId}/cancel`) {
       items = [{ ...sampleMovement, status: "Cancelled" }]
       return new Response(null, { status: 204 })
@@ -141,6 +148,10 @@ it("creates and cancels a draft employee movement with company scope and rowVers
   const rowButton = await screen.findByRole("button", { name: "MV-001" })
   fireEvent.click(rowButton)
   await screen.findByText(/Proposed Changes/i)
+  fireEvent.click(screen.getByRole("button", { name: /Submit for approval/i }))
+  await waitFor(() =>
+    expect(calls.some(c => c.path.endsWith("/submit") && c.method === "POST" && c.body?.includes('"rowVersion":"AQID"'))).toBe(true),
+  )
   fireEvent.click(screen.getByRole("button", { name: /Cancel movement/i }))
 
   await waitFor(() =>

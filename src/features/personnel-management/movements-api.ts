@@ -36,6 +36,8 @@ export type EmployeeMovement = {
   executedDate: string | null
   executedAtUtc: string | null
   destinationEmployeeId: string | null
+  destinationSetupRequired: boolean
+  destinationSetupNotes: string | null
   failureReason: string | null
   createdAtUtc: string
   updatedAtUtc: string | null
@@ -108,6 +110,14 @@ export type MovementFilters = {
   effectiveTo?: string
 }
 
+export type MovementApproval = {
+  request: { requestId: string; status: number }
+  submittedAtUtc: string
+  completedAtUtc: string | null
+  deliveryStatus: string
+  appliedAtUtc: string | null
+  levels: { number: number; name: string; status: string; approvedTasks: number; totalTasks: number }[]
+}
 export type MovementAttachment = {
   id: string
   fileName: string
@@ -135,6 +145,12 @@ export const movementsApi = {
     apiRequest<EmployeeMovement>(root + (id ? "/" + id : ""), { method: id ? "PUT" : "POST", companyId, body: input }),
   cancel: (companyId: string, movement: EmployeeMovement) =>
     apiRequest<void>(root + "/" + movement.id + "/cancel", { method: "POST", companyId, body: { rowVersion: movement.rowVersion } }),
+  submit: (companyId: string, movement: EmployeeMovement) =>
+    apiRequest<EmployeeMovement>(root + "/" + movement.id + "/submit", { method: "POST", companyId, body: { rowVersion: movement.rowVersion } }),
+  retryExecution: (companyId: string, movement: EmployeeMovement) =>
+    apiRequest<EmployeeMovement>(root + "/" + movement.id + "/retry-execution", { method: "POST", companyId, body: { rowVersion: movement.rowVersion } }),
+  approval: (companyId: string, id: string, signal?: AbortSignal) =>
+    apiRequest<MovementApproval | null>(root + "/" + id + "/approval", { ...scope(companyId), signal }),
   attachments: (companyId: string, id: string, signal?: AbortSignal) =>
     apiRequest<MovementAttachment[]>(root + "/" + id + "/attachments", { ...scope(companyId), signal }),
   uploadAttachment: (companyId: string, movement: EmployeeMovement, file: File, onProgress?: (value: number) => void) => {
