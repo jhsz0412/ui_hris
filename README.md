@@ -34,6 +34,8 @@ Users with `personnel.contracts.manage` can create new, renewal and amendment dr
 
 **Code of Conduct** (`/employee-relations/code-of-conduct`) requires `employee-relations.policies.read`. It manages draft/published/inactive policy versions, violation categories and policy offenses. Publishing preserves the version as historical configuration; recommended sanctions remain informational and do not determine disciplinary outcomes.
 
+**Incident Reports** (`/employee-relations/incidents`) requires `employee-relations.incidents.read`. It provides incident list/filter/detail views, drafts, submission, assessment/dismissal controls and confidential evidence attachments for authorized users.
+
 ## Approvals
 
 Choose a company for changes and open **Administration → Approval Workflows**
