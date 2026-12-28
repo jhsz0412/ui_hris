@@ -25,6 +25,7 @@ import {
 } from "@/features/organization/employees/hooks/use-employee-documents"
 import {
   DOCUMENT_FILE_ACCEPT,
+  DOCUMENT_MAX_FILE_SIZE_BYTES,
   documentFileExtension,
   documentMetadataFormSchema,
   documentTypeFormSchema,
@@ -45,10 +46,29 @@ type TypeFormState = {
   code: string
   name: string
   description: string
+  category: string
   isRequired: boolean
+  requiresExpiration: boolean
+  validityPeriodDays: string
+  maxFileSizeMb: string
+  allowedExtensions: string
   isActive: boolean
   sortOrder: string
 }
+
+const CATEGORY_OPTIONS = [
+  ["PERSONAL", "Personal"],
+  ["GOVERNMENT", "Government"],
+  ["EDUCATIONAL", "Educational"],
+  ["PRE-EMPLOYMENT", "Pre-employment"],
+  ["EMPLOYMENT", "Employment"],
+  ["PERSONNEL-ACTIONS", "Personnel actions"],
+  ["EMPLOYEE-RELATIONS", "Employee Relations"],
+  ["TRAINING", "Training"],
+  ["MEDICAL", "Medical"],
+  ["SEPARATION", "Separation"],
+  ["OTHER", "Other"],
+]
 
 type TypeMutation =
   | { kind: "create"; values: DocumentTypePayload }
@@ -224,12 +244,14 @@ export default function EmployeeDocumentsSection({
 
   function pickUploadFile(file: File | null) {
     setUploadFile(file)
-    setUploadFileError(file ? validateDocumentFile(file) ?? "" : "")
+    const type = activeTypes.find(item => item.id === uploadTypeId)
+    setUploadFileError(file ? validateDocumentFile(file, type) ?? "" : "")
   }
 
-  function pickReplaceFile(file: File | null) {
+  function pickReplaceFile(file: File | null, documentTypeId: string) {
     setReplaceFile(file)
-    setReplaceFileError(file ? validateDocumentFile(file) ?? "" : "")
+    const type = types.find(item => item.id === documentTypeId)
+    setReplaceFileError(file ? validateDocumentFile(file, type) ?? "" : "")
   }
 
   function closeUploadPanel() {
@@ -246,13 +268,18 @@ export default function EmployeeDocumentsSection({
   async function handleUpload(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault()
     setUploadError("")
-    const fileError = validateDocumentFile(uploadFile)
+    const selectedType = activeTypes.find(type => type.id === uploadTypeId)
+    if (!selectedType) {
+      setUploadError("Select a document type.")
+      return
+    }
+    const fileError = validateDocumentFile(uploadFile, selectedType)
     if (fileError) {
       setUploadFileError(fileError)
       return
     }
-    if (!uploadTypeId) {
-      setUploadError("Select a document type.")
+    if (selectedType.requiresExpiration && !uploadExpiration) {
+      setUploadError("Enter an expiration date for this document type.")
       return
     }
     setUploadProgress(0)
@@ -298,9 +325,14 @@ export default function EmployeeDocumentsSection({
   async function handleReplace(event: React.FormEvent<HTMLFormElement>, doc: EmployeeDocument) {
     event.preventDefault()
     setReplaceError("")
-    const fileError = validateDocumentFile(replaceFile)
+    const documentType = types.find(type => type.id === doc.documentTypeId)
+    const fileError = validateDocumentFile(replaceFile, documentType)
     if (fileError) {
       setReplaceFileError(fileError)
+      return
+    }
+    if (documentType?.requiresExpiration && !replaceExpiration) {
+      setReplaceError("Enter an expiration date for this document type.")
       return
     }
     setReplaceProgress(0)
@@ -334,6 +366,10 @@ export default function EmployeeDocumentsSection({
   async function handleMetadata(event: React.FormEvent<HTMLFormElement>, doc: EmployeeDocument) {
     event.preventDefault()
     setMetaError("")
+    if (types.find(type => type.id === metaTypeId)?.requiresExpiration && !metaExpiration) {
+      setMetaError("Enter an expiration date for this document type.")
+      return
+    }
     const parsed = documentMetadataFormSchema.safeParse({ documentTypeId: metaTypeId, expirationDate: metaExpiration })
     if (!parsed.success) {
       setMetaError(parsed.error.issues[0]?.message ?? "Check the document details.")
@@ -371,7 +407,12 @@ export default function EmployeeDocumentsSection({
       code: "",
       name: "",
       description: "",
+      category: "OTHER",
       isRequired: false,
+      requiresExpiration: false,
+      validityPeriodDays: "",
+      maxFileSizeMb: "",
+      allowedExtensions: ".pdf,.jpg,.jpeg,.png,.docx",
       isActive: true,
       sortOrder: String(types.length + 1),
     })
@@ -385,7 +426,13 @@ export default function EmployeeDocumentsSection({
       code: type.code,
       name: type.name,
       description: type.description ?? "",
+      category: type.category,
       isRequired: type.isRequired,
+      requiresExpiration: type.requiresExpiration,
+      validityPeriodDays: type.validityPeriodDays == null ? "" : String(type.validityPeriodDays),
+      maxFileSizeMb: type.maxFileSizeBytes == null ? "" :
+        String(Number((type.maxFileSizeBytes / (1024 * 1024)).toFixed(2))),
+      allowedExtensions: type.allowedExtensions,
       isActive: type.isActive,
       sortOrder: String(type.sortOrder),
     })
@@ -399,7 +446,12 @@ export default function EmployeeDocumentsSection({
       code: typeForm.code,
       name: typeForm.name,
       description: typeForm.description,
+      category: typeForm.category,
       isRequired: typeForm.isRequired,
+      requiresExpiration: typeForm.requiresExpiration,
+      validityPeriodDays: typeForm.validityPeriodDays,
+      maxFileSizeMb: typeForm.maxFileSizeMb,
+      allowedExtensions: typeForm.allowedExtensions,
       isActive: typeForm.isActive,
       sortOrder: typeForm.sortOrder,
     })
@@ -510,19 +562,29 @@ export default function EmployeeDocumentsSection({
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label="Document type" htmlFor="document-upload-type" required>
           <Select id="document-upload-type" value={uploadTypeId}
-            onChange={event => setUploadTypeId(event.target.value)} disabled={uploadMutation.isPending}>
+            onChange={event => {
+              const nextTypeId = event.target.value
+              setUploadTypeId(nextTypeId)
+              const nextType = activeTypes.find(type => type.id === nextTypeId)
+              setUploadFileError(uploadFile ? validateDocumentFile(uploadFile, nextType) ?? "" : "")
+            }} disabled={uploadMutation.isPending}>
             <option value="">Select a document type</option>
             {activeTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
           </Select>
         </FormField>
         <FormField label="Expiration date" htmlFor="document-upload-expiration"
-          description="Optional. Used for licenses, clearances and other expiring documents.">
+          required={activeTypes.find(type => type.id === uploadTypeId)?.requiresExpiration}
+          description="Required only when configured for the selected document type.">
           <Input id="document-upload-expiration" type="date" value={uploadExpiration}
             onChange={event => setUploadExpiration(event.target.value)} disabled={uploadMutation.isPending}/>
         </FormField>
       </div>
       <FormField label="File" htmlFor="document-upload-file" required error={uploadFileError || undefined}
-        description="PDF, JPEG, PNG or DOCX. Maximum 10 MB. File contents are checked by the server before storage.">
+        description={`Allowed: ${activeTypes.find(type => type.id === uploadTypeId)?.allowedExtensions ??
+          ".pdf,.jpg,.jpeg,.png,.docx"} · Maximum ${
+          ((Math.min(DOCUMENT_MAX_FILE_SIZE_BYTES,
+            activeTypes.find(type => type.id === uploadTypeId)?.maxFileSizeBytes ?? DOCUMENT_MAX_FILE_SIZE_BYTES)) /
+            (1024 * 1024)).toFixed(2).replace(/\.?0+$/, "")} MB. Server validates file contents before storage.`}>
         <Input id="document-upload-file" type="file" accept={DOCUMENT_FILE_ACCEPT}
           onChange={event => pickUploadFile(event.target.files?.[0] ?? null)} disabled={uploadMutation.isPending}/>
       </FormField>
@@ -560,6 +622,13 @@ export default function EmployeeDocumentsSection({
               disabled={typeMutation.isPending}/>
           </FormField>
         </div>
+        <FormField label="Document category" htmlFor="document-type-category" required>
+          <Select id="document-type-category" value={typeForm.category}
+            onChange={event => setTypeForm({ ...typeForm, category: event.target.value })}
+            disabled={typeMutation.isPending}>
+            {CATEGORY_OPTIONS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </Select>
+        </FormField>
         <FormField label="Document type description" htmlFor="document-type-description">
           <Input id="document-type-description" value={typeForm.description}
             onChange={event => setTypeForm({ ...typeForm, description: event.target.value })}
@@ -570,12 +639,43 @@ export default function EmployeeDocumentsSection({
             onChange={event => setTypeForm({ ...typeForm, sortOrder: event.target.value })}
             disabled={typeMutation.isPending}/>
         </FormField>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <FormField label="Default validity (days)" htmlFor="document-type-validity-days"
+            description="Optional policy value, up to 36500 days.">
+            <Input id="document-type-validity-days" inputMode="numeric" value={typeForm.validityPeriodDays}
+              onChange={event => setTypeForm({ ...typeForm, validityPeriodDays: event.target.value })}
+              disabled={typeMutation.isPending || !typeForm.requiresExpiration}/>
+          </FormField>
+          <FormField label="Maximum file size (MB)" htmlFor="document-type-max-file-size"
+            description="Optional; the system-wide limit still applies.">
+            <Input id="document-type-max-file-size" type="number" min="0.01" max="100" step="0.01"
+              value={typeForm.maxFileSizeMb}
+              onChange={event => setTypeForm({ ...typeForm, maxFileSizeMb: event.target.value })}
+              disabled={typeMutation.isPending}/>
+          </FormField>
+        </div>
+        <FormField label="Allowed extensions" htmlFor="document-type-extensions"
+          description="Comma-separated: .pdf, .jpg, .jpeg, .png, .docx">
+          <Input id="document-type-extensions" value={typeForm.allowedExtensions}
+            onChange={event => setTypeForm({ ...typeForm, allowedExtensions: event.target.value })}
+            disabled={typeMutation.isPending}/>
+        </FormField>
         <div className="flex flex-wrap gap-4">
           <label className="flex items-center gap-2 text-sm text-foreground">
             <input type="checkbox" className="size-4 accent-primary" checked={typeForm.isRequired}
               onChange={event => setTypeForm({ ...typeForm, isRequired: event.target.checked })}
               disabled={typeMutation.isPending}/>
             Required document type
+          </label>
+          <label className="flex items-center gap-2 text-sm text-foreground">
+            <input type="checkbox" className="size-4 accent-primary" checked={typeForm.requiresExpiration}
+              onChange={event => setTypeForm({
+                ...typeForm,
+                requiresExpiration: event.target.checked,
+                validityPeriodDays: event.target.checked ? typeForm.validityPeriodDays : "",
+              })}
+              disabled={typeMutation.isPending}/>
+            Expiration date required
           </label>
           <label className="flex items-center gap-2 text-sm text-foreground">
             <input type="checkbox" className="size-4 accent-primary" checked={typeForm.isActive}
@@ -605,7 +705,9 @@ export default function EmployeeDocumentsSection({
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="text-sm font-medium text-foreground">{type.name}</span>
                     <Badge variant="outline">{type.code}</Badge>
+                    <Badge variant="muted">{type.category.replaceAll("-", " ")}</Badge>
                     {type.isRequired && <Badge variant="info">Required</Badge>}
+                    {type.requiresExpiration && <Badge variant="warning">Expiration required</Badge>}
                     <Badge variant={type.isActive ? "success" : "muted"}>
                       {type.isActive ? "Active" : "Inactive"}
                     </Badge>
@@ -753,12 +855,13 @@ export default function EmployeeDocumentsSection({
                   {replaceError && <Alert variant="destructive">{replaceError}</Alert>}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <FormField label="Replacement file" htmlFor={`replace-file-${doc.id}`} required
-                      error={replaceFileError || undefined} description="PDF, JPEG, PNG or DOCX. Maximum 10 MB.">
+                      error={replaceFileError || undefined} description="The document type's file restrictions apply.">
                       <Input id={`replace-file-${doc.id}`} type="file" accept={DOCUMENT_FILE_ACCEPT}
-                        onChange={event => pickReplaceFile(event.target.files?.[0] ?? null)}
+                        onChange={event => pickReplaceFile(event.target.files?.[0] ?? null, doc.documentTypeId)}
                         disabled={replaceMutation.isPending}/>
                     </FormField>
-                    <FormField label="Replacement expiration date" htmlFor={`replace-expiration-${doc.id}`}>
+                    <FormField label="Replacement expiration date" htmlFor={`replace-expiration-${doc.id}`}
+                      required={types.find(type => type.id === doc.documentTypeId)?.requiresExpiration}>
                       <Input id={`replace-expiration-${doc.id}`} type="date" value={replaceExpiration}
                         onChange={event => setReplaceExpiration(event.target.value)}
                         disabled={replaceMutation.isPending}/>
@@ -787,7 +890,8 @@ export default function EmployeeDocumentsSection({
                         </option>)}
                       </Select>
                     </FormField>
-                    <FormField label="Expiration date" htmlFor={`meta-expiration-${doc.id}`}>
+                    <FormField label="Expiration date" htmlFor={`meta-expiration-${doc.id}`}
+                      required={types.find(type => type.id === metaTypeId)?.requiresExpiration}>
                       <Input id={`meta-expiration-${doc.id}`} type="date" value={metaExpiration}
                         onChange={event => setMetaExpiration(event.target.value)}
                         disabled={metadataMutation.isPending}/>

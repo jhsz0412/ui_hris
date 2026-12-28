@@ -17,6 +17,11 @@ import type {
   EmployeeDocumentType,
 } from "@/features/organization/employees/schemas/employee-document-schema"
 import {
+  documentTypeFormSchema,
+  toDocumentTypePayload,
+  validateDocumentFile,
+} from "@/features/organization/employees/schemas/employee-document-schema"
+import {
   addressFormSchema,
   contactInformationFormSchema,
   educationFormSchema,
@@ -373,7 +378,9 @@ function installBackend(config: {
     versionCounter: 0,
     documentTypes: [{
       id: DOCUMENT_TYPE_PDS, code: "PDS", name: "Personal Data Sheet",
-      description: "Completed Personal Data Sheet (CS Form 212).", isRequired: true, isActive: true,
+      description: "Completed Personal Data Sheet (CS Form 212).", category: "PERSONAL", isRequired: true,
+      requiresExpiration: false, validityPeriodDays: null, maxFileSizeBytes: null,
+      allowedExtensions: ".pdf,.jpg,.jpeg,.png,.docx", isActive: true,
       sortOrder: 1, documentCount: 1, createdAtUtc: "2026-12-26T01:00:00Z", updatedAtUtc: null,
       rowVersion: "type-rv",
     }] as EmployeeDocumentType[],
@@ -882,8 +889,9 @@ function installBackend(config: {
     if (path === "/api/organization/document-types" && method === "GET") return json(state.documentTypes)
     if (path === "/api/organization/document-types" && method === "POST") {
       const body = parseBody<{
-        code: string; name: string; description?: string | null; isRequired?: boolean;
-        isActive?: boolean; sortOrder?: number
+        code: string; name: string; description?: string | null; category: string; isRequired?: boolean;
+        requiresExpiration: boolean; validityPeriodDays: number | null; maxFileSizeBytes: number | null;
+        allowedExtensions: string; isActive?: boolean; sortOrder?: number
       }>(init)
       const code = body.code.trim().toUpperCase()
       const name = body.name.trim()
@@ -892,7 +900,10 @@ function installBackend(config: {
         return json({ message: "A document type with this code or name already exists." }, 409)
       const created: EmployeeDocumentType = {
         id: crypto.randomUUID(), code, name, description: body.description?.trim() || null,
+        category: body.category,
         isRequired: body.isRequired ?? false, isActive: body.isActive ?? true,
+        requiresExpiration: body.requiresExpiration, validityPeriodDays: body.validityPeriodDays,
+        maxFileSizeBytes: body.maxFileSizeBytes, allowedExtensions: body.allowedExtensions,
         sortOrder: body.sortOrder ?? 0, documentCount: 0,
         createdAtUtc: "2026-12-26T01:00:00Z", updatedAtUtc: null, rowVersion: nextVersion("type"),
       }
@@ -918,15 +929,21 @@ function installBackend(config: {
       const type = state.documentTypes[index]
       if (method === "PUT") {
         const body = parseBody<{
-          code: string; name: string; description?: string | null; isRequired?: boolean;
-          isActive?: boolean; sortOrder?: number; rowVersion: string
+          code: string; name: string; description?: string | null; category: string; isRequired?: boolean;
+          requiresExpiration: boolean; validityPeriodDays: number | null; maxFileSizeBytes: number | null;
+          allowedExtensions: string; isActive?: boolean; sortOrder?: number; rowVersion: string
         }>(init)
         if (body.rowVersion !== type.rowVersion)
           return json({ message: "Record changed. Reload and try again." }, 409)
         type.code = body.code.trim().toUpperCase()
         type.name = body.name.trim()
         type.description = body.description?.trim() || null
+        type.category = body.category
         type.isRequired = body.isRequired ?? type.isRequired
+        type.requiresExpiration = body.requiresExpiration
+        type.validityPeriodDays = body.validityPeriodDays
+        type.maxFileSizeBytes = body.maxFileSizeBytes
+        type.allowedExtensions = body.allowedExtensions
         type.isActive = body.isActive ?? type.isActive
         type.sortOrder = body.sortOrder ?? type.sortOrder
         type.rowVersion = nextVersion("type")
@@ -2606,6 +2623,45 @@ it("validates and normalizes professional background forms and payloads", () => 
   })
 })
 
+it("validates document type categories, expiration and upload policies", () => {
+  const form = {
+    code: "MEDICAL",
+    name: "Medical Record",
+    description: "",
+    category: "MEDICAL",
+    isRequired: false,
+    requiresExpiration: true,
+    validityPeriodDays: "365",
+    maxFileSizeMb: "2.5",
+    allowedExtensions: ".pdf,.jpg",
+    isActive: true,
+    sortOrder: "2",
+  }
+  const parsed = documentTypeFormSchema.safeParse(form)
+  expect(parsed.success).toBe(true)
+  if (parsed.success) {
+    expect(toDocumentTypePayload(parsed.data)).toMatchObject({
+      category: "MEDICAL",
+      requiresExpiration: true,
+      validityPeriodDays: 365,
+      maxFileSizeBytes: 2_621_440,
+      allowedExtensions: ".pdf,.jpg",
+    })
+  }
+  expect(documentTypeFormSchema.safeParse({ ...form, requiresExpiration: false }).success).toBe(false)
+  expect(documentTypeFormSchema.safeParse({ ...form, allowedExtensions: ".pdf,.pdf" }).success).toBe(false)
+
+  const policy = {
+    allowedExtensions: ".pdf",
+    maxFileSizeBytes: 1024,
+  }
+  expect(validateDocumentFile(new File(["small"], "record.pdf"), policy)).toBeNull()
+  expect(validateDocumentFile(new File(["not allowed"], "record.jpg"), policy))
+    .toBe("The selected file extension is not allowed for this document type.")
+  expect(validateDocumentFile(new File([new Uint8Array(2048)], "record.pdf"), policy))
+    .toBe("File size must be at most 0.01 MB.")
+})
+
 it("manages Employee 201 personnel documents with validation, progress, preview, versions and document types", async () => {
   store.dispatch(signedIn(session()))
   const { api, state } = installBackend()
@@ -2751,15 +2807,22 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
   fill(typeForm, "Document type name", "Medical Record")
   fill(typeForm, "Document type description", "Annual medical examination")
   fill(typeForm, "Sort order", "2")
+  fireEvent.change(formField(typeForm, "Document category"), { target: { value: "MEDICAL" } })
+  fireEvent.click(within(typeForm).getByLabelText("Expiration date required"))
+  fill(typeForm, "Default validity (days)", "365")
+  fill(typeForm, "Maximum file size (MB)", "2.5")
+  fill(typeForm, "Allowed extensions", ".pdf,.jpg")
   fireEvent.click(within(typeForm).getByRole("button", { name: "Save document type" }))
   expect(await profileDialog.findByText("Medical Record")).toBeTruthy()
   const typePosts = callsTo(api, "/api/organization/document-types", "POST")
   expect(typePosts).toHaveLength(1)
   expect(bodyOf<{
-    code: string; name: string; description: string | null; isRequired: boolean;
-    isActive: boolean; sortOrder: number
+    code: string; name: string; description: string | null; category: string; isRequired: boolean;
+    requiresExpiration: boolean; validityPeriodDays: number | null; maxFileSizeBytes: number | null;
+    allowedExtensions: string; isActive: boolean; sortOrder: number
   }>(typePosts[0])).toEqual({
     code: "MEDICAL", name: "Medical Record", description: "Annual medical examination",
-    isRequired: false, isActive: true, sortOrder: 2,
+    category: "MEDICAL", isRequired: false, requiresExpiration: true, validityPeriodDays: 365,
+    maxFileSizeBytes: 2621440, allowedExtensions: ".pdf,.jpg", isActive: true, sortOrder: 2,
   })
 })

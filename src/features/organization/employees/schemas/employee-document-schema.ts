@@ -45,7 +45,12 @@ export const employeeDocumentTypeSchema = z.object({
   code: z.string(),
   name: z.string(),
   description: z.string().nullable().optional(),
+  category: z.string().default("OTHER"),
   isRequired: z.boolean().default(false),
+  requiresExpiration: z.boolean().default(false),
+  validityPeriodDays: z.number().nullable().optional(),
+  maxFileSizeBytes: z.number().nullable().optional(),
+  allowedExtensions: z.string().default(".pdf,.jpg,.jpeg,.png,.docx"),
   isActive: z.boolean().default(false),
   sortOrder: z.number().default(0),
   documentCount: z.number().default(0),
@@ -57,7 +62,12 @@ export type DocumentTypePayload = {
   code: string
   name: string
   description: string | null
+  category: string
   isRequired: boolean
+  requiresExpiration: boolean
+  validityPeriodDays: number | null
+  maxFileSizeBytes: number | null
+  allowedExtensions: string
   isActive: boolean
   sortOrder: number
   rowVersion?: string
@@ -79,14 +89,25 @@ export function documentFileExtension(name: string): string {
   return index >= 0 ? name.slice(index).toLowerCase() : ""
 }
 
-export function validateDocumentFile(file: File | null | undefined): string | null {
+export function validateDocumentFile(
+  file: File | null | undefined,
+  policy?: Pick<EmployeeDocumentType, "allowedExtensions" | "maxFileSizeBytes">,
+): string | null {
   if (!file) return "Select a file to upload."
   if (file.size <= 0) return "The selected file is empty."
-  if (file.size > DOCUMENT_MAX_FILE_SIZE_BYTES) return "File size must be at most 10 MB."
+  const maxFileSizeBytes = Math.min(DOCUMENT_MAX_FILE_SIZE_BYTES,
+    policy?.maxFileSizeBytes ?? DOCUMENT_MAX_FILE_SIZE_BYTES)
+  if (file.size > maxFileSizeBytes)
+    return `File size must be at most ${Math.max(0.01, maxFileSizeBytes / (1024 * 1024))
+      .toFixed(2).replace(/\.?0+$/, "")} MB.`
   if (file.name.length > 255) return "The file name must be at most 255 characters."
   const extension = documentFileExtension(file.name)
-  if (!DOCUMENT_ALLOWED_EXTENSIONS.includes(extension as (typeof DOCUMENT_ALLOWED_EXTENSIONS)[number])) {
-    return "Only PDF, JPEG, PNG and DOCX files are allowed. Check the file extension."
+  const allowedExtensions = policy?.allowedExtensions.split(",").map(value => value.trim().toLowerCase())
+    ?? [...DOCUMENT_ALLOWED_EXTENSIONS]
+  if (!allowedExtensions.includes(extension)) {
+    return policy
+      ? "The selected file extension is not allowed for this document type."
+      : "Only PDF, JPEG, PNG and DOCX files are allowed. Check the file extension."
   }
   return null
 }
@@ -115,10 +136,38 @@ export const documentTypeFormSchema = z.object({
     .regex(/^[A-Za-z0-9][A-Za-z0-9._-]*$/, "Use letters, digits, hyphens, underscores or dots, starting with a letter or digit."),
   name: z.string().trim().min(1, "Enter a document type name.").max(100, "Use 100 characters or fewer."),
   description: z.string().trim().max(500, "Use 500 characters or fewer."),
+  category: z.enum([
+    "PERSONAL", "GOVERNMENT", "EDUCATIONAL", "PRE-EMPLOYMENT", "EMPLOYMENT",
+    "PERSONNEL-ACTIONS", "EMPLOYEE-RELATIONS", "TRAINING", "MEDICAL", "SEPARATION", "OTHER",
+  ]),
   isRequired: z.boolean(),
+  requiresExpiration: z.boolean(),
+  validityPeriodDays: z.string().trim().refine(
+    value => value === "" || (/^\d+$/.test(value) && Number(value) >= 1 && Number(value) <= 36500),
+    "Enter a whole-number validity period from 1 to 36500 days.",
+  ),
+  maxFileSizeMb: z.string().trim().refine(
+    value => value === "" || (/^\d+(\.\d{1,2})?$/.test(value) && Number(value) > 0 && Number(value) <= 100),
+    "Enter a file size limit greater than 0 and at most 100 MB.",
+  ),
+  allowedExtensions: z.string().trim().min(1, "Allow at least one file extension.").max(100)
+    .refine(value => {
+      const extensions = value.split(",").map(extension => extension.trim().toLowerCase())
+      return extensions.every(extension =>
+        DOCUMENT_ALLOWED_EXTENSIONS.includes(extension as (typeof DOCUMENT_ALLOWED_EXTENSIONS)[number])) &&
+        new Set(extensions).size === extensions.length
+    }, "Use unique supported extensions: .pdf, .jpg, .jpeg, .png, .docx."),
   isActive: z.boolean(),
   sortOrder: z.string().trim()
     .refine(value => /^\d+$/.test(value) && Number(value) <= 100000, "Enter a whole number from 0 to 100000."),
+}).superRefine((values, context) => {
+  if (!values.requiresExpiration && values.validityPeriodDays) {
+    context.addIssue({
+      code: "custom",
+      path: ["validityPeriodDays"],
+      message: "A validity period requires expiration tracking.",
+    })
+  }
 })
 export type DocumentTypeFormInput = z.infer<typeof documentTypeFormSchema>
 
@@ -127,7 +176,12 @@ export function toDocumentTypePayload(values: DocumentTypeFormInput, rowVersion?
     code: values.code.trim(),
     name: values.name.trim(),
     description: values.description.trim() || null,
+    category: values.category,
     isRequired: values.isRequired,
+    requiresExpiration: values.requiresExpiration,
+    validityPeriodDays: values.validityPeriodDays ? Number(values.validityPeriodDays) : null,
+    maxFileSizeBytes: values.maxFileSizeMb ? Math.round(Number(values.maxFileSizeMb) * 1024 * 1024) : null,
+    allowedExtensions: values.allowedExtensions.split(",").map(extension => extension.trim().toLowerCase()).join(","),
     isActive: values.isActive,
     sortOrder: Number(values.sortOrder.trim()),
     ...(rowVersion !== undefined ? { rowVersion } : {}),
