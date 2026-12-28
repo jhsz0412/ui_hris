@@ -1,5 +1,6 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { MemoryRouter } from "react-router-dom"
 import { afterEach, expect, it, vi } from "vitest"
 import { signedIn, signedOut, store } from "@/app/store/store"
 import { companyContext } from "@/services/company-context"
@@ -41,7 +42,7 @@ it("filters company contracts and cancels a draft with its row version", async (
     if (url.pathname.endsWith("/cancel")) { status = "Cancelled"; return new Response(null, { status: 204 }) }
     return new Response(null, { status: 404 })
   }))
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><EmploymentContractsPage /></QueryClientProvider>)
+  render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><EmploymentContractsPage /></QueryClientProvider></MemoryRouter>)
   await screen.findByRole("button", { name: "EC-001" })
   fireEvent.change(screen.getByLabelText("Employee filter"), { target: { value: employeeId } })
   await waitFor(() => expect(calls.some(c => c.path.includes(`employeeId=${employeeId}`) && c.company === testCompany.id)).toBe(true))
@@ -94,11 +95,73 @@ it("confirms an approved contract with an uploaded signed document", async () =>
     if (path.endsWith("/confirm-signature")) { confirmation = JSON.parse(String(init?.body)); return Response.json({ ...draft, status: "Signed" }) }
     return Response.json(path === "/api/personnel/contracts" ? [{ ...draft, status: "Approved" }] : { ...draft, status: "Approved" })
   }))
-  render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><EmploymentContractsPage /></QueryClientProvider>)
+  render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><EmploymentContractsPage /></QueryClientProvider></MemoryRouter>)
   fireEvent.click(await screen.findByRole("button", { name: "EC-001" }))
   expect(screen.getAllByText("See employee record").length).toBeGreaterThan(0)
   fireEvent.change(await screen.findByLabelText(/Signed date/), { target: { value: "2026-01-02" } })
   fireEvent.change(screen.getByLabelText(/Signed document/), { target: { value: signedAttachmentId } })
   fireEvent.click(screen.getByRole("button", { name: "Confirm signature" }))
   await waitFor(() => expect(confirmation).toMatchObject({ signedDate: "2026-01-02", signedAttachmentId, rowVersion: "AQID" }))
+})
+
+it("prefills a Personnel contract draft from a Recruitment handoff without saving it", async () => {
+  store.dispatch(signedIn({ accessToken: "token", expiresUtc: new Date(Date.now() + 60000).toISOString() }))
+  companyContext.select(testCompany.id)
+  const departmentId = "66666666-6666-4666-8666-666666666666"
+  const positionId = "77777777-7777-4777-8777-777777777777"
+  const writes: string[] = []
+  vi.stubGlobal("fetch", withCompanyFetch(async (input, init) => {
+    const url = new URL(input)
+    if (url.pathname === "/api/personnel/contracts" && init?.method === "POST") writes.push(url.pathname)
+    if (url.pathname === "/api/users/me") return Response.json({ username: "admin", roles: [], permissions: ["personnel.contracts.read", "personnel.contracts.manage"] })
+    if (url.pathname === "/api/personnel/contracts/options") return Response.json({
+      employees: [{ id: employeeId, employeeNumber: "E001", name: "Alex Santos" }], contractTypes: [],
+      departments: [{ id: departmentId, name: "Recruitment" }], positions: [{ id: positionId, name: "Recruitment Specialist" }],
+    })
+    if (url.pathname === "/api/personnel/contracts" && url.search) return Response.json([])
+    if (url.pathname === "/api/personnel/contracts") return Response.json([])
+    return new Response(null, { status: 404 })
+  }))
+  render(<MemoryRouter initialEntries={[{
+    pathname: "/personnel/contracts",
+    state: { recruitmentContractHandoff: {
+      source: "recruitment", companyId: testCompany.id, employeeId, departmentId, positionId,
+      startDate: "2026-03-01", jobTitle: "Recruitment Specialist", offerNumber: "OFR-012",
+      terms: "Accepted offer terms",
+    } },
+  }]}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><EmploymentContractsPage /></QueryClientProvider>
+  </MemoryRouter>)
+
+  expect(await screen.findByText(/Recruitment details are prefilled/)).toBeTruthy()
+  const dialog = screen.getByRole("dialog")
+  expect(dialog.querySelector<HTMLSelectElement>("#contract-employee")?.value).toBe(employeeId)
+  expect(dialog.querySelector<HTMLInputElement>("#startDate")?.value).toBe("2026-03-01")
+  expect(dialog.querySelector<HTMLSelectElement>("#contract-department")?.value).toBe(departmentId)
+  expect(dialog.querySelector<HTMLSelectElement>("#contract-position")?.value).toBe(positionId)
+  expect(dialog.querySelector<HTMLInputElement>("#contract-title")?.value).toBe("Recruitment Specialist")
+  expect(dialog.querySelector<HTMLTextAreaElement>("#contract-terms")?.value).toBe("Accepted offer terms")
+  expect(dialog.querySelector<HTMLTextAreaElement>("#contract-remarks")?.value).toBe("Recruitment offer: OFR-012")
+  expect(writes).toEqual([])
+})
+
+it("does not open a Recruitment contract handoff without Personnel contract permission", async () => {
+  store.dispatch(signedIn({ accessToken: "token", expiresUtc: new Date(Date.now() + 60000).toISOString() }))
+  companyContext.select(testCompany.id)
+  vi.stubGlobal("fetch", withCompanyFetch(async input => {
+    const url = new URL(input)
+    if (url.pathname === "/api/users/me") return Response.json({ username: "reader", roles: [], permissions: ["personnel.contracts.read"] })
+    if (url.pathname.endsWith("/options")) return Response.json({ employees: [], contractTypes: [], departments: [], positions: [] })
+    return Response.json([])
+  }))
+  render(<MemoryRouter initialEntries={[{
+    pathname: "/personnel/contracts",
+    state: { recruitmentContractHandoff: { source: "recruitment", companyId: testCompany.id, employeeId } },
+  }]}>
+    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><EmploymentContractsPage /></QueryClientProvider>
+  </MemoryRouter>)
+
+  expect(await screen.findByText(/Personnel contract management permission is required/)).toBeTruthy()
+  expect(screen.queryByRole("dialog")).toBeNull()
+  expect(screen.queryByRole("button", { name: "New contract" })).toBeNull()
 })

@@ -1,6 +1,7 @@
 import { useId, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { FileSignature, Printer } from "lucide-react"
+import { Link } from "react-router-dom"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -95,6 +96,7 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
 }) {
   const field = useId()
   const canReadEmployees = usePermission("employees.read")
+  const canManagePersonnelContracts = usePermission("personnel.contracts.manage")
   const candidate = options.candidates.find(item => item.applicationId === offer.applicationId)
   const [start, setStart] = useState(offer.proposedStartDate || candidate?.targetHiringDate || options.today)
   const [compensation, setCompensation] = useState(offer.compensation?.toString() ?? "")
@@ -136,6 +138,17 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
     queryFn: ({ signal }) => api.hiringOptions(company, item.id, signal),
     enabled: item.status === "Accepted" && canReadEmployees,
   })
+  const personnelContractUrl = hiringOptions.data?.isComplete && hiringOptions.data.employeeId
+    ? {
+      pathname: "/personnel/contracts",
+      state: { recruitmentContractHandoff: {
+        source: "recruitment", companyId: company, employeeId: hiringOptions.data.employeeId,
+        departmentId: item.departmentId, positionId: item.positionId,
+        startDate: item.proposedStartDate, jobTitle: item.vacancyTitle,
+        offerNumber: item.number, terms: item.terms,
+      } },
+    }
+    : null
   async function completeHiring() {
     if (busy) return
     setBusy(true); setError("")
@@ -257,7 +270,15 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
           : hiringOptions.isPending ? <p role="status">Loading eligible HRIS employments…</p>
             : hiringOptions.error ? <Alert variant="destructive">{hiringOptions.error.message}</Alert>
               : hiringOptions.data?.isComplete
-                ? <Alert>Hiring is complete. Candidate is linked to HRIS employment {hiringOptions.data.employeeId}.</Alert>
+                ? <div className="space-y-2">
+                  <Alert>Hiring is complete. Candidate is linked to an HRIS employment.</Alert>
+                  {canManagePersonnelContracts && personnelContractUrl && <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">Continue in Personnel to prepare the employment contract using the existing HRIS employment. No contract is created until you save the draft.</p>
+                    <Link className="inline-flex items-center rounded-md border px-3 py-2 text-sm font-medium hover:bg-muted" to={personnelContractUrl.pathname} state={personnelContractUrl.state}>
+                      Prepare Personnel contract draft
+                    </Link>
+                  </div>}
+                </div>
                 : hiringOptions.data?.isInternalCandidate
                   ? <Alert>Internal employee applications must be completed through the Personnel movement workflow.</Alert>
                   : hiringOptions.data && <div className="space-y-3">
