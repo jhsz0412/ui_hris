@@ -227,6 +227,8 @@ Working Calendar is managed by Scheduling. Existing Leave calendar links open th
 
 Change Schedule supports future shift or rest replacements through My Approval Inbox. HR can apply authorized direct overrides and resolve conflicts from the application history.
 
+My Leave shows the actual dates, offsets and covered working times for full shifts and either half. Drafts that use the legacy workweek show day quantities. Published schedule gaps block calculation.
+
 ## Troubleshooting
 
 | Symptom | Action |

@@ -5,6 +5,7 @@ import Dialog from "@/components/ui/dialog"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import { LeaveCoveredTimes } from "./LeaveCoveredTimes"
 import { applicationsApi, dayPortionLabel, type ApplicationDetails, type ApplicationOptions,
   type DayPortion, type DraftInput, type Preview } from "./leave-application-api"
 
@@ -92,13 +93,15 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, o
           <Alert>This leave type requires an attachment before submission. Add it after saving the draft.</Alert>}
         {shownDays.length > 0 ? <section aria-label="Daily calculation" className="space-y-2">
           {preview && <p className="text-sm font-medium">{preview.totalDays} {preview.totalDays === 1 ? "day" : "days"} in {preview.periodName}</p>}
-          {shownDays.map(day => <label key={day.date} className="grid grid-cols-2 items-center gap-2 text-sm">{day.date}
+          {shownDays.map(day => <div key={day.date}><label className="grid grid-cols-2 items-center gap-2 text-sm">{day.date}
             <Select value={selected?.find(selection => selection.date === day.date)?.portion ?? day.portion}
               onChange={event => choosePortion(day.date, Number(event.target.value) as DayPortion)}>
               {Object.entries(dayPortionLabel).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
             </Select>
-          </label>)}
-        </section> : <p className="text-sm text-muted-foreground">Calculate the working days to select morning or afternoon leave.</p>}
+          </label>
+            {(selected?.find(selection => selection.date === day.date)?.portion ?? day.portion) === day.portion && <LeaveCoveredTimes day={day} />}
+          </div>)}
+        </section> : <p className="text-sm text-muted-foreground">Calculate the working days to select a full shift or half of its working time.</p>}
       </fieldset>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>

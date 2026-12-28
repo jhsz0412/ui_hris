@@ -4,9 +4,10 @@ import { leaveReadScope } from "./leave-api"
 const root = "/api/leave/applications"
 
 export type DayPortion = 1 | 3 | 4
-export const dayPortionLabel: Record<DayPortion, string> = { 1: "Full day", 3: "Morning", 4: "Afternoon" }
+export const dayPortionLabel: Record<DayPortion, string> = { 1: "Full day", 3: "First half", 4: "Second half" }
 type Selection = { date: string; portion: DayPortion }
-type Day = Selection & { days: number }
+export type Day = Selection & { days: number; calendarTimeZoneId?: string | null;
+  coveredIntervals?: { start: string; end: string }[] | null }
 export type ApplicationOptions = {
   employeeId: string | null; localToday: string
   leaveTypes: { id: string; name: string; requiresAttachment: boolean; requiresBalance: boolean }[]

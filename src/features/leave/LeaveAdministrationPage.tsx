@@ -11,6 +11,7 @@ import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { LeaveApplicationHistory, LeaveApprovalLevels } from "./LeaveApplicationHistory"
+import { LeaveCoveredTimes } from "./LeaveCoveredTimes"
 import { dayPortionLabel, leaveAdministrationApi, saveLeaveAttachment } from "./leave-application-api"
 import { useLeaveCompany } from "./use-leave-company"
 
@@ -65,7 +66,9 @@ function AdminDetails({ company, id, write, close }: { company: string; id: stri
         {notice && <Alert>{notice}</Alert>}
         {detail.data.approval && <LeaveApprovalLevels progress={detail.data.approval} />}
         <section aria-label="Daily calculation"><h3 className="font-medium">Daily calculation</h3>
-          <ul className="text-sm">{detail.data.days.map(day => <li key={day.date}>{day.date} · {dayPortionLabel[day.portion]} · {day.days}</li>)}</ul>
+          <ul className="text-sm">{detail.data.days.map(day => <li key={day.date}>{day.date} · {dayPortionLabel[day.portion]} · {day.days}
+            <LeaveCoveredTimes day={day} />
+          </li>)}</ul>
         </section>
         {detail.data.privateDetails && <>
           <div><h3 className="font-medium">Reason</h3><p className="whitespace-pre-wrap break-words">{detail.data.privateDetails.reason}</p></div>

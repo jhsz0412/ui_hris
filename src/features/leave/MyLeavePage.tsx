@@ -10,6 +10,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { applicationsApi, dayPortionLabel, saveLeaveAttachment, type Application, type ApplicationDetails, type Attachment } from "./leave-application-api"
 import { LeaveApplicationHistory, LeaveApprovalLevels } from "./LeaveApplicationHistory"
+import { LeaveCoveredTimes } from "./LeaveCoveredTimes"
 import LeaveDraftForm from "./LeaveDraftForm"
 import { useLeaveCompany } from "./use-leave-company"
 
@@ -66,7 +67,9 @@ function Details({ company, id, canWrite, canCancel, close, onEdit, onCopy }: {
         {detail.originalApplicationId && <p className="text-sm text-muted-foreground">Copied from a previous application.</p>}
         <section aria-label="Reason"><h3 className="font-medium">Reason</h3><p className="whitespace-pre-wrap break-words">{detail.reason}</p></section>
         <section aria-label="Daily calculation"><h3 className="font-medium">Daily calculation</h3>
-          <ul className="text-sm">{detail.days.map(day => <li key={day.date}>{day.date} · {dayPortionLabel[day.portion]} · {day.days}</li>)}</ul>
+          <ul className="text-sm">{detail.days.map(day => <li key={day.date}>{day.date} · {dayPortionLabel[day.portion]} · {day.days}
+            <LeaveCoveredTimes day={day} />
+          </li>)}</ul>
         </section>
         <section aria-label="Attachments" className="space-y-2">
           <h3 className="font-medium">Attachments</h3>

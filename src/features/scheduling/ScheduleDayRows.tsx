@@ -11,7 +11,8 @@ export function ScheduleDayRows({ days, names }: { days: ScheduleDay[]; names?: 
       { key: "date", label: "Work date", primary: true, cell: day => day.workDate },
       ...(names ? [{ key: "employee", label: "Employee", cell: (day: ScheduleDay) => names.get(day.employeeId) ?? "Employment" }] : []),
       { key: "status", label: "Schedule", cell: day => day.status === 0 ? "Missing coverage" : day.status === 2 ? "Rest day"
-        : day.status === 3 ? day.holidayName ?? "Company holiday" : day.shiftName },
+        : day.status === 3 ? day.holidayName ?? "Company holiday"
+        : day.holidayName ? day.shiftName + " · " + day.holidayName : day.shiftName },
       { key: "interval", label: "Local times", cell: day => day.startsAt ? day.startsAt.slice(0, 16).replace("T", " ") + " to " + day.endsAt?.slice(0, 16).replace("T", " ") : "" },
       { key: "minutes", label: "Expected minutes", cell: day => day.status ? day.expectedMinutes : "" },
       ...(names ? [{ key: "publication", label: "Publication", cell: (day: ScheduleDay) => day.isPublished ? "Published" : "Unpublished" }] : []),
