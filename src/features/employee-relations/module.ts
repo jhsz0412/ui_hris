@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { BookOpen, Gavel, Mail, MailWarning, Scale, Search, ShieldAlert } from "lucide-react"
+import { BadgeAlert, BookOpen, Gavel, Mail, MailWarning, Scale, Search, ShieldAlert } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -68,5 +68,13 @@ export default {
     detail: "Draft and track Notices of Decision.",
     icon: Scale,
     page: lazy(() => import("./DecisionsPage")),
+  }, {
+    path: "/employee-relations/actions",
+    permission: "employee-relations.actions.read",
+    label: "Disciplinary Actions",
+    title: "Disciplinary Actions",
+    detail: "Track approved disciplinary action execution.",
+    icon: BadgeAlert,
+    page: lazy(() => import("./ActionsPage")),
   }],
 } satisfies FeatureModule

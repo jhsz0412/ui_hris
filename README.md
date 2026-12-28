@@ -42,6 +42,8 @@ Users with `personnel.contracts.manage` can create new, renewal and amendment dr
 
 **Investigations** and **Notice of Decision** pages provide case evaluation, finding/evidence tracking and decision-draft workflows.
 
+**Disciplinary Actions** tracks approved action types, effective dates and execution outcomes without directly modifying salary, attendance or termination records.
+
 ## Approvals
 
 Choose a company for changes and open **Administration → Approval Workflows**
