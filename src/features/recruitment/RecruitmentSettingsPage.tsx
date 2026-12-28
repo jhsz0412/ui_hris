@@ -82,8 +82,8 @@ function CompanySettings({ companyId, canEdit }: { companyId: string; canEdit: b
             aria-label={`Edit ${item.name}`} onClick={() => setEditor("stageIds" in item ? { view: "pipeline", item } : { view: "reference", item })}>Edit</Button> },
         ]} />}
     </DirectorySurface>
-    {editor && canEdit && <SettingsForm editor={editor} stages={stages.data ?? []} onClose={() => setEditor(null)} save={async (details, order, stageIds) => {
-      if (editor.view === "pipeline") await api.savePipeline(companyId, { ...details, stageIds }, editor.item)
+    {editor && canEdit && <SettingsForm editor={editor} stages={stages.data ?? []} onClose={() => setEditor(null)} save={async (details, order, stageIds, requiresFinalSelectionApproval) => {
+      if (editor.view === "pipeline") await api.savePipeline(companyId, { ...details, stageIds, requiresFinalSelectionApproval }, editor.item)
       else await api.saveReference(companyId, view as ReferenceKind, { ...details, sortOrder: order }, editor.item)
       setEditor(null)
       await client.invalidateQueries({ queryKey: key })
@@ -95,7 +95,7 @@ function SettingsForm({ editor, stages, onClose, save }: {
   editor: Editor
   stages: Reference[]
   onClose: () => void
-  save: (details: Setting, order: number, stageIds: string[]) => Promise<void>
+  save: (details: Setting, order: number, stageIds: string[], requiresFinalSelectionApproval: boolean) => Promise<void>
 }) {
   const field = useId()
   const item = editor.item
@@ -106,6 +106,8 @@ function SettingsForm({ editor, stages, onClose, save }: {
   const [active, setActive] = useState(item?.isActive ?? true)
   const [order, setOrder] = useState(editor.view === "reference" ? editor.item?.sortOrder ?? 0 : 0)
   const [stageIds, setStageIds] = useState(editor.view === "pipeline" ? editor.item?.stageIds ?? [] : [])
+  const [requiresFinalSelectionApproval, setRequiresFinalSelectionApproval] = useState(
+    editor.view === "pipeline" ? editor.item?.requiresFinalSelectionApproval ?? false : false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const available = stages.filter(stage => !stageIds.includes(stage.id) && (!active || stage.isActive))
@@ -122,7 +124,7 @@ function SettingsForm({ editor, stages, onClose, save }: {
     if (busy) return
     setError("")
     setBusy(true)
-    try { await save({ code, name, description: description.trim() || null, isActive: active }, order, stageIds) }
+    try { await save({ code, name, description: description.trim() || null, isActive: active }, order, stageIds, requiresFinalSelectionApproval) }
     catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save settings.") }
     finally { setBusy(false) }
   }
@@ -143,6 +145,10 @@ function SettingsForm({ editor, stages, onClose, save }: {
         </FormField>
         <label className="flex items-center gap-2 text-sm"><Checkbox checked={active} onChange={event => setActive(event.target.checked)} /> Active</label>
         {pipeline ? <div className="space-y-3">
+          <label className="flex items-center gap-2 text-sm">
+            <Checkbox checked={requiresFinalSelectionApproval} onChange={event => setRequiresFinalSelectionApproval(event.target.checked)} />
+            Require centralized approval for final candidate selections
+          </label>
           <FormField label="Add a stage" htmlFor={`${field}-stage`}>
             <Select id={`${field}-stage`} value="" disabled={stageIds.length >= 40 || available.length === 0}
               onChange={event => { if (event.target.value) setStageIds([...stageIds, event.target.value]) }}>

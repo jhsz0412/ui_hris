@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { Briefcase, CalendarCheck, CalendarDays, ClipboardCheck, FileText, Settings, ShieldCheck, Users, Workflow } from "lucide-react"
+import { Award, Briefcase, CalendarCheck, CalendarDays, ClipboardCheck, FileText, Settings, ShieldCheck, Users, Workflow } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -92,6 +92,14 @@ export default {
     detail: "Track consented candidate verification requirements.",
     icon: ShieldCheck,
     page: lazy(() => import("./AssessmentsPage").then(module => ({ default: module.VerificationsPage }))),
+  }, {
+    path: "/recruitment/selections",
+    permission: "recruitment.selections.read",
+    label: "Final Selection",
+    title: "Final Selection",
+    detail: "Compare evidence and record human hiring recommendations.",
+    icon: Award,
+    page: lazy(() => import("./CandidateSelectionsPage")),
   }, {
     path: "/recruitment/opportunities",
     permission: "recruitment.opportunities.own",
