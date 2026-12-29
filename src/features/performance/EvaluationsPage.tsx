@@ -15,11 +15,13 @@ import { DeadlineSummary, PerformanceHistory } from "./PeriodFields"
 import { GoalsPanel } from "./GoalsPanel"
 import { ReviewerSelfAssessmentPanel } from "./SelfAssessmentPanel"
 import { SupervisorReviewPanel } from "./SupervisorReviewPanel"
+import { FinalReviewPanel } from "./FinalReviewPanel"
 import { supervisorApi } from "./supervisor-review-api"
 import { TemplateSummary } from "./TemplatesPage"
 import { periodsApi as api, type EvaluationRow } from "./periods-api"
 
-const states = ["", "Assigned", "Cancelled", "Supervisor review", "Final review"]
+const evaluationStates = ["", "Assigned", "Cancelled", "Supervisor review", "Final review", "Under approval",
+  "Finalized", "Released", "Acknowledged", "Completed"]
 
 export default function EvaluationsPage() {
   const ids = useCompanyIds()
@@ -69,7 +71,7 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
       <Input aria-label="Search evaluations" placeholder="Search employee or period" value={term} onChange={e => setTerm(e.target.value)} />
       <Select aria-label="Filter by evaluation status" value={status} onChange={e => setStatus(e.target.value)}>
         <option value="">All statuses</option>
-        {states.slice(1).map((state, index) => <option key={state} value={index + 1}>{state}</option>)}
+        {evaluationStates.slice(1).map((state, index) => <option key={state} value={index + 1}>{state}</option>)}
       </Select>
       {period && <Button variant="outline" onClick={() => setFilter("period")}>Clear period filter</Button>}
       {employee && <Button variant="outline" onClick={() => setFilter("employee")}>Clear employee filter</Button>}
@@ -85,7 +87,7 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
             <p className="text-sm text-muted-foreground">{row.employment.employeeNumber} · {row.employment.departmentName}</p></> },
           { key: "period", label: "Period", cell: row => row.periodName },
           { key: "reviewer", label: "Reviewer", cell: row => row.reviewerName },
-          { key: "status", label: "Status", cell: row => states[row.status] },
+          { key: "status", label: "Status", cell: row => evaluationStates[row.status] },
           { key: "action", label: "Actions", actions: true, cell: row =>
             <Button variant="outline" onClick={() => setFilter("evaluation", row.id)}>Open evaluation</Button> },
         ]} />}
@@ -98,8 +100,9 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
 
 function EvaluationWorkspace({ company, id, manage }: { company: string; id: string; manage: boolean }) {
   const [action, choose] = useState<"cancel" | "reassign" | null>(null)
-  const [tab, setTab] = useState<"details" | "goals" | "assessment" | "supervisor">("details")
+  const [tab, setTab] = useState<"details" | "goals" | "assessment" | "supervisor" | "final">("details")
   const writable = useWriteCompanyId() === company
+  const final = usePermission("performance.final.manage")
   const client = useQueryClient()
   const key = ["performance", company, "evaluations", id]
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => api.detail(company, id, signal) })
@@ -110,7 +113,7 @@ function EvaluationWorkspace({ company, id, manage }: { company: string; id: str
     <div>
       <h3 className="font-medium">{evaluation.employment.employeeName} · {evaluation.periodName}</h3>
       <p className="text-muted-foreground">{evaluation.employment.employeeNumber} · {evaluation.employment.departmentName} · {evaluation.employment.positionName}</p>
-      <p>{states[evaluation.status]} · Reviewer {evaluation.reviewerName}</p>
+      <p>{evaluationStates[evaluation.status]} · Reviewer {evaluation.reviewerName}</p>
     </div>
     <div className="flex flex-wrap gap-2" aria-label="Evaluation sections">
       <Button variant={tab === "details" ? "default" : "outline"} aria-pressed={tab === "details"} onClick={() => setTab("details")}>Details</Button>
@@ -119,10 +122,13 @@ function EvaluationWorkspace({ company, id, manage }: { company: string; id: str
         onClick={() => setTab("assessment")}>Self-assessment</Button>
       <Button variant={tab === "supervisor" ? "default" : "outline"} aria-pressed={tab === "supervisor"}
         onClick={() => setTab("supervisor")}>Supervisor review</Button>
+      {final && <Button variant={tab === "final" ? "default" : "outline"} aria-pressed={tab === "final"}
+        onClick={() => setTab("final")}>Final review</Button>}
     </div>
     {tab === "goals" ? <GoalsPanel company={company} evaluation={id} self={false} writable={writable} manage={manage} />
       : tab === "assessment" ? <ReviewerSelfAssessmentPanel company={company} id={id} template={template.definition} writable={writable} manage={manage} />
-      : tab === "supervisor" ? <SupervisorReviewPanel company={company} id={id} writable={writable} manage={manage} /> : <>
+      : tab === "supervisor" ? <SupervisorReviewPanel company={company} id={id} writable={writable} manage={manage} />
+      : tab === "final" && final ? <FinalReviewPanel company={company} evaluation={id} writable={writable} /> : <>
     <DeadlineSummary deadlines={deadlines} />
     {manage && (evaluation.status === 1 || evaluation.status === 3) && <div className="flex flex-wrap gap-2">
       <Button variant="outline" onClick={() => choose("reassign")}>Reassign reviewer</Button>

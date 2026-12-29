@@ -75,6 +75,8 @@ export function TemplateEditor({ template, types, scales, options, save }: {
       <div className="flex flex-wrap gap-4">
         <label className="flex items-center gap-2"><input type="checkbox" checked={draft.requiresSelfAssessment} onChange={e => update({ requiresSelfAssessment: e.target.checked })} />Require self-assessment</label>
         <label className="flex items-center gap-2"><input type="checkbox" checked={draft.requiresFinalReview} onChange={e => update({ requiresFinalReview: e.target.checked })} />Require final review</label>
+        <label className="flex items-center gap-2"><input type="checkbox" checked={draft.requiresCentralApproval ?? false}
+          onChange={e => update({ requiresCentralApproval: e.target.checked })} />Require Centralized Approvals</label>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h3 className="font-medium">Categories · {draft.categories.reduce((sum, item) => sum + item.weight, 0).toFixed(2)}%</h3>

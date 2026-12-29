@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { GoalsPanel } from "./GoalsPanel"
 import { SelfAssessmentPanel } from "./SelfAssessmentPanel"
+import { ReleasedResultsPanel } from "./FinalReviewPanel"
 import { goalsApi as api, type OwnAssignment } from "./goals-api"
 
 export default function MyPerformancePage() {
@@ -32,7 +33,8 @@ function MyAssignments({ company, writable }: { company: string; writable: boole
         : assignments.isPending ? <p role="status" className="p-4">Loading your evaluations…</p>
         : assignments.data.length ? <DirectoryRows label="My evaluations" rows={assignments.data} columns={[
           { key: "period", label: "Evaluation period", primary: true, cell: row => row.periodName },
-          { key: "status", label: "Status", cell: row => ["", "Assigned", "Cancelled", "Supervisor review", "Final review"][row.status] },
+          { key: "status", label: "Status", cell: row => ["", "Assigned", "Cancelled", "Supervisor review", "Final review",
+            "Under approval", "Finalized", "Released", "Acknowledged", "Completed"][row.status] },
           { key: "actions", label: "Actions", actions: true, cell: row =>
             <Button variant="outline" onClick={() => setSelected(row)}>Open evaluation</Button> },
         ]} /> : <p className="p-4">No evaluations are assigned to your company employment.</p>}
@@ -44,15 +46,18 @@ function MyAssignments({ company, writable }: { company: string; writable: boole
 }
 
 function OwnEvaluation({ company, evaluation, writable }: { company: string; evaluation: string; writable: boolean }) {
-  const [tab, setTab] = useState<"assessment" | "goals">("assessment")
+  const [tab, setTab] = useState<"assessment" | "goals" | "results">("assessment")
   return <div className="space-y-4">
     <div className="flex flex-wrap gap-2" aria-label="My evaluation sections">
       <Button variant={tab === "assessment" ? "default" : "outline"} aria-pressed={tab === "assessment"}
         onClick={() => setTab("assessment")}>Self-assessment</Button>
       <Button variant={tab === "goals" ? "default" : "outline"} aria-pressed={tab === "goals"}
         onClick={() => setTab("goals")}>Goals and KPIs</Button>
+      <Button variant={tab === "results" ? "default" : "outline"} aria-pressed={tab === "results"}
+        onClick={() => setTab("results")}>Released results</Button>
     </div>
     {tab === "assessment" ? <SelfAssessmentPanel company={company} evaluation={evaluation} writable={writable} />
-      : <GoalsPanel company={company} evaluation={evaluation} self writable={writable} />}
+      : tab === "goals" ? <GoalsPanel company={company} evaluation={evaluation} self writable={writable} />
+      : <ReleasedResultsPanel company={company} evaluation={evaluation} writable={writable} />}
   </div>
 }

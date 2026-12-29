@@ -339,4 +339,6 @@ The **Goals and KPIs** tab in Employee Evaluations and the employee's **My Perfo
 
 **My review queue** in Employee Evaluations filters to the signed-in reviewer's assignments. The Supervisor review tab shows employee ratings and supervisor criteria side by side, previews the backend's weighted score, and supports draft submission, correction, and submission history.
 
+The **Final review** tab shows score adjustments, final review versions, centralized approval status, and the release and completion actions. Employees can view released results and acknowledge receipt or record disagreement in My Performance.
+
 Phase 8 frontend regression verification passed the production build, lint, and all 165 tests.

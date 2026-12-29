@@ -25,6 +25,7 @@ export type TemplateDefinition = {
   employmentTypeId: string | null
   requiresSelfAssessment: boolean
   requiresFinalReview: boolean
+  requiresCentralApproval?: boolean
   categories: Category[]
 }
 export type EvaluationTemplate = {

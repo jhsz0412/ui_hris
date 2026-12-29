@@ -135,6 +135,7 @@ export function TemplateSummary({ definition }: { definition: EvaluationTemplate
   return <div className="space-y-3">
     {definition.description && <p>{definition.description}</p>}
     <p>Self-assessment {definition.requiresSelfAssessment ? "required" : "optional"} · Final review {definition.requiresFinalReview ? "required" : "optional"}</p>
+    {definition.requiresCentralApproval && <p>Centralized approval required</p>}
     <ol className="list-decimal space-y-2 pl-5">{definition.categories.map((category, i) => <li key={i}>
       <p className="font-medium">{category.name} · {category.weight}%</p>
       <ul className="list-disc pl-5">{category.criteria.map((criterion, j) => <li key={j}>
