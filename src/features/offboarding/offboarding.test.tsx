@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import ClearanceChecklist from "./ClearanceChecklist"
 import ExitInterviewPanel from "./ExitInterviewPanel"
+import OffboardingLifecycle from "./OffboardingLifecycle"
 import { casesApi, type ExitInterview, type OffboardingCase } from "./case-api"
 import { myOffboardingApi } from "./my-offboarding-api"
 
@@ -28,6 +29,12 @@ const record: OffboardingCase = {
   source: "Manual", sourceId: null, status: "Open", templateName: "Offboarding", templateRevision: 1,
   openOnboarding: true, rowVersion: "case-version", totalTasks: 3, completedTasks: 0, waivedTasks: 0, overdueTasks: 1,
   history: [], exitInterview: null,
+  reviewedByUserId: null, reviewedAtUtc: null, reviewRemarks: null, executionReference: null, executedByUserId: null,
+  executedAtUtc: null, executionStartedAtUtc: null, executionAttempts: 0, executionLastError: null, executionDue: false,
+  contractsCompleted: false, leaveCompleted: false, schedulingCompleted: false, separationCompleted: false,
+  accessCompleted: false, closedByUserId: null, closedAtUtc: null, closureRemarks: null, cancelledAtUtc: null,
+  cancelReason: null, finalPay: { status: "Pending", reference: null, notes: null, updatedByUserId: null, updatedAtUtc: null, ready: false },
+  obligations: [], openObligations: 0, canClose: false,
   tasks: [
     { id: "ack", order: 1, name: "Acknowledge policy", instructions: "Read and accept.", responsibility: "Employee",
       assigneeId: "employee", assigneeName: "Employee", responsibleDepartmentId: "dept", responsibleDepartmentName: "HR",
@@ -46,6 +53,20 @@ const record: OffboardingCase = {
       resolvedAtUtc: null, remarks: null },
   ],
 }
+
+it("executes a due separation through the lifecycle endpoint with the current row version", async () => {
+  const pending = { ...record, status: "PendingExecution", executionDue: true, rowVersion: "pending-version" }
+  const executed = { ...pending, status: "Executed", executionDue: false, executedAtUtc: "2026-12-29T00:00:00Z", rowVersion: "executed-version" }
+  const execute = vi.spyOn(casesApi, "execute").mockResolvedValue(executed)
+  const changed = vi.fn()
+  render(<QueryClientProvider client={new QueryClient()}>
+    <OffboardingLifecycle record={pending} company="company" manage changed={changed} />
+  </QueryClientProvider>)
+
+  fireEvent.click(screen.getByRole("button", { name: "Execute effective separation" }))
+  await waitFor(() => expect(execute).toHaveBeenCalledWith("company", "case", "pending-version"))
+  await waitFor(() => expect(changed).toHaveBeenCalledWith(executed))
+})
 
 it("limits self-service clearance tasks and posts actions to the self endpoint", async () => {
   access.permissions.add("employees.documents.self.read")

@@ -12,6 +12,7 @@ import { useAccount, usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import ClearanceChecklist from "./ClearanceChecklist"
 import ExitInterviewPanel from "./ExitInterviewPanel"
+import OffboardingLifecycle from "./OffboardingLifecycle"
 import { casesApi as api, type OffboardingCase, type OffboardingInput } from "./case-api"
 
 const kinds = ["Manual authorization", "Authorized separation request", "Personnel contract", "Employee Relations action"]
@@ -39,6 +40,11 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
   const client = useQueryClient()
   const key = ["offboarding", company, "cases"]
   const list = useQuery({ queryKey: [...key, "list", employee], queryFn: ({ signal }) => api.list(company, employee, signal) })
+  const due = useQuery({
+    queryKey: [...key, "due"],
+    enabled: manage,
+    queryFn: ({ signal }) => api.due(company, signal),
+  })
   const detail = useQuery({ queryKey: [...key, id], enabled: !!id, queryFn: ({ signal }) => api.detail(company, id!, signal) })
   function open(record?: string) {
     setParams(previous => {
@@ -66,6 +72,16 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
           { key: "status", label: "Status", cell: item => item.status },
         ]} />}
     </DirectorySurface>
+    {manage && <section className="space-y-2 rounded-lg border p-4" aria-label="Due separations">
+      <h2 className="font-semibold">Due effective separations</h2>
+      {due.isPending ? <p role="status">Loading due separations…</p>
+        : due.error ? <Alert variant="destructive">{due.error.message}</Alert>
+        : !due.data.length ? <p className="text-sm text-muted-foreground">No approved separations are due for execution.</p>
+        : <ul className="space-y-2">{due.data.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3">
+          <span>{item.employeeName ?? "Employee"} · effective {item.effectiveDate}</span>
+          <Button size="sm" variant="outline" onClick={() => open(item.id)}>Review execution</Button>
+        </li>)}</ul>}
+    </section>}
     {id && <Dialog title={detail.data?.employeeName ?? "Offboarding details"} size="xl" onClose={() => open()}>
       {detail.isPending ? <p role="status">Loading clearance…</p> : detail.error ? <Alert variant="destructive">{detail.error.message}</Alert>
         : <CaseDetails key={detail.data.id} item={detail.data} company={company} manage={manage} canAct={canAct}
@@ -107,6 +123,7 @@ function CaseDetails({ item, company, manage, canAct, employeeId, changed }: {
     {item.openOnboarding && <Alert>Open onboarding responsibilities need review.
       {onboarding && <Link className="ml-1 underline" to={"/onboarding/employees?employee=" + item.employeeId}>Review in Onboarding</Link>}
     </Alert>}
+    <OffboardingLifecycle record={item} company={company} manage={manage} changed={changed} />
     <ClearanceChecklist record={item} company={company} manage={manage} canAct={canAct}
       employeeId={employeeId} changed={changed} />
     <ExitInterviewPanel record={item} company={company} canEdit={manage} changed={changed} />

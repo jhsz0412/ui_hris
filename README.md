@@ -324,3 +324,5 @@ Onboarding uses the shared responsive theme and shows progress, approved waivers
 **Offboarding Templates** configures company clearance checklists and ordered tasks.
 
 **Separation Requests** supports authorized review and links existing contracts, disciplinary actions and document versions.
+
+**Employee Offboarding** includes final clearance review, the due effective-separation queue, resumable execution status, unresolved obligations, final-pay handoff tracking, and authorized closure. Employment separation uses Organization; the UI does not calculate pay or treat unresolved clearance as a reason to delay the effective separation.
