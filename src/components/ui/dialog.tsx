@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 import { X } from "lucide-react"
 import { cn } from "@/lib/utils"
 import { Button } from "@/components/ui/button"
+import { lockBodyScroll } from "@/lib/body-scroll-lock"
 
 const sizes = {
   sm: "max-w-md",
@@ -40,8 +41,7 @@ export default function Dialog({ title, description, onClose, children, size = "
 
   useEffect(() => {
     const previousFocus = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    const previousOverflow = document.body.style.overflow
-    document.body.style.overflow = "hidden"
+    const unlockScroll = lockBodyScroll()
 
     const panel = panelRef.current
     const firstField = panel?.querySelector<HTMLElement>(
@@ -79,7 +79,7 @@ export default function Dialog({ title, description, onClose, children, size = "
     document.addEventListener("keydown", handleKeyDown)
     return () => {
       document.removeEventListener("keydown", handleKeyDown)
-      document.body.style.overflow = previousOverflow
+      unlockScroll()
       previousFocus?.focus()
     }
   }, [])

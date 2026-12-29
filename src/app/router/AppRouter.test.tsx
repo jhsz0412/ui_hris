@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import AppProviders from "@/app/providers/AppProviders"
 import { MemoryRouter } from "react-router-dom"
 import AppRouter from "@/app/router/AppRouter"
@@ -174,6 +174,24 @@ it("shows only permitted dashboard links", async () => {
   start("/dashboard")
   expect(await screen.findByText("Account settings")).toBeTruthy()
   expect(screen.queryByText("User directory")).toBeNull()
+})
+
+it("restores page scrolling when an open mobile sidebar switches to desktop", async () => {
+  const viewport = Object.assign(new EventTarget(), { matches: false })
+  vi.stubGlobal("matchMedia", vi.fn(() => viewport))
+  store.dispatch(signedIn(session()))
+  stubApi(vi.fn().mockResolvedValueOnce(Response.json(profile)))
+  start("/dashboard")
+  await screen.findByText("Welcome, STAFF")
+
+  const toggle = screen.getByRole("button", { name: "Toggle navigation" })
+  fireEvent.click(toggle)
+  expect(document.body.style.overflow).toBe("hidden")
+
+  viewport.matches = true
+  act(() => { viewport.dispatchEvent(new Event("change")) })
+  expect(toggle.getAttribute("aria-expanded")).toBe("false")
+  expect(document.body.style.overflow).toBe("")
 })
 
 it("sends users who must change their password to Account", async () => {

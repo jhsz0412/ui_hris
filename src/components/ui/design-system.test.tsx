@@ -56,6 +56,20 @@ it("closes dialogs on backdrop mousedown but not on inner clicks", () => {
   expect(document.body.style.overflow).toBe("")
 })
 
+it("restores page scrolling after overlapping dialogs close out of order", () => {
+  const { rerender } = render(<>
+    <Dialog key="first" title="First dialog" onClose={vi.fn()}>First content</Dialog>
+    <Dialog key="second" title="Second dialog" onClose={vi.fn()}>Second content</Dialog>
+  </>)
+  expect(document.body.style.overflow).toBe("hidden")
+
+  rerender(<><Dialog key="second" title="Second dialog" onClose={vi.fn()}>Second content</Dialog></>)
+  expect(document.body.style.overflow).toBe("hidden")
+
+  rerender(<></>)
+  expect(document.body.style.overflow).toBe("")
+})
+
 it("renders a shared search input with an accessible label and icon", () => {
   const onChange = vi.fn()
   render(<SearchInput label="Search items" placeholder="Search items..." value="abc" onChange={onChange}/>)

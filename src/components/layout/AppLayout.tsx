@@ -5,6 +5,7 @@ import AccountMenu from "@/components/layout/AccountMenu"
 import { Button } from "@/components/ui/button"
 import { ThemeToggle } from "@/components/ui/theme-toggle"
 import { cn } from "@/lib/utils"
+import { lockBodyScroll } from "@/lib/body-scroll-lock"
 import { useAccount } from "@/features/auth/hooks/use-account"
 import SidebarNavigation from "@/features/navigation/components/SidebarNavigation"
 import CompanySwitcher from "@/features/organization/companies/CompanySwitcher"
@@ -35,18 +36,25 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   }, [collapsed])
   useEffect(() => {
     if (!mobileOpen) return
-    const previousOverflow = document.body.style.overflow
+    const desktop = window.matchMedia("(min-width: 48rem)")
+    function closeOnDesktop() { if (desktop.matches) setMobileOpen(false) }
+    if (desktop.matches) {
+      closeOnDesktop()
+      return
+    }
     const sidebar = sidebarRef.current
     const menuButton = menuButtonRef.current
-    document.body.style.overflow = "hidden"
+    const unlockScroll = lockBodyScroll()
     closeButtonRef.current?.focus()
     function handleKeyDown(event: KeyboardEvent) { if (event.key === "Escape") setMobileOpen(false) }
+    desktop.addEventListener("change", closeOnDesktop)
     document.addEventListener("keydown", handleKeyDown)
     return () => {
+      desktop.removeEventListener("change", closeOnDesktop)
       document.removeEventListener("keydown", handleKeyDown)
-      document.body.style.overflow = previousOverflow
+      unlockScroll()
       const active = document.activeElement
-      if (!active || active === document.body || sidebar?.contains(active)) menuButton?.focus()
+      if (!desktop.matches && (!active || active === document.body || sidebar?.contains(active))) menuButton?.focus()
     }
   }, [mobileOpen])
 

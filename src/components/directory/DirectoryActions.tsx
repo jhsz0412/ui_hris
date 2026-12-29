@@ -26,7 +26,7 @@ export function DirectoryActions({ label, onView, viewLabel, actions = [] }: {
       aria-label={viewLabel ?? `View details for ${label}`} title="View details" onClick={onView}>
       <Eye size={16} aria-hidden="true"/>
     </Button>}
-    {actions.length > 0 && <Menu.Root>
+    {actions.length > 0 && <Menu.Root modal={false}>
       <Menu.Trigger type="button" aria-label={`More actions for ${label}`} title={`More actions for ${label}`}
         className="inline-flex size-9 items-center justify-center rounded-lg text-muted-foreground outline-none hover:bg-muted hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
         <Ellipsis size={18} aria-hidden="true"/>
