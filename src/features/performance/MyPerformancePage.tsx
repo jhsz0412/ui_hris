@@ -9,6 +9,7 @@ import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/servic
 import { GoalsPanel } from "./GoalsPanel"
 import { SelfAssessmentPanel } from "./SelfAssessmentPanel"
 import { ReleasedResultsPanel } from "./FinalReviewPanel"
+import { ImprovementPlans } from "./ImprovementPlansPage"
 import { goalsApi as api, type OwnAssignment } from "./goals-api"
 
 export default function MyPerformancePage() {
@@ -16,9 +17,19 @@ export default function MyPerformancePage() {
   const company = ids.length === 1 ? ids[0] : undefined
   const generation = useCompanyGeneration()
   const writable = useWriteCompanyId()
+  const [section, setSection] = useState<"evaluations" | "plans">("evaluations")
   return <div className="space-y-5">
     <PageHeader title="My Performance" />
-    {company ? <MyAssignments key={company + ":" + generation} company={company} writable={company === writable} />
+    {company ? <>
+      <div className="flex flex-wrap gap-2" aria-label="My Performance sections">
+        <Button variant={section === "evaluations" ? "default" : "outline"} aria-pressed={section === "evaluations"}
+          onClick={() => setSection("evaluations")}>My evaluations</Button>
+        <Button variant={section === "plans" ? "default" : "outline"} aria-pressed={section === "plans"}
+          onClick={() => setSection("plans")}>My improvement plans</Button>
+      </div>
+      {section === "evaluations" ? <MyAssignments key={company + ":" + generation} company={company} writable={company === writable} />
+        : <ImprovementPlans key={company + ":" + generation} company={company} self writable={company === writable} />}
+    </>
       : <Alert>Select one company to view your assigned evaluations.</Alert>}
   </div>
 }

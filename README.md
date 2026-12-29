@@ -341,4 +341,6 @@ The **Goals and KPIs** tab in Employee Evaluations and the employee's **My Perfo
 
 The **Final review** tab shows score adjustments, final review versions, centralized approval status, and the release and completion actions. Employees can view released results and acknowledge receipt or record disagreement in My Performance.
 
+**Improvement Plans** (`/performance/plans`) lets authorized HR and supervisors create and manage plans with objectives, support, review dates, progress, and closure. Activated plans are visible to their employee in My Performance with a receipt acknowledgment.
+
 Phase 8 frontend regression verification passed the production build, lint, and all 165 tests.

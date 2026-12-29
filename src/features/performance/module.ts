@@ -36,5 +36,13 @@ export default {
     detail: "See your assigned evaluations and goals.",
     icon: ClipboardCheck,
     page: lazy(() => import("./MyPerformancePage")),
+  }, {
+    path: "/performance/plans",
+    permission: "performance.plans.read",
+    title: "Improvement Plans",
+    label: "Improvement Plans",
+    detail: "Track improvement objectives, support, and reviews.",
+    icon: ClipboardCheck,
+    page: lazy(() => import("./ImprovementPlansPage")),
   }],
 } satisfies FeatureModule
