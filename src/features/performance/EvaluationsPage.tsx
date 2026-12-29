@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { DeadlineSummary, PerformanceHistory } from "./PeriodFields"
+import { GoalsPanel } from "./GoalsPanel"
 import { TemplateSummary } from "./TemplatesPage"
 import { periodsApi as api, type EvaluationRow } from "./periods-api"
 
@@ -89,6 +90,8 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
 
 function EvaluationWorkspace({ company, id, manage }: { company: string; id: string; manage: boolean }) {
   const [action, choose] = useState<"cancel" | "reassign" | null>(null)
+  const [tab, setTab] = useState<"details" | "goals">("details")
+  const writable = useWriteCompanyId() === company
   const client = useQueryClient()
   const key = ["performance", company, "evaluations", id]
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => api.detail(company, id, signal) })
@@ -101,6 +104,11 @@ function EvaluationWorkspace({ company, id, manage }: { company: string; id: str
       <p className="text-muted-foreground">{evaluation.employment.employeeNumber} · {evaluation.employment.departmentName} · {evaluation.employment.positionName}</p>
       <p>{states[evaluation.status]} · Reviewer {evaluation.reviewerName}</p>
     </div>
+    <div className="flex flex-wrap gap-2" aria-label="Evaluation sections">
+      <Button variant={tab === "details" ? "default" : "outline"} aria-pressed={tab === "details"} onClick={() => setTab("details")}>Details</Button>
+      <Button variant={tab === "goals" ? "default" : "outline"} aria-pressed={tab === "goals"} onClick={() => setTab("goals")}>Goals and KPIs</Button>
+    </div>
+    {tab === "goals" ? <GoalsPanel company={company} evaluation={id} self={false} writable={writable} manage={manage} /> : <>
     <DeadlineSummary deadlines={deadlines} />
     {manage && evaluation.status === 1 && <div className="flex flex-wrap gap-2">
       <Button variant="outline" onClick={() => choose("reassign")}>Reassign reviewer</Button>
@@ -115,6 +123,7 @@ function EvaluationWorkspace({ company, id, manage }: { company: string; id: str
     </details>
     <h3 className="font-medium">Assignment history</h3>
     <PerformanceHistory events={history} />
+    </>}
   </div>
 }
 

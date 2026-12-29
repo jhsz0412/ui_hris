@@ -333,4 +333,6 @@ Onboarding uses the shared responsive theme and shows progress, approved waivers
 
 **Evaluation Periods** (`/performance/periods`) is where HR configures dates and eligibility, assigns employees, and tracks progress. **Employee Evaluations** (`/performance/evaluations`) shows the assigned reviewer, published criteria, deadlines, and audit history. HR can reassign the reviewer or cancel the assignment with a reason.
 
+The **Goals and KPIs** tab in Employee Evaluations and the employee's **My Performance** workspace (`/performance/mine`) support proposals, agreement, achievement, and permission-gated Employee Files references. The backend supplies attainment and the goal's weight.
+
 Phase 8 frontend regression verification passed the production build, lint, and all 165 tests.

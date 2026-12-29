@@ -28,5 +28,13 @@ export default {
     detail: "Review assigned evaluations and progress.",
     icon: ClipboardCheck,
     page: lazy(() => import("./EvaluationsPage")),
+  }, {
+    path: "/performance/mine",
+    permission: "performance.self.own",
+    title: "My Performance",
+    label: "My Performance",
+    detail: "See your assigned evaluations and goals.",
+    icon: ClipboardCheck,
+    page: lazy(() => import("./MyPerformancePage")),
   }],
 } satisfies FeatureModule
