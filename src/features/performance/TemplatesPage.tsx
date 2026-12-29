@@ -131,7 +131,7 @@ function RevisionHistory({ company, record }: { company: string; record: Evaluat
   </details>)}</div>
 }
 
-function TemplateSummary({ definition }: { definition: EvaluationTemplate["definition"] }) {
+export function TemplateSummary({ definition }: { definition: EvaluationTemplate["definition"] }) {
   return <div className="space-y-3">
     {definition.description && <p>{definition.description}</p>}
     <p>Self-assessment {definition.requiresSelfAssessment ? "required" : "optional"} · Final review {definition.requiresFinalReview ? "required" : "optional"}</p>

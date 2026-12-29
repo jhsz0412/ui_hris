@@ -331,4 +331,6 @@ Onboarding uses the shared responsive theme and shows progress, approved waivers
 
 **Evaluation Templates** (`/performance/templates`) shows the selected company's evaluation types, rating scales, templates, and published revisions. Template managers can arrange weighted criteria and categories, save drafts, publish validated revisions, and deactivate templates. Rating scale and evaluation type configuration are part of the same workspace.
 
+**Evaluation Periods** (`/performance/periods`) is where HR configures dates and eligibility, assigns employees, and tracks progress. **Employee Evaluations** (`/performance/evaluations`) shows the assigned reviewer, published criteria, deadlines, and audit history. HR can reassign the reviewer or cancel the assignment with a reason.
+
 Phase 8 frontend regression verification passed the production build, lint, and all 165 tests.

@@ -12,5 +12,21 @@ export default {
     detail: "Configure evaluation criteria and rating scales.",
     icon: ClipboardCheck,
     page: lazy(() => import("./TemplatesPage")),
+  }, {
+    path: "/performance/periods",
+    permission: "performance.periods.read",
+    title: "Evaluation Periods",
+    label: "Evaluation Periods",
+    detail: "Configure evaluation cycles and assignments.",
+    icon: ClipboardCheck,
+    page: lazy(() => import("./PeriodsPage")),
+  }, {
+    path: "/performance/evaluations",
+    permission: "performance.evaluations.read",
+    title: "Employee Evaluations",
+    label: "Employee Evaluations",
+    detail: "Review assigned evaluations and progress.",
+    icon: ClipboardCheck,
+    page: lazy(() => import("./EvaluationsPage")),
   }],
 } satisfies FeatureModule
