@@ -328,3 +328,5 @@ Onboarding uses the shared responsive theme and shows progress, approved waivers
 **Employee Offboarding** includes final clearance review, the due effective-separation queue, resumable execution status, unresolved obligations, final-pay handoff tracking, and authorized closure. Employment separation uses Organization; the UI does not calculate pay or treat unresolved clearance as a reason to delay the effective separation.
 
 **Offboarding Overview** (`/offboarding/overview`) summarizes company-scoped request, separation, clearance and follow-up status with 12-month trends and links metrics to filtered workspaces. Case details link to Employee 201 and Employee Files only when authorized, provide a print-only clearance summary, and link to Recruitment manpower requests without creating a replacement request.
+
+Phase 8 frontend regression verification passed the production build, lint, and all 165 tests.
