@@ -1,3 +1,4 @@
+import { pickSearchOption } from "@/test/searchable-select"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import LeaveDraftForm from "./LeaveDraftForm"
@@ -13,7 +14,7 @@ it("calculates from the server and submits an explicit half-day draft", async ()
   render(<LeaveDraftForm company="company" options={{ employeeId: "employee", employees: [], localToday: "2027-01-04",
     leaveTypes: [{ id: "personal", name: "Personal Leave", requiresBalance: false, requiresAttachment: false }] }}
     onClose={vi.fn()} onSaved={vi.fn()} />)
-  fireEvent.change(screen.getByLabelText(/Leave type/), { target: { value: "personal" } })
+  await pickSearchOption(screen.getByLabelText(/Leave type/), "Personal Leave")
   fireEvent.click(screen.getByRole("button", { name: "Calculate" }))
   await screen.findByText("1 day in January")
   expect(screen.getByText("2027-01-05 06:00:00+08:00")).toBeTruthy()

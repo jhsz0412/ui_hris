@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useMemo, useState } from "react"
 import { Archive, ContactRound, Pencil, Plus, SlidersHorizontal } from "lucide-react"
 import { Link } from "react-router-dom"
@@ -183,13 +184,9 @@ export default function EmployeesPage() {
           toolbar={<>
             <SearchInput className="w-full sm:w-64" label="Search employees" placeholder="Search employee number, name or biometrics ID"
               value={search} onChange={changeSearch} inputClassName="h-9"/>
-            {canReadDepartments && <Select aria-label="Filter by department" className="h-9 w-full sm:w-44"
-              value={departmentFilter} onChange={event => { setDepartmentFilter(event.target.value); setPage(1) }}>
-              <option value="">All departments</option>
-              {(departmentsQuery.data ?? []).map(department => <option key={department.id} value={department.id}>
-                {department.code ? `${department.code} · ` : ""}{department.name}{department.isActive ? "" : " (inactive)"}
-              </option>)}
-            </Select>}
+            {canReadDepartments && <SearchableSelect aria-label="Filter by department" className="w-full sm:w-44" inputClassName="h-9" value={departmentFilter}
+              onValueChange={nextValue => { setDepartmentFilter(nextValue); setPage(1) }} placeholder="All departments"
+              options={(departmentsQuery.data ?? []).map(department => ({ value: department.id, label: `${department.code ? `${department.code} · ` : ""}${department.name}${department.isActive ? "" : " (inactive)"}` }))} />}
             <Select aria-label="Filter by archive status" className="h-9 w-full sm:w-40" value={archiveFilter}
               onChange={event => { setArchiveFilter(event.target.value as ArchiveFilter); setPage(1) }}>
               <option value="active">Active records</option><option value="all">All records</option><option value="archived">Archived only</option>
@@ -210,27 +207,17 @@ export default function EmployeesPage() {
             {total > 0 && <Pagination page={page} pageSize={pageSize} total={total} onChange={setPage}/>}
           </div>}>
           {showFilters && <div id="employee-more-filters" className="grid gap-3 border-b border-border bg-muted/20 px-5 py-4 sm:grid-cols-2 sm:px-6 xl:grid-cols-3">
-            {canReadPositions && <Select aria-label="Filter by position" className="h-9"
-              value={positionFilter} onChange={event => { setPositionFilter(event.target.value); setPage(1) }}>
-              <option value="">All positions</option>
-              {(positionsQuery.data ?? []).map(position => <option key={position.id} value={position.id}>
-                {position.code ? `${position.code} · ` : ""}{position.title}{position.isActive ? "" : " (inactive)"}
-              </option>)}
-            </Select>}
-            {canReadEmployment && <Select aria-label="Filter by employment type" className="h-9"
-              value={employmentTypeFilter} onChange={event => { setEmploymentTypeFilter(event.target.value); setPage(1) }}>
-              <option value="">All employment types</option>
-              {(employmentTypesQuery.data ?? []).map(type => <option key={type.id} value={type.id}>
-                {type.code ? `${type.code} · ` : ""}{type.name}{type.isActive ? "" : " (inactive)"}
-              </option>)}
-            </Select>}
-            {canReadEmployment && <Select aria-label="Filter by employment status" className="h-9"
-              value={employmentStatusFilter} onChange={event => { setEmploymentStatusFilter(event.target.value); setPage(1) }}>
-              <option value="">All employment statuses</option>
-              {(employmentStatusesQuery.data ?? []).map(status => <option key={status.id} value={status.id}>
-                {status.code ? `${status.code} · ` : ""}{status.name}{status.isActive ? "" : " (inactive)"}
-              </option>)}
-            </Select>}
+            {canReadPositions && <SearchableSelect aria-label="Filter by position" inputClassName="h-9" value={positionFilter}
+              onValueChange={nextValue => { setPositionFilter(nextValue); setPage(1) }} placeholder="All positions"
+              options={(positionsQuery.data ?? []).map(position => ({ value: position.id, label: `${position.code ? `${position.code} · ` : ""}${position.title}${position.isActive ? "" : " (inactive)"}` }))} />}
+            {canReadEmployment && <SearchableSelect aria-label="Filter by employment type" inputClassName="h-9" value={employmentTypeFilter}
+              onValueChange={nextValue => { setEmploymentTypeFilter(nextValue); setPage(1) }}
+              placeholder="All employment types"
+              options={(employmentTypesQuery.data ?? []).map(type => ({ value: type.id, label: `${type.code ? `${type.code} · ` : ""}${type.name}${type.isActive ? "" : " (inactive)"}` }))} />}
+            {canReadEmployment && <SearchableSelect aria-label="Filter by employment status" inputClassName="h-9" value={employmentStatusFilter}
+              onValueChange={nextValue => { setEmploymentStatusFilter(nextValue); setPage(1) }}
+              placeholder="All employment statuses"
+              options={(employmentStatusesQuery.data ?? []).map(status => ({ value: status.id, label: `${status.code ? `${status.code} · ` : ""}${status.name}${status.isActive ? "" : " (inactive)"}` }))} />}
           </div>}
           {employees.length ? <DirectoryRows rows={employees} label="Employees" columns={[
             { key: "employee", label: "Employee", primary: true, cell: employee => <div className="flex min-w-0 items-center gap-3">

@@ -1,3 +1,4 @@
+import { pickSearchOption } from "@/test/searchable-select"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import AppProviders from "@/app/providers/AppProviders"
@@ -560,7 +561,7 @@ it("creates a user, assigns roles with department scopes, and deletes the user",
   fireEvent.click(screen.getByRole("button", { name: "Manage user alice" }))
   fireEvent.click(await screen.findByLabelText(/DeptReader/))
   fireEvent.change(screen.getByLabelText("Scope type"), { target: { value: "3" } })
-  fireEvent.change(await screen.findByLabelText("Department"), { target: { value: deptId } })
+  await pickSearchOption(await screen.findByLabelText("Department"), "Engineering")
   fireEvent.click(screen.getByRole("button", { name: "Save role assignments" }))
   expect(await screen.findByText("Roles and scopes saved.")).toBeTruthy()
 
@@ -659,8 +660,10 @@ it("creates a service account and displays its one-time secret", async () => {
       }))
     if (url.pathname === "/api/service-accounts" && (!init?.method || init.method === "GET"))
       return Promise.resolve(Response.json({ items: [], total: 0 }))
-    if (url.pathname === "/api/users")
-      return Promise.resolve(Response.json({ items: [{ id: ownerId, username: "owner", isActive: true }], total: 1 }))
+    if (url.pathname === "/api/users") {
+      const matches = url.searchParams.get("search") === "owner"
+      return Promise.resolve(Response.json({ items: matches ? [{ id: ownerId, username: "owner", isActive: true }] : [], total: matches ? 1 : 0 }))
+    }
     if (url.pathname === "/api/service-accounts" && init?.method === "POST")
       return Promise.resolve(Response.json({
         id: accountId,
@@ -685,7 +688,9 @@ it("creates a service account and displays its one-time secret", async () => {
   start("/identity/service-accounts")
   fireEvent.click(await screen.findByRole("button", { name: "New service account" }))
   fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Sync" } })
-  fireEvent.change(await screen.findByLabelText("Owner user"), { target: { value: ownerId } })
+  const owner = await screen.findByRole("combobox", { name: "Owner user" })
+  fireEvent.input(owner, { inputType: "insertText", target: { value: "owner" } })
+  await pickSearchOption(owner, "owner")
   fireEvent.click(screen.getAllByRole("button", { name: "Create service account" }).find(button => button.getAttribute("type") === "submit")!)
   expect(await screen.findByText("one-time-secret-value")).toBeTruthy()
 })

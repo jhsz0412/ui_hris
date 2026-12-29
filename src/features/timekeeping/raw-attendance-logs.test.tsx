@@ -1,3 +1,4 @@
+import { pickSearchOption } from "@/test/searchable-select"
 import { afterEach, expect, it, vi } from "vitest"
 import { withCompanyFetch, testCompany } from "@/test/company-fetch"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -177,7 +178,7 @@ it("shows read-only raw attendance logs with simulated labels and company-scoped
   expect(optionCalls).toHaveLength(1)
   expect((optionCalls[0][1] as RequestInit).headers).toMatchObject({ "X-Company-Id": COMPANY_ID })
 
-  fireEvent.change(screen.getByLabelText("Filter by employee"), { target: { value: ALEX_ID } })
+  await pickSearchOption(screen.getByLabelText("Filter by employee"), /Alex M\. Santos/)
   fireEvent.change(screen.getByLabelText("From date"), { target: { value: "2026-12-28" } })
   fireEvent.change(screen.getByLabelText("To date"), { target: { value: "2026-12-28" } })
   await waitFor(() => {

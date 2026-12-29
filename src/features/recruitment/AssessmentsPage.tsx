@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -157,23 +158,19 @@ function CreateDialog({ api, options, verification, onClose, onSaved }: {
     onClose={() => { if (!busy) onClose() }}>
     <form className="space-y-4" onSubmit={event => void submit(event)}>
       <FormField label="Application" htmlFor="check-application" required>
-        <Select id="check-application" value={applicationId} onChange={event => setApplicationId(event.target.value)} required>
-          <option value="">Select an eligible application</option>
-          {options.applications.map(item => <option key={item.id} value={item.id}>
-            {item.number} · {item.candidateName} · {item.vacancyTitle}
-          </option>)}
-        </Select>
+        <SearchableSelect id="check-application" value={applicationId} onValueChange={nextValue => setApplicationId(nextValue)}
+          required placeholder="Select an eligible application"
+          options={options.applications.map(item => ({ value: item.id, label: `${item.number} · ${item.candidateName} · ${item.vacancyTitle}` }))} />
       </FormField>
       <FormField label={verification ? "Verification requirement" : "Assessment type"} htmlFor="check-type" required>
-        <Select id="check-type" value={typeId} onChange={event => setTypeId(event.target.value)} required>
-          <option value="">Select a type</option>{options.types.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </Select>
+        <SearchableSelect id="check-type" value={typeId} onValueChange={nextValue => setTypeId(nextValue)} required
+          placeholder="Select a type"
+          options={options.types.map(item => ({ value: item.id, label: item.name }))} />
       </FormField>
       <FormField label={verification ? "Responsible verifier" : "Assigned evaluator"} htmlFor="check-owner" required={verification}>
-        <Select id="check-owner" value={employeeId} onChange={event => setEmployeeId(event.target.value)} required={verification}>
-          <option value="">{verification ? "Select verifier" : "Unassigned"}</option>
-          {options.employees.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </Select>
+        <SearchableSelect id="check-owner" value={employeeId} onValueChange={nextValue => setEmployeeId(nextValue)}
+          required={verification} placeholder={verification ? "Select verifier" : "Unassigned"}
+          options={options.employees.map(item => ({ value: item.id, label: item.name }))} />
       </FormField>
       {verification ? <>
         <label className="flex items-center gap-2 text-sm">
@@ -278,9 +275,9 @@ function AssessmentDetails({ api, item, options, canManage, canSensitive, busy, 
     }}>
       <h3 className="font-medium">Record result</h3>
       <FormField label="Evaluator" htmlFor="assessment-evaluator" required>
-        <Select id="assessment-evaluator" value={evaluatorId} onChange={event => setEvaluatorId(event.target.value)} required>
-          <option value="">Select an evaluator</option>{options.employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
-        </Select>
+        <SearchableSelect id="assessment-evaluator" value={evaluatorId} onValueChange={nextValue => setEvaluatorId(nextValue)} required
+          placeholder="Select an evaluator"
+          options={options.employees.map(employee => ({ value: employee.id, label: employee.name }))} />
       </FormField>
       {item.maximumScore !== null && <FormField label={`Score (maximum ${item.maximumScore})`} htmlFor="assessment-score" required>
         <Input id="assessment-score" type="number" min={0} max={item.maximumScore} step="0.01" value={score} onChange={event => setScore(event.target.value)} required />
@@ -324,9 +321,8 @@ function VerificationDetails({ api, item, options, canManage, canSensitive, busy
     }}>
       <h3 className="font-medium">Update verification</h3>
       <FormField label="Responsible verifier" htmlFor="verification-owner" required>
-        <Select id="verification-owner" value={evaluatorId} onChange={event => setEvaluatorId(event.target.value)} required>
-          {options.employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name}</option>)}
-        </Select>
+        <SearchableSelect id="verification-owner" value={evaluatorId} onValueChange={nextValue => setEvaluatorId(nextValue)} required
+          options={options.employees.map(employee => ({ value: employee.id, label: employee.name }))} />
       </FormField>
       <FormField label="Status" htmlFor="verification-status" required>
         <Select id="verification-status" value={status} onChange={event => setStatus(event.target.value)}>

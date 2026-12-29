@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -66,7 +67,7 @@ function Templates({ company, manage }: { company: string; manage: boolean }) {
 }
 
 function choices(items: Choice[]) {
-  return items.map(item => <option key={item.id} value={item.id}>{item.name}</option>)
+  return items.map(item => ({ value: item.id, label: item.name }))
 }
 
 function TemplateEditor({ template, options, save }: {
@@ -98,12 +99,14 @@ function TemplateEditor({ template, options, save }: {
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="grid gap-1">Name<Input required maxLength={150} value={draft.name} onChange={e => update({ name: e.target.value })} /></label>
       <label className="grid gap-1">Description<Input maxLength={2000} value={draft.description} onChange={e => update({ description: e.target.value })} /></label>
-      <label className="grid gap-1">Department<Select disabled={draft.isDefault} value={draft.departmentId ?? ""} onChange={e => update({ departmentId: e.target.value || null, positionId: null })}>
-        <option value="">All departments</option>{choices(options.departments)}
-      </Select></label>
-      <label className="grid gap-1">Position<Select disabled={draft.isDefault} value={draft.positionId ?? ""} onChange={e => update({ positionId: e.target.value || null })}>
-        <option value="">All positions</option>{choices(positions)}
-      </Select></label>
+      <label className="grid gap-1">Department<SearchableSelect disabled={draft.isDefault} value={draft.departmentId ?? ""}
+        onValueChange={nextValue => update({ departmentId: nextValue || null, positionId: null })}
+        aria-label="Department" placeholder="All departments"
+        options={choices(options.departments)} /></label>
+      <label className="grid gap-1">Position<SearchableSelect disabled={draft.isDefault} value={draft.positionId ?? ""}
+        onValueChange={nextValue => update({ positionId: nextValue || null })} aria-label="Position"
+        placeholder="All positions"
+        options={choices(positions)} /></label>
       <label><input type="checkbox" checked={draft.isActive} onChange={e => update({ isActive: e.target.checked, isDefault: e.target.checked && draft.isDefault })} /> Active</label>
       <label><input type="checkbox" checked={draft.isDefault} onChange={e => update(e.target.checked
         ? { isDefault: true, isActive: true, departmentId: null, positionId: null } : { isDefault: false })} /> Company default</label>
@@ -115,18 +118,20 @@ function TemplateEditor({ template, options, save }: {
       <label className="grid gap-1">Responsible person or role<Select value={task.responsibility} onChange={e => updateTask(index, { responsibility: Number(e.target.value), employeeId: null })}>
         {responsibilities.map((name, i) => <option value={i + 1} key={name}>{name}</option>)}
       </Select></label>
-      {task.responsibility === 4 && <label className="grid gap-1">Employee<Select required value={task.employeeId ?? ""} onChange={e => updateTask(index, { employeeId: e.target.value || null })}>
-        <option value="">Select employee</option>{choices(options.employees)}
-      </Select></label>}
+      {task.responsibility === 4 && <label className="grid gap-1">Employee<SearchableSelect required value={task.employeeId ?? ""}
+        onValueChange={nextValue => updateTask(index, { employeeId: nextValue || null })} aria-label="Employee"
+        placeholder="Select employee"
+        options={choices(options.employees)} /></label>}
       <label className="grid gap-1">Verification<Select value={task.verification} onChange={e => {
         const verification = Number(e.target.value)
         updateTask(index, { verification, documentTypeId: null, ...(verification === 5 ? { responsibility: 2, employeeId: null } : {}) })
       }}>
         {verificationMethods.map((name, i) => <option value={i + 1} key={name}>{name}</option>)}
       </Select></label>
-      {task.verification === 3 && <label className="grid gap-1">Document type<Select required value={task.documentTypeId ?? ""} onChange={e => updateTask(index, { documentTypeId: e.target.value || null })}>
-        <option value="">Select document type</option>{choices(options.documentTypes)}
-      </Select></label>}
+      {task.verification === 3 && <label className="grid gap-1">Document type<SearchableSelect required value={task.documentTypeId ?? ""}
+        onValueChange={nextValue => updateTask(index, { documentTypeId: nextValue || null })}
+        aria-label="Document type" placeholder="Select document type"
+        options={choices(options.documentTypes)} /></label>}
       <label className="grid gap-1">Due days from start date<Input type="number" required min={-365} max={365} value={task.dueOffset} onChange={e => updateTask(index, { dueOffset: Number(e.target.value) })} /></label>
       <label className="self-end"><input type="checkbox" checked={task.mandatory} onChange={e => updateTask(index, { mandatory: e.target.checked })} /> Mandatory</label>
       <div className="flex flex-wrap gap-2 sm:col-span-2">

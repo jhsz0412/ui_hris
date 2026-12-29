@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -96,10 +97,9 @@ function FilterSelect({ id, label, value, options, change, optional = true }: {
   id: string; label: string; value: string; options: { id: string; name: string }[]; change: (value: string) => void; optional?: boolean
 }) {
   return <FormField label={label} htmlFor={id}>
-    <Select id={id} value={value} onChange={event => change(event.target.value)} required={!optional}>
-      <option value="">{optional ? "All" : "Select"}</option>
-      {options.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-    </Select>
+    <SearchableSelect id={id} value={value} onValueChange={nextValue => change(nextValue)} required={!optional}
+      placeholder={optional ? "All" : "Select"}
+      options={options.map(item => ({ value: item.id, label: item.name }))} />
   </FormField>
 }
 

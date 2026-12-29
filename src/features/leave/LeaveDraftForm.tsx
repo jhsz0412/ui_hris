@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -64,16 +65,14 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, o
       {error && <Alert variant="destructive">{error}</Alert>}
       <fieldset disabled={busy} className="space-y-4">
         {!template && options.employees.length > 0 && <FormField label="Applicant" htmlFor={id + "employee"} required>
-          <Select id={id + "employee"} value={employee} required onChange={event => { setEmployee(event.target.value); resetDays() }}>
-            <option value="">Select applicant</option>
-            {options.employees.map(item => <option value={item.id} key={item.id}>{item.name} · {item.employeeNumber}</option>)}
-          </Select>
+          <SearchableSelect id={id + "employee"} value={employee} required
+            onValueChange={nextValue => { setEmployee(nextValue); resetDays() }} placeholder="Select applicant"
+            options={options.employees.map(item => ({ value: item.id, label: `${item.name} · ${item.employeeNumber}` }))} />
         </FormField>}
         <FormField label="Leave type" htmlFor={id + "type"} required>
-          <Select id={id + "type"} required value={type} onChange={event => { setType(event.target.value); resetDays() }}>
-            <option value="">Select leave type</option>
-            {options.leaveTypes.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
-          </Select>
+          <SearchableSelect id={id + "type"} required value={type} onValueChange={nextValue => { setType(nextValue); resetDays() }}
+            placeholder="Select leave type"
+            options={options.leaveTypes.map(item => ({ value: item.id, label: item.name }))} />
         </FormField>
         <div className="grid gap-3 sm:grid-cols-2">
           <FormField label="Start date" htmlFor={id + "start"} required>

@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -6,7 +7,6 @@ import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
-import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { changesApi, type ChangeInput, type ChangeOptions, type ChangePreview, type ScheduleChange, type ScheduleDay } from "./scheduling-api"
 import { useSchedulingCompany } from "./use-scheduling-company"
@@ -50,17 +50,19 @@ function ChangeForm({ company, hr, options, draft, close, saved }: {
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (preview) void run(true) }}>
       {error && <Alert variant="destructive">{error}</Alert>}
       <fieldset className="space-y-3" disabled={busy}>
-        {options.employees.length > 0 && <label>Employment<Select value={employee} required disabled={!!draft}
-          onChange={event => { setEmployee(event.target.value); setPreview(undefined) }}>
-          <option value="">Select employment</option>
-          {options.employees.map(row => <option value={row.id} key={row.id}>{row.name} · {row.number}</option>)}
-        </Select></label>}
+        {options.employees.length > 0 && <label>Employment<SearchableSelect value={employee} required disabled={!!draft}
+          onValueChange={nextValue => { setEmployee(nextValue); setPreview(undefined) }} aria-label="Employment"
+          placeholder="Select employment"
+          options={options.employees.map(row => ({ value: row.id, label: `${row.name} · ${row.number}` }))} /></label>}
         <label>Future work date<Input type="date" required min={options.localToday} value={date}
           onChange={event => { setDate(event.target.value); setPreview(undefined) }} /></label>
-        <label>Replacement<Select required value={replacement} onChange={event => { setReplacement(event.target.value); setPreview(undefined) }}>
-          <option value="">Choose shift or rest</option><option value="rest">Rest day</option>
-          {options.shifts.map(row => <option value={row.revisionId} key={row.revisionId}>{row.code} · {row.name}</option>)}
-        </Select></label>
+        <label>Replacement<SearchableSelect required value={replacement}
+          onValueChange={nextValue => { setReplacement(nextValue); setPreview(undefined) }} aria-label="Replacement"
+          placeholder="Choose shift or rest"
+          options={[
+            { value: "rest", label: "Rest day" },
+            ...options.shifts.map(row => ({ value: row.revisionId, label: `${row.code} · ${row.name}` })),
+          ]} /></label>
         {hr && !isRest && <label className="flex gap-2"><input type="checkbox" checked={permission}
           onChange={event => { setPermission(event.target.checked); setPreview(undefined) }} />Authorize work on a company holiday</label>}
         <label>Reason<Input required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></label>

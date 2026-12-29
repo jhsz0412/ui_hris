@@ -1,3 +1,4 @@
+import { pickSearchOption } from "@/test/searchable-select"
 import { afterEach, expect, it, vi } from "vitest"
 import { withCompanyFetch } from "@/test/company-fetch"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -178,7 +179,7 @@ it("renders permission statistics and filters the directory", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
   expect(screen.getByText("Showing 4 of 4 permissions")).toBeTruthy()
 
-  fireEvent.change(screen.getByLabelText("Module"), { target: { value: "Reporting" } })
+  await pickSearchOption(screen.getByLabelText("Module"), "Reporting")
   expect(screen.getByText("Showing 1 of 4 permissions")).toBeTruthy()
   expect(screen.getByText("reports.custom.read")).toBeTruthy()
   expect(screen.queryByText("inventory.reports.read")).toBeNull()

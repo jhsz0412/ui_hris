@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { BookOpen, Plus } from "lucide-react"
@@ -9,7 +10,6 @@ import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { SearchInput } from "@/components/ui/search-input"
-import { Select } from "@/components/ui/select"
 import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyIds, useWriteCompanyId } from "@/services/company-context"
@@ -259,14 +259,14 @@ function OffenseForm({ companyId, categories, policies, onClose, onSaved }: {
   return <Dialog title="New policy offense" onClose={onClose}>
     <form className="space-y-4" onSubmit={save}>
       <FormField label="Violation category" htmlFor="offense-category" required>
-        <Select id="offense-category" required value={categoryId} onChange={e => setCategoryId(e.target.value)}>
-          <option value="">Select category</option>{categories.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </Select>
+        <SearchableSelect id="offense-category" required value={categoryId} onValueChange={nextValue => setCategoryId(nextValue)}
+          placeholder="Select category"
+          options={categories.map(item => ({ value: item.id, label: item.name }))} />
       </FormField>
       <FormField label="Policy (optional)" htmlFor="offense-policy">
-        <Select id="offense-policy" value={policyId} onChange={e => setPolicyId(e.target.value)}>
-          <option value="">No policy link</option>{policies.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </Select>
+        <SearchableSelect id="offense-policy" value={policyId} onValueChange={nextValue => setPolicyId(nextValue)}
+          placeholder="No policy link"
+          options={policies.map(item => ({ value: item.id, label: item.name }))} />
       </FormField>
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Code" htmlFor="offense-code" required><Input id="offense-code" required value={code} onChange={e => setCode(e.target.value)} /></FormField>

@@ -1,3 +1,4 @@
+import { pickSearchOption } from "@/test/searchable-select"
 import { afterEach, expect, it, vi } from "vitest"
 import { withCompanyFetch } from "@/test/company-fetch"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -378,7 +379,7 @@ it("creates a section and a menu item with icon search and permission selection"
   expect(itemDialog.queryByLabelText("Permission inventory.legacy")).toBeNull()
   fireEvent.click(itemDialog.getByLabelText("Permission navigation.menus.manage"))
   fireEvent.change(itemDialog.getByLabelText("Permission match mode"), { target: { value: "2" } })
-  fireEvent.change(itemDialog.getByLabelText("Internal route"), { target: { value: "/navigation/menus" } })
+  await pickSearchOption(itemDialog.getByLabelText("Internal route"), "/navigation/menus")
   fireEvent.click(itemDialog.getByRole("button", { name: "Create item" }))
 
   expect(await main().findByText("Reports")).toBeTruthy()

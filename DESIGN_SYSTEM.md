@@ -135,12 +135,13 @@ styles. Prefer it over raw `<select>` markup.
 ### SearchableSelect (`searchable-select.tsx`)
 
 Use a searchable combobox for long lists of records that users look up by name or
-reference number. Use native `Select` for short lists of fixed options. The
-pilot is the optional employee link in **Users → New user**. Rollout to other
-fields is pending approval.
+reference number. Use native `Select` for short lists of fixed options such as
+statuses, ratings, and page sizes. Use `FormSearchableSelect` for React Hook Form
+fields and `SearchableMultiSelect` when a field accepts several records.
 
 - Show a descriptive label and a placeholder that names the searchable fields.
-  Show employee names and numbers together so users can distinguish similar names.
+  When employee numbers are available, show them alongside names so users can
+  distinguish employees with similar names.
 - Filter as the user types. Keep the result list bounded and scrollable, and
   show an empty state when there are no matches.
 - Support arrow-key navigation, Enter to select, and Escape to dismiss the list.
@@ -149,6 +150,12 @@ fields is pending approval.
 - Filter locally when the full option list is already loaded. For large or
   paginated sources, use server-side search with loading and error states and
   keep the selected label available independently of the current results.
+- Preserve the default filter scope when a selection is cleared. For fields
+  with an existing record that is inactive or outside the current options,
+  retain its label and ID until the user changes the selection.
+- For a picker with specialized controls, such as the company switcher's
+  checkboxes and write-company choice, add search within the picker and keep
+  selected records when the results are filtered.
 
 ### Checkbox (`checkbox.tsx`)
 

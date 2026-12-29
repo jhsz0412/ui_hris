@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Search } from "lucide-react"
@@ -85,9 +86,9 @@ function InvestigationForm({ companyId, employees, onClose, onSaved }: {
     <form className="space-y-4" onSubmit={save}>
       <FormField label="Case ID" htmlFor="investigation-case" required><Input id="investigation-case" required value={caseId} onChange={e => setCaseId(e.target.value)} /></FormField>
       <FormField label="Investigator" htmlFor="investigator" required>
-        <select id="investigator" required className="h-10 w-full rounded-md border border-input px-3 text-sm" value={investigator} onChange={e => setInvestigator(e.target.value)}>
-          <option value="">Select investigator</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.employeeNumber} · {employee.firstName} {employee.lastName}</option>)}
-        </select>
+        <SearchableSelect id="investigator" required className="w-full" inputClassName="h-10" value={investigator}
+          onValueChange={nextValue => setInvestigator(nextValue)} placeholder="Select investigator"
+          options={employees.map(employee => ({ value: employee.id, label: `${employee.employeeNumber} · ${employee.firstName} ${employee.lastName}` }))} />
       </FormField>
       <FormField label="Scope" htmlFor="investigation-scope" required><Input id="investigation-scope" required value={scope} onChange={e => setScope(e.target.value)} /></FormField>
       <FormField label="Started date" htmlFor="investigation-started" required><Input id="investigation-started" type="date" required value={startedDate} onChange={e => setStartedDate(e.target.value)} /></FormField>

@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowDown, ArrowUp, Plus, Settings, X } from "lucide-react"
@@ -158,11 +159,10 @@ function SettingsForm({ editor, stages, onClose, save }: {
             Require centralized approval before issuing job offers
           </label>
           <FormField label="Add a stage" htmlFor={`${field}-stage`}>
-            <Select id={`${field}-stage`} value="" disabled={stageIds.length >= 40 || available.length === 0}
-              onChange={event => { if (event.target.value) setStageIds([...stageIds, event.target.value]) }}>
-              <option value="">{available.length ? "Select a stage" : "No stages available"}</option>
-              {available.map(stage => <option key={stage.id} value={stage.id}>{stage.name}</option>)}
-            </Select>
+            <SearchableSelect id={`${field}-stage`} value="" disabled={stageIds.length >= 40 || available.length === 0}
+              onValueChange={nextValue => { if (nextValue) setStageIds([...stageIds, nextValue]) }}
+              placeholder={available.length ? "Select a stage" : "No stages available"}
+              options={available.map(stage => ({ value: stage.id, label: stage.name }))} />
           </FormField>
           <ol aria-label="Pipeline stage order" className="divide-y rounded-md border">
             {stageIds.map((id, index) => {

@@ -1,3 +1,4 @@
+import { FormSearchableSelect } from "@/components/ui/form-searchable-select"
 import { useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -6,7 +7,6 @@ import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
-import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useEmploymentReferences } from "@/features/organization/employment/hooks/use-employment"
 import { useChangeEmployeeEmploymentStatus } from "@/features/organization/employees/hooks/use-employees"
@@ -53,7 +53,7 @@ export default function EmployeeEmploymentStatusChangeDialog({
   }, [employmentStatusesQuery.data, employee.employmentStatusId])
 
   const {
-    register,
+    register, control,
     handleSubmit,
     formState: { errors },
   } = useForm<EmployeeEmploymentStatusChangeInput>({
@@ -96,12 +96,9 @@ export default function EmployeeEmploymentStatusChangeDialog({
               : "No active allowed transitions are available from the current employment status."
             : "Loading employment status options requires employment.read; enter the employment status ID instead."}>
           {canReadEmployment ? (
-            <Select id="employee-status-change-status" disabled={saving} {...register("employmentStatusId")}>
-              <option value="">Select an employment status</option>
-              {statusOptions.map(item => <option key={item.id} value={item.id}>
-                {item.code ? `${item.code} · ` : ""}{item.name}
-              </option>)}
-            </Select>
+            <FormSearchableSelect id="employee-status-change-status" disabled={saving} control={control} name="employmentStatusId"
+              placeholder="Select an employment status"
+              options={statusOptions.map(item => ({ value: item.id, label: `${item.code ? `${item.code} · ` : ""}${item.name}` }))} />
           ) : (
             <Input id="employee-status-change-status" placeholder="Employment status GUID" disabled={saving}
               {...register("employmentStatusId")}/>

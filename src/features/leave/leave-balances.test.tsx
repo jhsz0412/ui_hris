@@ -1,3 +1,4 @@
+import { pickSearchOption } from "@/test/searchable-select"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
@@ -20,9 +21,9 @@ it("keeps the opening grant key on retry and closes the editor on company switch
   const change = vi.spyOn(balanceApi, "change").mockRejectedValue(new Error("Connection interrupted"))
   render(<QueryClientProvider client={new QueryClient()}><LeaveBalanceAdminPage /></QueryClientProvider>)
   fireEvent.click(await screen.findByRole("button", { name: "Opening grant" }))
-  fireEvent.change(screen.getByLabelText("Employee"), { target: { value: "employee" } })
-  fireEvent.change(screen.getByLabelText("Leave type"), { target: { value: "annual" } })
-  fireEvent.change(screen.getByLabelText("Leave period"), { target: { value: "period" } })
+  await pickSearchOption(screen.getByLabelText("Employee"), /Jamie Smith/)
+  await pickSearchOption(screen.getByLabelText("Leave type"), "Annual Leave")
+  await pickSearchOption(screen.getByLabelText("Leave period"), /2027/)
   fireEvent.change(screen.getByLabelText("Days"), { target: { value: "3.5" } })
   fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Opening entitlement" } })
   fireEvent.click(screen.getByRole("button", { name: "Confirm" }))

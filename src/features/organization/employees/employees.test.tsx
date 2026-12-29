@@ -1,3 +1,4 @@
+import { clearSearchOption, openSearchableSelect, pickSearchOption } from "@/test/searchable-select"
 import { afterEach, expect, it, vi } from "vitest"
 import { withCompanyFetch } from "@/test/company-fetch"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -1151,16 +1152,6 @@ async function employeeAction(label: string, action: string) {
   return screen.findByRole("menuitem", { name: action })
 }
 
-async function waitForFormReferenceOptions(dialog: HTMLElement) {
-  await within(dialog).findByRole("option", { name: /Human Resources/ })
-  await within(dialog).findByRole("option", { name: /HR Officer/ })
-  await within(dialog).findByRole("option", { name: `${BEA_NAME} (EMP-002)` })
-  await within(dialog).findByRole("option", { name: "Branch Office" })
-  await within(dialog).findByRole("option", { name: /Permanent/ })
-  await within(dialog).findByRole("option", { name: /Active/ })
-  await within(dialog).findByRole("option", { name: "Resignation" })
-}
-
 function formField(dialog: HTMLElement, label: string): HTMLElement {
   const escaped = label.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")
   return within(dialog).getByLabelText(new RegExp(`^${escaped}\\s*\\*?$`))
@@ -1212,7 +1203,7 @@ it("lists, searches, filters, and shows employee master details from the server 
   expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
   expect(await screen.findByText("3 employees")).toBeTruthy()
 
-  fireEvent.change(screen.getByLabelText("Filter by department"), { target: { value: DEPT_FIN } })
+  await pickSearchOption(screen.getByLabelText("Filter by department"), /Finance/)
   await waitFor(() => {
     const calls = callsTo(api, "/api/organization/employees/directory", "GET")
     expect(directorySearch(calls.at(-1)!).get("departmentId")).toBe(DEPT_FIN)
@@ -1220,38 +1211,38 @@ it("lists, searches, filters, and shows employee master details from the server 
   await waitFor(() => expect(screen.queryByText(ALEX_NAME)).toBeNull())
   expect(await screen.findByText(CARLOS_NAME)).toBeTruthy()
   expect(screen.getByText("1 employee")).toBeTruthy()
-  fireEvent.change(screen.getByLabelText("Filter by department"), { target: { value: "" } })
+  clearSearchOption(screen.getByLabelText("Filter by department"))
   expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
 
   fireEvent.click(screen.getByRole("button", { name: "More filters" }))
-  fireEvent.change(screen.getByLabelText("Filter by position"), { target: { value: POS_MANAGER } })
+  await pickSearchOption(screen.getByLabelText("Filter by position"), /Manager/)
   await waitFor(() => {
     const calls = callsTo(api, "/api/organization/employees/directory", "GET")
     expect(directorySearch(calls.at(-1)!).get("positionId")).toBe(POS_MANAGER)
   })
   await waitFor(() => expect(screen.queryByText(ALEX_NAME)).toBeNull())
   expect(await screen.findByText(BEA_NAME)).toBeTruthy()
-  fireEvent.change(screen.getByLabelText("Filter by position"), { target: { value: "" } })
+  clearSearchOption(screen.getByLabelText("Filter by position"))
   expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
 
-  fireEvent.change(screen.getByLabelText("Filter by employment type"), { target: { value: TYPE_CONTRACT } })
+  await pickSearchOption(screen.getByLabelText("Filter by employment type"), /Contractual/)
   await waitFor(() => {
     const calls = callsTo(api, "/api/organization/employees/directory", "GET")
     expect(directorySearch(calls.at(-1)!).get("employmentTypeId")).toBe(TYPE_CONTRACT)
   })
   await waitFor(() => expect(screen.queryByText(ALEX_NAME)).toBeNull())
   expect(await screen.findByText(BEA_NAME)).toBeTruthy()
-  fireEvent.change(screen.getByLabelText("Filter by employment type"), { target: { value: "" } })
+  clearSearchOption(screen.getByLabelText("Filter by employment type"))
   expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
 
-  fireEvent.change(screen.getByLabelText("Filter by employment status"), { target: { value: STATUS_RESIGNED } })
+  await pickSearchOption(screen.getByLabelText("Filter by employment status"), /Resigned/)
   await waitFor(() => {
     const calls = callsTo(api, "/api/organization/employees/directory", "GET")
     expect(directorySearch(calls.at(-1)!).get("employmentStatusId")).toBe(STATUS_RESIGNED)
   })
   await waitFor(() => expect(screen.queryByText(ALEX_NAME)).toBeNull())
   expect(await screen.findByText(CARLOS_NAME)).toBeTruthy()
-  fireEvent.change(screen.getByLabelText("Filter by employment status"), { target: { value: "" } })
+  clearSearchOption(screen.getByLabelText("Filter by employment status"))
   expect(await screen.findByText(ALEX_NAME)).toBeTruthy()
 
   fireEvent.change(screen.getByLabelText("Filter by archive status"), { target: { value: "archived" } })
@@ -1374,7 +1365,6 @@ it("validates and creates employees, then edits while preserving legacy personal
     "Enter the current employment start date.",
   ]))
 
-  await waitForFormReferenceOptions(createDialogEl)
   fill(createDialogEl, "Employee number", "EMP-001")
   fill(createDialogEl, "Preferred name", "Nori")
   fill(createDialogEl, "First name", "Nora")
@@ -1386,16 +1376,16 @@ it("validates and creates employees, then edits while preserving legacy personal
   fill(createDialogEl, "Work email", "nora.villanueva@example.com")
   fill(createDialogEl, "Work phone", "555-0200")
   fill(createDialogEl, "Work phone extension", "7")
-  fill(createDialogEl, "Department", DEPT_HR)
-  fill(createDialogEl, "Position", POS_OFFICER)
-  fill(createDialogEl, "Immediate supervisor", ALEX_ID)
-  fill(createDialogEl, "Work location", LOC_BRANCH)
-  fill(createDialogEl, "Employment type", TYPE_PERM)
-  fill(createDialogEl, "Employment status", STATUS_ACTIVE)
+  await pickSearchOption(formField(createDialogEl, "Department"), /Human Resources/)
+  await pickSearchOption(formField(createDialogEl, "Position"), /HR Officer/)
+  await pickSearchOption(formField(createDialogEl, "Immediate supervisor"), /Alex M\. Santos/)
+  await pickSearchOption(formField(createDialogEl, "Work location"), "Branch Office")
+  await pickSearchOption(formField(createDialogEl, "Employment type"), /Permanent/)
+  await pickSearchOption(formField(createDialogEl, "Employment status"), /Active/)
   fill(createDialogEl, "Original hire date", "2024-05-01")
   fill(createDialogEl, "Current employment start date", "2024-04-01")
   fill(createDialogEl, "Regularization date", "2024-08-01")
-  fill(createDialogEl, "Separation reason", REASON_RESIGN)
+  await pickSearchOption(formField(createDialogEl, "Separation reason"), "Resignation")
   fill(createDialogEl, "Date of birth", "1990-02-03")
   fill(createDialogEl, "Sex code", "F")
   fill(createDialogEl, "Civil status code", "M")
@@ -1410,7 +1400,7 @@ it("validates and creates employees, then edits while preserving legacy personal
 
   fill(createDialogEl, "Nationality code", "PHL")
   fill(createDialogEl, "Current employment start date", "2024-05-01")
-  fill(createDialogEl, "Separation reason", "")
+  clearSearchOption(formField(createDialogEl, "Separation reason"))
   fireEvent.click(createDialog.getByRole("button", { name: "Create employee" }))
   expect(await createDialog.findByText("An employee with this employee number already exists.")).toBeTruthy()
   expect(callsTo(api, "/api/organization/employees", "POST")).toHaveLength(1)
@@ -1454,7 +1444,6 @@ it("validates and creates employees, then edits while preserving legacy personal
   fireEvent.click(await employeeAction(ALEX_NAME, `Edit ${ALEX_NAME}`))
   const editDialogEl = await screen.findByRole("dialog", { name: "Edit employee" })
   const editDialog = within(editDialogEl)
-  await waitForFormReferenceOptions(editDialogEl)
   expect((formField(editDialogEl, "First name") as HTMLInputElement).value).toBe("Alex")
   expect((formField(editDialogEl, "Middle name") as HTMLInputElement).value).toBe("M.")
   expect((formField(editDialogEl, "Last name") as HTMLInputElement).value).toBe("Santos")
@@ -1464,8 +1453,8 @@ it("validates and creates employees, then edits while preserving legacy personal
   expect((formField(editDialogEl, "Sex code") as HTMLInputElement).value).toBe("M")
   expect((formField(editDialogEl, "Civil status code") as HTMLInputElement).value).toBe("S")
   expect((formField(editDialogEl, "Nationality code") as HTMLInputElement).value).toBe("PHL")
-  expect((formField(editDialogEl, "Department") as HTMLSelectElement).value).toBe(DEPT_HR)
-  expect((formField(editDialogEl, "Employment status") as HTMLSelectElement).value).toBe(STATUS_ACTIVE)
+  expect((formField(editDialogEl, "Department") as HTMLInputElement).value).toMatch(/Human Resources/)
+  expect((formField(editDialogEl, "Employment status") as HTMLInputElement).value).toMatch(/Active/)
 
   fill(editDialogEl, "First name", "Alexander")
   fireEvent.click(editDialog.getByRole("button", { name: "Save employee" }))
@@ -1777,8 +1766,7 @@ it("records an assignment and shows it on the refreshed employee timeline", asyn
   fireEvent.click(await screen.findByRole("button", { name: `View details for ${ALEX_NAME}` }))
   fireEvent.click(await screen.findByRole("button", { name: "Change assignment" }))
   const form = await screen.findByRole("dialog", { name: "Change assignment" })
-  await within(form).findByRole("option", { name: /Contractual/ })
-  fill(form, "Employment type", TYPE_CONTRACT)
+  await pickSearchOption(formField(form, "Employment type"), /Contractual/)
   fill(form, "Assignment effective date", "2026-02-01")
   fill(form, "Reason", "Change to fixed-term employment.")
   fireEvent.click(within(form).getByRole("button", { name: "Save assignment" }))
@@ -1798,9 +1786,9 @@ it("records an allowed employment status transition and refreshes the status tim
   fireEvent.click(await screen.findByRole("button", { name: `View details for ${ALEX_NAME}` }))
   fireEvent.click(await screen.findByRole("button", { name: "Change employment status" }))
   const form = await screen.findByRole("dialog", { name: "Change employment status" })
-  await within(form).findByRole("option", { name: /On Leave/ })
-  expect(within(form).queryByRole("option", { name: /^ACTIVE/ })).toBeNull()
-  fill(form, "Employment status", STATUS_ONLEAVE)
+  const statusOptions = await openSearchableSelect(formField(form, "Employment status"))
+  expect(statusOptions.queryByRole("option", { name: /^ACTIVE/ })).toBeNull()
+  await pickSearchOption(formField(form, "Employment status"), /On Leave/)
   fill(form, "Status effective date", "2026-02-02")
   fill(form, "Reason", "Approved leave recorded.")
   fireEvent.click(within(form).getByRole("button", { name: "Save employment status" }))
@@ -2773,7 +2761,7 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
     target: { files: [new File(["%PDF-1.4"], "appointment.pdf", { type: "application/pdf" })] },
   })
   expect(within(uploadForm).queryByText(/Only PDF, JPEG, PNG and DOCX files are allowed/)).toBeNull()
-  fireEvent.change(formField(uploadForm, "Document type"), { target: { value: DOCUMENT_TYPE_PDS } })
+  await pickSearchOption(formField(uploadForm, "Document type"), "Personal Data Sheet")
 
   const uploads: FormData[] = []
   let progressPending: ((event: ProgressEvent) => void) | null = null
@@ -2952,7 +2940,7 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
   state.documents.get(ALEX_ID)!.push(medicalDocument)
   fireEvent.click(profileDialog.getByRole("button", { name: "Upload document" }))
   const policyUploadForm = await profileDialog.findByRole("form", { name: "Upload document form" })
-  fireEvent.change(formField(policyUploadForm, "Document type"), { target: { value: medicalType.id } })
+  await pickSearchOption(formField(policyUploadForm, "Document type"), "Medical Record")
   fireEvent.change(formField(policyUploadForm, "Issue date"), { target: { value: "2026-12-01" } })
   fireEvent.change(formField(policyUploadForm, "File"), {
     target: { files: [new File(["%PDF-1.4"], "medical.pdf", { type: "application/pdf" })] },
@@ -2965,7 +2953,7 @@ it("manages Employee 201 personnel documents with validation, progress, preview,
 
   fireEvent.click(profileDialog.getByRole("button", { name: "Upload document" }))
   const duplicateForm = await profileDialog.findByRole("form", { name: "Upload document form" })
-  fireEvent.change(formField(duplicateForm, "Document type"), { target: { value: medicalType.id } })
+  await pickSearchOption(formField(duplicateForm, "Document type"), "Medical Record")
   fireEvent.change(formField(duplicateForm, "Issue date"), { target: { value: "2026-12-01" } })
   fireEvent.change(formField(duplicateForm, "File"), {
     target: { files: [new File(["%PDF-1.4"], "medical.pdf", { type: "application/pdf" })] },

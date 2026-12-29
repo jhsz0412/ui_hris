@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { CalendarDays, Calculator, Pencil, Plus, Power, PowerOff } from "lucide-react"
@@ -221,12 +222,10 @@ export function LeavePreviewDialog({ leaveType, options, companyId, onClose }: {
             onChange={event => setEndDate(event.target.value)} />
         </FormField>
         <FormField label="Employment type" htmlFor={prefix + "type"} className="sm:col-span-3">
-          <Select id={prefix + "type"} value={employmentTypeId} disabled={busy}
-            onChange={event => setEmploymentTypeId(event.target.value)}>
-            <option value="">No eligibility check</option>
-            {options.employmentTypes.map(item =>
-              <option key={item.id} value={item.id}>{item.name} ({item.code})</option>)}
-          </Select>
+          <SearchableSelect id={prefix + "type"} value={employmentTypeId} disabled={busy}
+            onValueChange={nextValue => setEmploymentTypeId(nextValue)} placeholder="No eligibility check"
+            options={options.employmentTypes.map(item =>
+              ({ value: item.id, label: `${item.name} (${item.code})` }))} />
         </FormField>
         <div className="sm:col-span-3 sm:flex sm:justify-end">
           <Button type="submit" disabled={busy}>

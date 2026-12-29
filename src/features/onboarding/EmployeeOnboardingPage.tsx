@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useSearchParams } from "react-router-dom"
@@ -154,21 +155,18 @@ function InitializationForm({ company, onCreated }: { company: string; onCreated
     }}>
       <option value="recruitment">Completed Recruitment hire</option><option value="direct">Direct hire</option>
     </Select></label>
-    <label className="grid gap-1">Employee<Select required value={selected} onChange={event => { setSelected(event.target.value); setTemplate("") }}>
-      <option value="">Select employee</option>
-      {source === "recruitment" ? options.data.hires.map(item => <option value={item.offerId} key={item.offerId}>{item.employee.name} · {item.reference}</option>)
-        : options.data.employees.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
-    </Select></label>
+    <label className="grid gap-1">Employee<SearchableSelect required value={selected} onValueChange={nextValue => { setSelected(nextValue); setTemplate("") }}
+      aria-label="Employee" placeholder="Select employee"
+      options={source === "recruitment" ? options.data.hires.map(item => ({ value: item.offerId, label: `${item.employee.name} · ${item.reference}` })) : options.data.employees.map(item => ({ value: item.id, label: item.name }))} /></label>
     {source === "recruitment" && !options.data.hires.length && <p className="text-sm text-muted-foreground">No completed Recruitment hires are awaiting onboarding.</p>}
     {employee && <p className="text-sm">Employment start {employee.startDate}</p>}
-    <label className="grid gap-1">Template<Select required disabled={!applicable.data?.length} value={selection} onChange={event => setTemplate(event.target.value)}>
-      <option value="">Select a template</option>
-      {applicable.data?.map(item => <option key={item.id} value={item.id}>{item.name}{item.suggested && " (suggested)"}</option>)}
-    </Select></label>
+    <label className="grid gap-1">Template<SearchableSelect required disabled={!applicable.data?.length} value={selection}
+      onValueChange={nextValue => setTemplate(nextValue)} aria-label="Template" placeholder="Select a template"
+      options={applicable.data?.map(item => ({ value: item.id, label: `${item.name}${item.suggested ? " (suggested)" : ""}` }))} /></label>
     {employee && applicable.isSuccess && !applicable.data.length && <Alert>No active templates apply to this employee.</Alert>}
-    <label className="grid gap-1">Coordinator<Select required value={coordinatorId} onChange={event => setCoordinator(event.target.value)}>
-      <option value="">Select coordinator</option>{options.data.employees.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-    </Select></label>
+    <label className="grid gap-1">Coordinator<SearchableSelect required value={coordinatorId} onValueChange={nextValue => setCoordinator(nextValue)}
+      aria-label="Coordinator" placeholder="Select coordinator"
+      options={options.data.employees.map(item => ({ value: item.id, label: item.name }))} /></label>
     <label className="grid gap-1">Target completion date<Input type="date" required min={employee?.startDate} value={targetDate} onChange={event => setTarget(event.target.value)} /></label>
     <Button type="submit" className="justify-self-end" disabled={!employee || !selection || mutation.isPending}>Initialize onboarding</Button>
   </form>

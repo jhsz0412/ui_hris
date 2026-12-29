@@ -1,3 +1,4 @@
+import { openSearchableSelect, pickSearchOption } from "@/test/searchable-select"
 import { afterEach, expect, it, vi } from "vitest"
 import { withCompanyFetch } from "@/test/company-fetch"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
@@ -298,15 +299,15 @@ it("shows positions, searches and filters by status, level and classification, a
   expect(screen.queryByRole("button", { name: "HR Officer" })).toBeNull()
   fireEvent.change(screen.getByLabelText("Filter positions by status"), { target: { value: "all" } })
 
-  fireEvent.change(screen.getByLabelText("Filter by job level"), { target: { value: "Managerial" } })
+  await pickSearchOption(screen.getByLabelText("Filter by job level"), "Managerial")
   expect(screen.getByRole("button", { name: "Manager" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "HR Officer" })).toBeNull()
-  fireEvent.change(screen.getByLabelText("Filter by job level"), { target: { value: "all" } })
+  await pickSearchOption(screen.getByLabelText("Filter by job level"), "All job levels")
 
-  fireEvent.change(screen.getByLabelText("Filter by job classification"), { target: { value: "Technical" } })
+  await pickSearchOption(screen.getByLabelText("Filter by job classification"), "Technical")
   expect(screen.getByRole("button", { name: "Legacy Operator" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Manager" })).toBeNull()
-  fireEvent.change(screen.getByLabelText("Filter by job classification"), { target: { value: "all" } })
+  await pickSearchOption(screen.getByLabelText("Filter by job classification"), "All classifications")
 
   fireEvent.click(screen.getByRole("button", { name: "View details for HR Officer" }))
   const dialog = within(screen.getByRole("dialog", { name: "HR Officer" }))
@@ -502,10 +503,10 @@ it("manages department assignments with lazy loading, filters, headcount validat
   expect(screen.queryByRole("button", { name: "HR Officer" })).toBeNull()
   fireEvent.change(screen.getByLabelText("Filter assignments by status"), { target: { value: "all" } })
 
-  fireEvent.change(screen.getByLabelText("Filter assignments by department"), { target: { value: "dept-hr" } })
+  await pickSearchOption(screen.getByLabelText("Filter assignments by department"), /Human Resources/)
   expect(screen.getByRole("button", { name: "HR Officer" })).toBeTruthy()
   expect(screen.queryByRole("button", { name: "Manager" })).toBeNull()
-  fireEvent.change(screen.getByLabelText("Filter assignments by department"), { target: { value: "all" } })
+  await pickSearchOption(screen.getByLabelText("Filter assignments by department"), "All departments")
 
   // Details dialog.
   fireEvent.click(screen.getByRole("button", { name: "View details for HR Officer in Human Resources" }))
@@ -519,16 +520,17 @@ it("manages department assignments with lazy loading, filters, headcount validat
   // Create: validation, duplicate pair, then success with optional headcount.
   fireEvent.click(screen.getByRole("button", { name: "New assignment" }))
   const createDialog = within(screen.getByRole("dialog", { name: "New department assignment" }))
-  const departmentSelect = await createDialog.findByLabelText(/^Department/) as HTMLSelectElement
-  const positionSelect = createDialog.getByLabelText(/^Position/) as HTMLSelectElement
-  expect(createDialog.queryByRole("option", { name: /Legacy Operator/ })).toBeNull()
+  const departmentSelect = await createDialog.findByLabelText(/^Department/) as HTMLInputElement
+  const positionSelect = createDialog.getByLabelText(/^Position/) as HTMLInputElement
 
   fireEvent.click(createDialog.getByRole("button", { name: "Create assignment" }))
   const errors = (await createDialog.findAllByRole("alert")).map(node => node.textContent)
   expect(errors).toEqual(expect.arrayContaining(["Select a department.", "Select a position."]))
 
-  fireEvent.change(departmentSelect, { target: { value: "dept-admin" } })
-  fireEvent.change(positionSelect, { target: { value: "pos-mgr" } })
+  await pickSearchOption(departmentSelect, /Administration/)
+  const positionOptions = await openSearchableSelect(positionSelect)
+  expect(positionOptions.queryByRole("option", { name: /Legacy Operator/ })).toBeNull()
+  await pickSearchOption(positionSelect, /Manager/)
   fireEvent.change(createDialog.getByLabelText("Authorized headcount"), { target: { value: "-1" } })
   fireEvent.click(createDialog.getByRole("button", { name: "Create assignment" }))
   expect(await createDialog.findByText("Enter a whole number from 0 to 100000, or leave blank.")).toBeTruthy()
@@ -537,7 +539,7 @@ it("manages department assignments with lazy loading, filters, headcount validat
   fireEvent.click(createDialog.getByRole("button", { name: "Create assignment" }))
   expect(await createDialog.findByText("This position is already assigned to this department.")).toBeTruthy()
 
-  fireEvent.change(departmentSelect, { target: { value: "dept-hr" } })
+  await pickSearchOption(departmentSelect, /Human Resources/)
   fireEvent.click(createDialog.getByRole("button", { name: "Create assignment" }))
   expect(await screen.findByText('Position "Manager" assigned to Human Resources.')).toBeTruthy()
   await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull())
@@ -558,8 +560,8 @@ it("manages department assignments with lazy loading, filters, headcount validat
   fireEvent.click(screen.getByRole("button", { name: "More actions for HR Officer in Human Resources" }))
   fireEvent.click(await screen.findByRole("menuitem", { name: "Edit HR Officer in Human Resources" }))
   const editDialog = within(screen.getByRole("dialog", { name: "Edit department assignment" }))
-  const editDepartment = await editDialog.findByLabelText(/^Department/) as HTMLSelectElement
-  const editPosition = editDialog.getByLabelText(/^Position/) as HTMLSelectElement
+  const editDepartment = await editDialog.findByLabelText(/^Department/) as HTMLInputElement
+  const editPosition = editDialog.getByLabelText(/^Position/) as HTMLInputElement
   expect(editDepartment.disabled).toBe(true)
   expect(editPosition.disabled).toBe(true)
   expect((editDialog.getByLabelText("Authorized headcount") as HTMLInputElement).value).toBe("2")

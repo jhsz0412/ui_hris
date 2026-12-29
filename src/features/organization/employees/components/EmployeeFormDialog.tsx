@@ -1,3 +1,4 @@
+import { FormSearchableSelect } from "@/components/ui/form-searchable-select"
 import { useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -6,7 +7,6 @@ import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
-import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useDepartments } from "@/features/organization/departments/hooks/use-departments"
 import {
@@ -96,7 +96,7 @@ export default function EmployeeFormDialog({
     .filter(item => item.id !== employee?.id), [employeesQuery.data, employee?.id])
 
   const {
-    register,
+    register, control,
     handleSubmit,
     formState: { errors },
   } = useForm<EmployeeFormInput>({
@@ -196,17 +196,12 @@ export default function EmployeeFormDialog({
               ? "Inactive departments are kept only when already assigned."
               : "Loading department options requires departments.read; enter the department ID instead."}>
             {canReadDepartments ? (
-              <Select id="employee-department" disabled={saving} {...register("departmentId")}>
-                <option value="">Select a department</option>
-                {departmentOptions.map(item => <option key={item.id} value={item.id}>
-                  {item.code ? `${item.code} · ` : ""}{item.name}{item.isActive ? "" : " (inactive)"}
-                </option>)}
-                {employee?.departmentId && !departmentOptions.some(item => item.id === employee.departmentId) && (
-                  <option value={employee.departmentId}>
-                    {employee.departmentName ?? employee.departmentId} (current)
-                  </option>
-                )}
-              </Select>
+              <FormSearchableSelect id="employee-department" disabled={saving} control={control} name="departmentId"
+                placeholder="Select a department"
+                options={[
+                  ...departmentOptions.map(item => ({ value: item.id, label: `${item.code ? `${item.code} · ` : ""}${item.name}${item.isActive ? "" : " (inactive)"}` })),
+                  ...(employee?.departmentId && !departmentOptions.some(item => item.id === employee.departmentId) ? [{ value: employee.departmentId, label: `${employee.departmentName ?? employee.departmentId} (current)` }] : []),
+                ]} />
             ) : (
               <Input id="employee-department" placeholder="Department GUID" disabled={saving}
                 {...register("departmentId")}/>
@@ -217,17 +212,11 @@ export default function EmployeeFormDialog({
               ? "Inactive positions are kept only when already assigned."
               : "Loading position options requires positions.read; enter the position ID instead."}>
             {canReadPositions ? (
-              <Select id="employee-position" disabled={saving} {...register("positionId")}>
-                <option value="">Select a position</option>
-                {positionOptions.map(item => <option key={item.id} value={item.id}>
-                  {item.code ? `${item.code} · ` : ""}{item.title}{item.isActive ? "" : " (inactive)"}
-                </option>)}
-                {employee?.positionId && !positionOptions.some(item => item.id === employee.positionId) && (
-                  <option value={employee.positionId}>
-                    {employee.positionName ?? employee.positionId} (current)
-                  </option>
-                )}
-              </Select>
+              <FormSearchableSelect id="employee-position" disabled={saving} control={control} name="positionId" placeholder="Select a position"
+                options={[
+                  ...positionOptions.map(item => ({ value: item.id, label: `${item.code ? `${item.code} · ` : ""}${item.title}${item.isActive ? "" : " (inactive)"}` })),
+                  ...(employee?.positionId && !positionOptions.some(item => item.id === employee.positionId) ? [{ value: employee.positionId, label: `${employee.positionName ?? employee.positionId} (current)` }] : []),
+                ]} />
             ) : (
               <Input id="employee-position" placeholder="Position GUID" disabled={saving}
                 {...register("positionId")}/>
@@ -236,29 +225,20 @@ export default function EmployeeFormDialog({
           <FormField label="Immediate supervisor" htmlFor="employee-supervisor"
             error={errors.reportsToEmployeeId?.message}
             description="Leave blank for a top-level employee. Reporting cycles are rejected by the server.">
-            <Select id="employee-supervisor" disabled={saving} {...register("reportsToEmployeeId")}>
-              <option value="">No immediate supervisor</option>
-              {supervisorOptions.map(item => <option key={item.id} value={item.id}>
-                {formatEmployeeName(item)} ({item.employeeNumber})
-              </option>)}
-              {employee?.reportsToEmployeeId &&
-                !supervisorOptions.some(item => item.id === employee.reportsToEmployeeId) && (
-                  <option value={employee.reportsToEmployeeId}>
-                    {employee.supervisorName ?? employee.reportsToEmployeeId} (current)
-                  </option>
-                )}
-            </Select>
+            <FormSearchableSelect id="employee-supervisor" disabled={saving} control={control} name="reportsToEmployeeId"
+              placeholder="No immediate supervisor"
+              options={[
+                ...supervisorOptions.map(item => ({ value: item.id, label: `${formatEmployeeName(item)} (${item.employeeNumber})` })),
+                ...(employee?.reportsToEmployeeId && !supervisorOptions.some(item => item.id === employee.reportsToEmployeeId) ? [{ value: employee.reportsToEmployeeId, label: `${employee.supervisorName ?? employee.reportsToEmployeeId} (current)` }] : []),
+              ]} />
           </FormField>
           <FormField label="Work location" htmlFor="employee-work-location" error={errors.workLocationId?.message}>
-            <Select id="employee-work-location" disabled={saving} {...register("workLocationId")}>
-              <option value="">No work location</option>
-              {workLocations.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-              {employee?.workLocationId && !workLocations.some(item => item.id === employee.workLocationId) && (
-                <option value={employee.workLocationId}>
-                  {employee.workLocationName ?? employee.workLocationId} (current)
-                </option>
-              )}
-            </Select>
+            <FormSearchableSelect id="employee-work-location" disabled={saving} control={control} name="workLocationId"
+              placeholder="No work location"
+              options={[
+                ...workLocations.map(item => ({ value: item.id, label: item.name })),
+                ...(employee?.workLocationId && !workLocations.some(item => item.id === employee.workLocationId) ? [{ value: employee.workLocationId, label: `${employee.workLocationName ?? employee.workLocationId} (current)` }] : []),
+              ]} />
           </FormField>
           <FormField label="Employment type" htmlFor="employee-employment-type"
             error={errors.employmentTypeId?.message} required
@@ -266,18 +246,12 @@ export default function EmployeeFormDialog({
               ? "Inactive employment types are kept only when already assigned."
               : "Loading employment type options requires employment.read; enter the employment type ID instead."}>
             {canReadEmployment ? (
-              <Select id="employee-employment-type" disabled={saving} {...register("employmentTypeId")}>
-                <option value="">Select an employment type</option>
-                {employmentTypeOptions.map(item => <option key={item.id} value={item.id}>
-                  {item.code ? `${item.code} · ` : ""}{item.name}{item.isActive ? "" : " (inactive)"}
-                </option>)}
-                {employee?.employmentTypeId &&
-                  !employmentTypeOptions.some(item => item.id === employee.employmentTypeId) && (
-                    <option value={employee.employmentTypeId}>
-                      {employee.employmentTypeName ?? employee.employmentTypeId} (current)
-                    </option>
-                  )}
-              </Select>
+              <FormSearchableSelect id="employee-employment-type" disabled={saving} control={control} name="employmentTypeId"
+                placeholder="Select an employment type"
+                options={[
+                  ...employmentTypeOptions.map(item => ({ value: item.id, label: `${item.code ? `${item.code} · ` : ""}${item.name}${item.isActive ? "" : " (inactive)"}` })),
+                  ...(employee?.employmentTypeId && !employmentTypeOptions.some(item => item.id === employee.employmentTypeId) ? [{ value: employee.employmentTypeId, label: `${employee.employmentTypeName ?? employee.employmentTypeId} (current)` }] : []),
+                ]} />
             ) : (
               <Input id="employee-employment-type" placeholder="Employment type GUID" disabled={saving}
                 {...register("employmentTypeId")}/>
@@ -289,18 +263,12 @@ export default function EmployeeFormDialog({
               ? "Only active allowed transitions from the current status can be selected."
               : "Loading employment status options requires employment.read; enter the employment status ID instead."}>
             {canReadEmployment ? (
-              <Select id="employee-employment-status" disabled={saving} {...register("employmentStatusId")}>
-                <option value="">Select an employment status</option>
-                {employmentStatusOptions.map(item => <option key={item.id} value={item.id}>
-                  {item.code ? `${item.code} · ` : ""}{item.name}{item.isActive ? "" : " (inactive)"}
-                </option>)}
-                {employee?.employmentStatusId &&
-                  !employmentStatusOptions.some(item => item.id === employee.employmentStatusId) && (
-                    <option value={employee.employmentStatusId}>
-                      {employee.employmentStatusName ?? employee.employmentStatusId} (current)
-                    </option>
-                  )}
-              </Select>
+              <FormSearchableSelect id="employee-employment-status" disabled={saving} control={control} name="employmentStatusId"
+                placeholder="Select an employment status"
+                options={[
+                  ...employmentStatusOptions.map(item => ({ value: item.id, label: `${item.code ? `${item.code} · ` : ""}${item.name}${item.isActive ? "" : " (inactive)"}` })),
+                  ...(employee?.employmentStatusId && !employmentStatusOptions.some(item => item.id === employee.employmentStatusId) ? [{ value: employee.employmentStatusId, label: `${employee.employmentStatusName ?? employee.employmentStatusId} (current)` }] : []),
+                ]} />
             ) : (
               <Input id="employee-employment-status" placeholder="Employment status GUID" disabled={saving}
                 {...register("employmentStatusId")}/>
@@ -335,16 +303,12 @@ export default function EmployeeFormDialog({
           </FormField>
           <FormField label="Separation reason" htmlFor="employee-separation-reason"
             error={errors.separationReasonId?.message}>
-            <Select id="employee-separation-reason" disabled={saving} {...register("separationReasonId")}>
-              <option value="">No separation reason</option>
-              {separationReasons.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-              {employee?.separationReasonId &&
-                !separationReasons.some(item => item.id === employee.separationReasonId) && (
-                  <option value={employee.separationReasonId}>
-                    {employee.separationReasonName ?? employee.separationReasonId} (current)
-                  </option>
-                )}
-            </Select>
+            <FormSearchableSelect id="employee-separation-reason" disabled={saving} control={control} name="separationReasonId"
+              placeholder="No separation reason"
+              options={[
+                ...separationReasons.map(item => ({ value: item.id, label: item.name })),
+                ...(employee?.separationReasonId && !separationReasons.some(item => item.id === employee.separationReasonId) ? [{ value: employee.separationReasonId, label: `${employee.separationReasonName ?? employee.separationReasonId} (current)` }] : []),
+              ]} />
           </FormField>
         </div>
       </section>

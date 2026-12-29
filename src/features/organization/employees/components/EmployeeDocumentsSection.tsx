@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Download, Eye, FileText, History, Pencil, Plus, Trash2, Upload } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
@@ -801,18 +802,17 @@ export default function EmployeeDocumentsSection({
       {uploadError && <Alert variant="destructive">{uploadError}</Alert>}
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label="Document type" htmlFor="document-upload-type" required>
-          <Select id="document-upload-type" value={uploadTypeId}
-            onChange={event => {
-              const nextTypeId = event.target.value
+          <SearchableSelect id="document-upload-type" value={uploadTypeId}
+            onValueChange={nextValue => {
+              const nextTypeId = nextValue
               setUploadTypeId(nextTypeId)
               setAllowDuplicateUpload(false)
               setUploadError("")
               const nextType = activeTypes.find(type => type.id === nextTypeId)
               setUploadFileError(uploadFile ? validateDocumentFile(uploadFile, nextType) ?? "" : "")
-            }} disabled={uploadMutation.isPending}>
-            <option value="">Select a document type</option>
-            {activeTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
-          </Select>
+            }}
+            disabled={uploadMutation.isPending} placeholder="Select a document type"
+            options={activeTypes.map(type => ({ value: type.id, label: type.name }))} />
         </FormField>
         <FormField label="Issue date" htmlFor="document-upload-issue-date">
           <Input id="document-upload-issue-date" type="date" value={uploadIssueDate}
@@ -900,36 +900,28 @@ export default function EmployeeDocumentsSection({
           </Alert>}
           <div className="grid gap-3 sm:grid-cols-2">
             <FormField label="Department" htmlFor="document-type-required-department">
-              <Select id="document-type-required-department" value={typeForm.requiredDepartmentId}
-                onChange={event => setTypeForm({ ...typeForm, requiredDepartmentId: event.target.value })}
-                disabled={typeMutation.isPending}>
-                <option value="">All departments</option>
-                {(departmentsQuery.data ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </Select>
+              <SearchableSelect id="document-type-required-department" value={typeForm.requiredDepartmentId}
+                onValueChange={nextValue => setTypeForm({ ...typeForm, requiredDepartmentId: nextValue })}
+                disabled={typeMutation.isPending} placeholder="All departments"
+                options={(departmentsQuery.data ?? []).map(item => ({ value: item.id, label: item.name }))} />
             </FormField>
             <FormField label="Position" htmlFor="document-type-required-position">
-              <Select id="document-type-required-position" value={typeForm.requiredPositionId}
-                onChange={event => setTypeForm({ ...typeForm, requiredPositionId: event.target.value })}
-                disabled={typeMutation.isPending}>
-                <option value="">All positions</option>
-                {(positionsQuery.data ?? []).map(item => <option key={item.id} value={item.id}>{item.title}</option>)}
-              </Select>
+              <SearchableSelect id="document-type-required-position" value={typeForm.requiredPositionId}
+                onValueChange={nextValue => setTypeForm({ ...typeForm, requiredPositionId: nextValue })}
+                disabled={typeMutation.isPending} placeholder="All positions"
+                options={(positionsQuery.data ?? []).map(item => ({ value: item.id, label: item.title }))} />
             </FormField>
             <FormField label="Employment type" htmlFor="document-type-required-employment-type">
-              <Select id="document-type-required-employment-type" value={typeForm.requiredEmploymentTypeId}
-                onChange={event => setTypeForm({ ...typeForm, requiredEmploymentTypeId: event.target.value })}
-                disabled={typeMutation.isPending}>
-                <option value="">All employment types</option>
-                {(employmentTypesQuery.data ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </Select>
+              <SearchableSelect id="document-type-required-employment-type" value={typeForm.requiredEmploymentTypeId}
+                onValueChange={nextValue => setTypeForm({ ...typeForm, requiredEmploymentTypeId: nextValue })}
+                disabled={typeMutation.isPending} placeholder="All employment types"
+                options={(employmentTypesQuery.data ?? []).map(item => ({ value: item.id, label: item.name }))} />
             </FormField>
             <FormField label="Employment status" htmlFor="document-type-required-employment-status">
-              <Select id="document-type-required-employment-status" value={typeForm.requiredEmploymentStatusId}
-                onChange={event => setTypeForm({ ...typeForm, requiredEmploymentStatusId: event.target.value })}
-                disabled={typeMutation.isPending}>
-                <option value="">All employment statuses</option>
-                {(employmentStatusesQuery.data ?? []).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-              </Select>
+              <SearchableSelect id="document-type-required-employment-status" value={typeForm.requiredEmploymentStatusId}
+                onValueChange={nextValue => setTypeForm({ ...typeForm, requiredEmploymentStatusId: nextValue })}
+                disabled={typeMutation.isPending} placeholder="All employment statuses"
+                options={(employmentStatusesQuery.data ?? []).map(item => ({ value: item.id, label: item.name }))} />
             </FormField>
             <FormField label="Due after employment start (days)" htmlFor="document-type-due-days">
               <Input id="document-type-due-days" inputMode="numeric" value={typeForm.dueWithinDays}
@@ -1359,12 +1351,9 @@ export default function EmployeeDocumentsSection({
                   {metaError && <Alert variant="destructive">{metaError}</Alert>}
                   <div className="grid gap-3 sm:grid-cols-2">
                     <FormField label="Document type" htmlFor={`meta-type-${doc.id}`} required>
-                      <Select id={`meta-type-${doc.id}`} value={metaTypeId}
-                        onChange={event => setMetaTypeId(event.target.value)} disabled={metadataMutation.isPending}>
-                        {selectTypeOptions(doc.documentTypeId).map(type => <option key={type.id} value={type.id}>
-                          {type.name}{type.isActive ? "" : " (inactive)"}
-                        </option>)}
-                      </Select>
+                      <SearchableSelect id={`meta-type-${doc.id}`} value={metaTypeId} onValueChange={nextValue => setMetaTypeId(nextValue)}
+                        disabled={metadataMutation.isPending}
+                        options={selectTypeOptions(doc.documentTypeId).map(type => ({ value: type.id, label: `${type.name}${type.isActive ? "" : " (inactive)"}` }))} />
                     </FormField>
                     <FormField label="Issue date" htmlFor={`meta-issue-date-${doc.id}`}>
                       <Input id={`meta-issue-date-${doc.id}`} type="date" value={metaIssueDate}

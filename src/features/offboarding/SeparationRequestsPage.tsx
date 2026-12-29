@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useSearchParams } from "react-router-dom"
@@ -120,13 +121,13 @@ function RequestForm({ company, self, current, updated }: {
   return <form onSubmit={submit} className="grid gap-3">
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     {!self && <>
-      <label className="grid gap-1">Employee<Select required disabled={!!current} value={employee}
-        onChange={e => update({ employeeId: e.target.value, references: { contractId: null, disciplinaryActionId: null, documentId: null, documentVersionId: null } })}>
-        <option value="">Select employee</option>{options.data.employees.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </Select></label>
-      <label className="grid gap-1">Separation type<Select required value={draft.reasonId} onChange={e => update({ reasonId: e.target.value })}>
-        <option value="">Select type</option>{options.data.reasons.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </Select></label>
+      <label className="grid gap-1">Employee<SearchableSelect required disabled={!!current} value={employee}
+        onValueChange={nextValue => update({ employeeId: nextValue, references: { contractId: null, disciplinaryActionId: null, documentId: null, documentVersionId: null } })}
+        aria-label="Employee" placeholder="Select employee"
+        options={options.data.employees.map(item => ({ value: item.id, label: item.name }))} /></label>
+      <label className="grid gap-1">Separation type<SearchableSelect required value={draft.reasonId} onValueChange={nextValue => update({ reasonId: nextValue })}
+        aria-label="Separation type" placeholder="Select type"
+        options={options.data.reasons.map(item => ({ value: item.id, label: item.name }))} /></label>
     </>}
     <label className="grid gap-1">Reason<textarea className="rounded-lg border bg-background p-2" required maxLength={2000} value={draft.reason}
       onChange={e => update({ reason: e.target.value })} /></label>
@@ -139,21 +140,21 @@ function RequestForm({ company, self, current, updated }: {
     </div>
     {notice > 0 && <p className="text-sm text-muted-foreground">Company notice guidance: {notice} calendar days. HR reviews the applicable effective date.</p>}
     {sources.error && <Alert variant="destructive">{sources.error.message}</Alert>}
-    {!!sources.data?.contracts.length && <label className="grid gap-1">Contract<Select value={draft.references.contractId ?? ""}
-      onChange={e => update({ references: { ...draft.references, contractId: e.target.value || null } })}>
-      <option value="">No contract reference</option>{sources.data.contracts.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
-    </Select></label>}
-    {!!sources.data?.disciplinaryActions.length && <label className="grid gap-1">Disciplinary action<Select value={draft.references.disciplinaryActionId ?? ""}
-      onChange={e => update({ references: { ...draft.references, disciplinaryActionId: e.target.value || null } })}>
-      <option value="">No action reference</option>{sources.data.disciplinaryActions.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
-    </Select></label>}
-    {!!sources.data?.documents.length && <label className="grid gap-1">Existing Employee Files document<Select value={draft.references.documentId ?? ""}
-      onChange={e => {
-        const selected = sources.data?.documents.find(x => x.id === e.target.value)
+    {!!sources.data?.contracts.length && <label className="grid gap-1">Contract<SearchableSelect value={draft.references.contractId ?? ""}
+      onValueChange={nextValue => update({ references: { ...draft.references, contractId: nextValue || null } })}
+      aria-label="Contract" placeholder="No contract reference"
+      options={sources.data.contracts.map(x => ({ value: x.id, label: x.name }))} /></label>}
+    {!!sources.data?.disciplinaryActions.length && <label className="grid gap-1">Disciplinary action<SearchableSelect value={draft.references.disciplinaryActionId ?? ""}
+      onValueChange={nextValue => update({ references: { ...draft.references, disciplinaryActionId: nextValue || null } })}
+      aria-label="Disciplinary action" placeholder="No action reference"
+      options={sources.data.disciplinaryActions.map(x => ({ value: x.id, label: x.name }))} /></label>}
+    {!!sources.data?.documents.length && <label className="grid gap-1">Existing Employee Files document<SearchableSelect value={draft.references.documentId ?? ""}
+      onValueChange={nextValue => {
+        const selected = sources.data?.documents.find(x => x.id === nextValue)
         update({ references: { ...draft.references, documentId: selected?.id ?? null, documentVersionId: selected?.versionId ?? null } })
-      }}>
-      <option value="">No document reference</option>{sources.data.documents.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
-    </Select></label>}
+      }}
+      aria-label="Existing Employee Files document" placeholder="No document reference"
+      options={sources.data.documents.map(x => ({ value: x.id, label: x.name }))} /></label>}
     <Button type="submit" className="justify-self-end" disabled={mutation.isPending}>Save draft</Button>
   </form>
 }

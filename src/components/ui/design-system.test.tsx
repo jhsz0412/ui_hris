@@ -10,6 +10,8 @@ import { Input } from "@/components/ui/input"
 import { Pagination } from "@/components/ui/pagination"
 import { BreadcrumbsNav } from "@/components/ui/page-header"
 import { SearchInput } from "@/components/ui/search-input"
+import { SearchableMultiSelect } from "@/components/ui/searchable-select"
+import { pickSearchOption } from "@/test/searchable-select"
 
 function DialogHarness() {
   const [open, setOpen] = useState(false)
@@ -82,6 +84,26 @@ it("renders a shared search input with an accessible label and icon", () => {
 
   fireEvent.change(input, { target: { value: "xyz" } })
   expect(onChange).toHaveBeenCalledWith("xyz")
+})
+
+it("keeps earlier multi-select choices when the user searches for another record", async () => {
+  const options = [{ value: "1", label: "Sam Lee · E01" }, { value: "2", label: "Sam Lee · E02" }]
+  const onChange = vi.fn()
+  function Picker() {
+    const [value, setValue] = useState<string[]>([])
+    return <SearchableMultiSelect aria-label="Employees" options={options} value={value} onValueChange={next => {
+      setValue(next)
+      onChange(next)
+    }} />
+  }
+  render(<Picker />)
+  const input = screen.getByRole("combobox", { name: "Employees" })
+  await pickSearchOption(input, "Sam Lee · E01")
+  fireEvent.input(input, { inputType: "insertText", target: { value: "E02" } })
+  await pickSearchOption(input, "Sam Lee · E02")
+  expect(onChange).toHaveBeenLastCalledWith(["1", "2"])
+  fireEvent.click(screen.getByRole("button", { name: "Remove Sam Lee · E01" }))
+  expect(onChange).toHaveBeenLastCalledWith(["2"])
 })
 
 it("renders breadcrumbs as a valid ordered list with the current page marked", () => {

@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -149,18 +150,16 @@ function ScheduleDialog({ api, options, onClose, onSaved }: {
     <form className="space-y-4" onSubmit={event => void submit(event)}>
       <p className="text-sm text-muted-foreground">Times are entered in {options.timeZoneId}. Published interviewer schedules and other interviews are checked before saving.</p>
       <FormField label="Application" htmlFor="interview-application" required>
-        <Select id="interview-application" value={applicationId} onChange={event => setApplicationId(event.target.value)} required>
-          <option value="">Select an interview-stage application</option>
-          {options.applications.map(item => <option key={item.id} value={item.id}>
-            {item.number} · {item.candidateName} · {item.vacancyTitle} ({item.stage})
-          </option>)}
-        </Select>
+        <SearchableSelect id="interview-application" value={applicationId} onValueChange={nextValue => setApplicationId(nextValue)}
+          required placeholder="Select an interview-stage application"
+          options={options.applications.map(item => ({ value: item.id, label: `${item.number} · ${item.candidateName} · ${item.vacancyTitle} (${item.stage})` }))} />
       </FormField>
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label="Interview type" htmlFor="interview-type" required>
-          <Select id="interview-type" value={typeId} onChange={event => { setTypeId(event.target.value); setScorecardTemplateId("") }} required>
-            <option value="">Select type</option>{options.types.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-          </Select>
+          <SearchableSelect id="interview-type" value={typeId}
+            onValueChange={nextValue => { setTypeId(nextValue); setScorecardTemplateId("") }} required
+            placeholder="Select type"
+            options={options.types.map(item => ({ value: item.id, label: item.name }))} />
         </FormField>
         <FormField label="Round" htmlFor="interview-round" required>
           <Input id="interview-round" type="number" min={1} max={10} value={round} onChange={event => setRound(event.target.value)} required />
@@ -180,9 +179,9 @@ function ScheduleDialog({ api, options, onClose, onSaved }: {
         </label>)}</div>
       </fieldset>
       {typeId && <FormField label="Evaluation scorecard (optional)" htmlFor="interview-scorecard">
-        <Select id="interview-scorecard" value={scorecardTemplateId} onChange={event => setScorecardTemplateId(event.target.value)}>
-          <option value="">No scorecard</option>{templates.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </Select>
+        <SearchableSelect id="interview-scorecard" value={scorecardTemplateId}
+          onValueChange={nextValue => setScorecardTemplateId(nextValue)} placeholder="No scorecard"
+          options={templates.map(item => ({ value: item.id, label: item.name }))} />
       </FormField>}
       <div className="grid gap-3 sm:grid-cols-2">
         <FormField label="Physical location" htmlFor="interview-location"><Input id="interview-location" maxLength={300} value={location} onChange={event => setLocation(event.target.value)} /></FormField>
@@ -247,9 +246,9 @@ function ScorecardTemplates({ api, onClose }: { api: ReturnType<typeof interview
       <Button type="button" variant="outline" onClick={() => edit(null)}>New scorecard</Button>
       {editing && <section className="space-y-3 rounded border border-border p-3">
         <FormField label="Scorecard name" htmlFor="scorecard-name" required><Input id="scorecard-name" maxLength={100} value={name} onChange={event => setName(event.target.value)} /></FormField>
-        <FormField label="Interview type" htmlFor="scorecard-type" required><Select id="scorecard-type" value={typeId} onChange={event => setTypeId(event.target.value)}>
-          <option value="">Select type</option>{options.data?.types.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-        </Select></FormField>
+        <FormField label="Interview type" htmlFor="scorecard-type" required><SearchableSelect id="scorecard-type" value={typeId} onValueChange={nextValue => setTypeId(nextValue)}
+          placeholder="Select type"
+          options={options.data?.types.map(item => ({ value: item.id, label: item.name }))} /></FormField>
         {competencies.map((item, index) => <div key={item.id} className="grid gap-2 sm:grid-cols-[1fr_1fr_auto]">
           <FormField label={`Competency ${index + 1}`} htmlFor={`competency-${item.id}`} required>
             <Input id={`competency-${item.id}`} maxLength={120} value={item.name} onChange={event => setCompetencies(current =>

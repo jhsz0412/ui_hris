@@ -1,3 +1,4 @@
+import { pickSearchOption } from "@/test/searchable-select"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { DeleteHolidayDialog, HolidayFormDialog, WorkweekForm } from "./LeaveCalendarPage"
@@ -68,7 +69,7 @@ it("previews a server-calculated leave request with holiday exclusions and daily
   render(<LeavePreviewDialog leaveType={leaveType} options={options} companyId="company-a" onClose={vi.fn()} />)
   fireEvent.change(screen.getByLabelText(/^Start date/), { target: { value: "2027-01-04" } })
   fireEvent.change(screen.getByLabelText(/^End date/), { target: { value: "2027-01-08" } })
-  fireEvent.change(screen.getByLabelText(/^Employment type/), { target: { value: "type-permanent" } })
+  await pickSearchOption(screen.getByLabelText(/^Employment type/), /Permanent/)
   fireEvent.click(screen.getByRole("button", { name: "Calculate preview" }))
 
   const panel = within(await screen.findByRole("region", { name: "Leave calculation preview" }))

@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { CalendarRange } from "lucide-react"
@@ -114,14 +115,12 @@ function Administration({ company, write }: { company: string; write: boolean })
   return <>
     {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
     <DirectorySurface title="Company leave applications" toolbar={<div className="flex flex-wrap gap-2">
-      <Select aria-label="Employee" className="w-auto" value={filters.employeeId} onChange={event => update("employeeId", event.target.value)}>
-        <option value="">All employees</option>
-        {options.data?.employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name} · {employee.employeeNumber}</option>)}
-      </Select>
-      <Select aria-label="Leave type" className="w-auto" value={filters.leaveTypeId} onChange={event => update("leaveTypeId", event.target.value)}>
-        <option value="">All leave types</option>
-        {options.data?.leaveTypes.map(type => <option key={type.id} value={type.id}>{type.name}</option>)}
-      </Select>
+      <SearchableSelect aria-label="Employee" className="w-auto" value={filters.employeeId}
+        onValueChange={nextValue => update("employeeId", nextValue)} placeholder="All employees"
+        options={options.data?.employees.map(employee => ({ value: employee.id, label: `${employee.name} · ${employee.employeeNumber}` }))} />
+      <SearchableSelect aria-label="Leave type" className="w-auto" value={filters.leaveTypeId}
+        onValueChange={nextValue => update("leaveTypeId", nextValue)} placeholder="All leave types"
+        options={options.data?.leaveTypes.map(type => ({ value: type.id, label: type.name }))} />
       <Select aria-label="Status" className="w-auto" value={filters.status} onChange={event => update("status", event.target.value)}>
         <option value="">All statuses</option>
         {Object.entries(statuses).map(([value, text]) => <option key={value} value={value}>{text}</option>)}

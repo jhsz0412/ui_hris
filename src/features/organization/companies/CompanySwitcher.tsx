@@ -3,6 +3,7 @@ import { createPortal } from "react-dom"
 import { Building2 } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
+import { SearchInput } from "@/components/ui/search-input"
 import { companyContext, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { useAccount } from "@/features/auth/hooks/use-account"
 import CompanyLogo from "./CompanyLogo"
@@ -14,6 +15,7 @@ export default function CompanySwitcher({ compact = false }: { compact?: boolean
   const account = useAccount()
   const companies = useCompanies()
   const [open, setOpen] = useState(false)
+  const [search, setSearch] = useState("")
   const [position, setPosition] = useState({ top: 8, left: 8 })
   const triggerRef = useRef<HTMLButtonElement>(null)
   const popoverRef = useRef<HTMLDivElement>(null)
@@ -67,6 +69,8 @@ export default function CompanySwitcher({ compact = false }: { compact?: boolean
     }
   }, [open, companies.data, companies.isPending, companies.isError, companyIds.length])
   const selected = companies.data?.filter(company => companyIds.includes(company.id)) ?? []
+  const term = search.trim().toLocaleLowerCase()
+  const matches = companies.data?.filter(company => `${company.displayName} ${company.code}`.toLocaleLowerCase().includes(term)) ?? []
   const count = companyIds.length
   const toggle = (id: string, checked: boolean) => companyContext.selectMany(
     checked ? [...companyIds, id] : companyIds.filter(selectedId => selectedId !== id),
@@ -74,7 +78,7 @@ export default function CompanySwitcher({ compact = false }: { compact?: boolean
   return <div className="relative shrink-0">
     <Button ref={triggerRef} type="button" variant="ghost" size={compact ? "icon-xs" : "icon-sm"} disabled={companies.isPending}
         aria-label={`Company selector, ${count} selected`} aria-expanded={open} aria-haspopup="dialog"
-      title={`${count} ${count === 1 ? "company" : "companies"} selected`} onClick={() => setOpen(value => !value)}>
+      title={`${count} ${count === 1 ? "company" : "companies"} selected`} onClick={() => { if (!open) setSearch(""); setOpen(!open) }}>
       <Building2 aria-hidden="true" />
       <span className="absolute -right-1 -top-1 flex min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] leading-4 text-primary-foreground">{count}</span>
     </Button>
@@ -86,10 +90,13 @@ export default function CompanySwitcher({ compact = false }: { compact?: boolean
         <div className="flex gap-1"><Button size="xs" variant="ghost" onClick={() => companyContext.selectMany(companies.data?.map(company => company.id) ?? [])}>Select all</Button>
           <Button size="xs" variant="ghost" onClick={() => companyContext.selectMany([])}>Clear all</Button></div>
       </div>
+      {(companies.data?.length ?? 0) > 8 && <SearchInput label="Search companies" placeholder="Name or company code"
+        value={search} onChange={setSearch} inputClassName="h-8" className="mb-2" />}
       {companies.isPending && <p role="status" className="px-2 py-3 text-sm text-muted-foreground">Loading companies…</p>}
       {companies.isError && <div className="space-y-2 px-2 py-2 text-sm text-destructive"><p>Companies could not be loaded.</p><Button size="sm" variant="outline" onClick={() => void companies.refetch()}>Retry</Button></div>}
       {companies.data?.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">No companies are available.</p>}
-      {companies.data?.map(company => <div key={company.id} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-surface-hover">
+      {term && matches.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">No matching companies.</p>}
+      {matches.map(company => <div key={company.id} className="flex items-center gap-3 rounded-lg px-2 py-2 text-sm hover:bg-surface-hover">
         {company.logoUrl
           ? <CompanyLogo logoUrl={company.logoUrl} name={company.displayName} className="size-8 shrink-0 rounded-lg bg-muted" />
           : <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-xs font-bold text-primary">H</span>}

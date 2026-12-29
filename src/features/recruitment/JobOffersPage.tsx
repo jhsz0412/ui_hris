@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { FileSignature, Printer } from "lucide-react"
@@ -10,7 +11,6 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
-import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { jobOffersApi as api, type JobOffer, type JobOfferDetail, type JobOfferInput, type JobOfferOptions } from "./job-offers-api"
@@ -53,12 +53,9 @@ function Workspace({ company, canManage }: { company: string; canManage: boolean
   return <>
     {canManage && options.data && <section className="flex flex-wrap items-end gap-3 rounded-lg border p-4">
       <FormField label="Selected candidate" htmlFor="offer-candidate">
-        <Select id="offer-candidate" value={applicationId} onChange={event => setApplicationId(event.target.value)}>
-          <option value="">Select an approved primary selection</option>
-          {options.data.candidates.map(item => <option key={item.applicationId} value={item.applicationId}>
-            {item.candidateName} · {item.vacancyTitle}
-          </option>)}
-        </Select>
+        <SearchableSelect id="offer-candidate" value={applicationId} onValueChange={nextValue => setApplicationId(nextValue)}
+          placeholder="Select an approved primary selection"
+          options={options.data.candidates.map(item => ({ value: item.applicationId, label: `${item.candidateName} · ${item.vacancyTitle}` }))} />
       </FormField>
       <Button type="button" disabled={!applicationId || !options.data.canEditCompensation}
         onClick={() => setOffer({ id: "", applicationId, candidateId: "", vacancyId: "", number: "", version: 1,
@@ -296,13 +293,9 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
                     <Alert>Create or confirm the employment in HRIS first. Recruitment will link to that record and will not create a duplicate employee.</Alert>
                     {hiringOptions.data.employees.length ? <>
                       <FormField label="HRIS employment" htmlFor={`${field}-employment`} required>
-                        <Select id={`${field}-employment`} required value={employmentId}
-                          onChange={event => setEmploymentId(event.target.value)}>
-                          <option value="">Select an eligible company employment</option>
-                          {hiringOptions.data.employees.map(employee => <option key={employee.id} value={employee.id}>
-                            {employee.employeeNumber} · {employee.name}
-                          </option>)}
-                        </Select>
+                        <SearchableSelect id={`${field}-employment`} required value={employmentId}
+                          onValueChange={nextValue => setEmploymentId(nextValue)} placeholder="Select an eligible company employment"
+                          options={hiringOptions.data.employees.map(employee => ({ value: employee.id, label: `${employee.employeeNumber} · ${employee.name}` }))} />
                       </FormField>
                       <FormField label="Identity verification reason" htmlFor={`${field}-identity-reason`} required>
                         <textarea id={`${field}-identity-reason`} required minLength={20} maxLength={500} rows={3}

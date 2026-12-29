@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { DirectoryActions } from "@/components/directory/DirectoryActions"
 import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { useState } from "react"
@@ -89,11 +90,12 @@ export default function PermissionsPage() {
         toolbar={<>
           <SearchInput id="permission-search" label="Search permissions" placeholder="Search permissions"
             value={search} onChange={setSearch} inputClassName="h-9" className="w-full sm:w-64"/>
-          <Select id="permission-module-filter" aria-label="Module" className="h-9 w-full sm:w-36"
-            value={activeModule} onChange={event => setModuleFilter(event.target.value)}>
-            <option value="all">All modules</option>
-            {modules.map(module => <option key={module} value={module}>{module}</option>)}
-          </Select>
+          <SearchableSelect id="permission-module-filter" aria-label="Module" className="w-full sm:w-36" inputClassName="h-9"
+            value={activeModule} onValueChange={nextValue => setModuleFilter(nextValue || "all")}
+            options={[
+              { value: "all", label: "All modules" },
+              ...modules.map(module => ({ value: module, label: module })),
+            ]} />
           <Select id="permission-status-filter" aria-label="Status" className="h-9 w-full sm:w-36"
             value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
             {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}

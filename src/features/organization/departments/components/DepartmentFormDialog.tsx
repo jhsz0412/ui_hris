@@ -1,3 +1,4 @@
+import { FormSearchableSelect } from "@/components/ui/form-searchable-select"
 import { useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -8,7 +9,6 @@ import { Checkbox } from "@/components/ui/checkbox"
 import Dialog from "@/components/ui/dialog"
 import { FormField, Label } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
-import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { createDepartment, updateDepartment } from "@/features/organization/departments/api/department-api"
 import { departmentsQueryKey } from "@/features/organization/departments/hooks/use-departments"
@@ -63,7 +63,7 @@ export default function DepartmentFormDialog({ department, departments, onClose,
       (item.isActive || item.id === department?.parentDepartmentId))
   }, [department, departments])
 
-  const { register, handleSubmit, formState: { errors } } = useForm<DepartmentFormInput>({
+  const { register, control, handleSubmit, formState: { errors } } = useForm<DepartmentFormInput>({
     resolver: zodResolver(departmentFormSchema),
     defaultValues: {
       code: department?.code ?? "",
@@ -148,28 +148,18 @@ export default function DepartmentFormDialog({ department, departments, onClose,
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Parent department" htmlFor="department-parent" error={errors.parentDepartmentId?.message}
             description="Leave blank for a top-level department.">
-            <Select id="department-parent" disabled={saving} {...register("parentDepartmentId")}>
-              <option value="">No parent (top level)</option>
-              {parentOptions.map(item => (
-                <option key={item.id} value={item.id}>
-                  {item.code ? `${item.code} · ` : ""}{item.name}{item.isActive ? "" : " (inactive)"}
-                </option>
-              ))}
-            </Select>
+            <FormSearchableSelect id="department-parent" disabled={saving} control={control} name="parentDepartmentId"
+              placeholder="No parent (top level)"
+              options={parentOptions.map(item => ({ value: item.id, label: `${item.code ? `${item.code} · ` : ""}${item.name}${item.isActive ? "" : " (inactive)"}` }))} />
           </FormField>
           <FormField label="Department head" htmlFor="department-head" error={errors.departmentHeadEmployeeId?.message}
             description={canReadEmployees
               ? "The server only accepts active, non-archived employees."
               : "Selecting an employee requires employees.read; enter the employee ID instead."}>
             {canReadEmployees && employees.data ? (
-              <Select id="department-head" disabled={saving} {...register("departmentHeadEmployeeId")}>
-                <option value="">No department head</option>
-                {employees.data.map(employee => (
-                  <option key={employee.id} value={employee.id}>
-                    {employee.employeeNumber} · {employee.firstName} {employee.lastName}
-                  </option>
-                ))}
-              </Select>
+              <FormSearchableSelect id="department-head" disabled={saving} control={control} name="departmentHeadEmployeeId"
+                placeholder="No department head"
+                options={employees.data.map(employee => ({ value: employee.id, label: `${employee.employeeNumber} · ${employee.firstName} ${employee.lastName}` }))} />
             ) : (
               <Input id="department-head" placeholder="Employee GUID (optional)" disabled={saving} {...register("departmentHeadEmployeeId")}/>
             )}

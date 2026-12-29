@@ -1,3 +1,5 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
+import { FormSearchableSelect } from "@/components/ui/form-searchable-select"
 import { DirectoryActions } from "@/components/directory/DirectoryActions"
 import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { useState } from "react"
@@ -74,7 +76,7 @@ function UserDetailPanel({ user, onChanged, onClose }: { user: User; onChanged: 
     retry: false,
   })
 
-  const { register, handleSubmit, formState: { errors } } = useForm({
+  const { register, control, handleSubmit, formState: { errors } } = useForm({
     resolver: zodResolver(updateUserSchema),
     values: {
       email: user.email ?? "",
@@ -173,12 +175,8 @@ function UserDetailPanel({ user, onChanged, onClose }: { user: User; onChanged: 
               </FormField>
               <FormField label="Employee ID" htmlFor="edit-emp" error={errors.employeeId?.message}>
                 {canReadEmployees && employees.data ? (
-                  <Select id="edit-emp" {...register("employeeId")}>
-                    <option value="">No linked employee</option>
-                    {employees.data.map(emp => (
-                      <option key={emp.id} value={emp.id}>{emp.employeeNumber} · {emp.firstName} {emp.lastName}</option>
-                    ))}
-                  </Select>
+                  <FormSearchableSelect id="edit-emp" control={control} name="employeeId" placeholder="No linked employee"
+                    options={employees.data.map(emp => ({ value: emp.id, label: `${emp.employeeNumber} · ${emp.firstName} ${emp.lastName}` }))} />
                 ) : (
                   <Input id="edit-emp" {...register("employeeId")}/>
                 )}
@@ -225,12 +223,9 @@ function UserDetailPanel({ user, onChanged, onClose }: { user: User; onChanged: 
                       ))}
                     </Select>
                     {scope.scopeType === 3 && (departments.data ? (
-                      <Select aria-label="Department" className="w-auto"
-                        value={scope.departmentId ?? ""}
-                        onChange={e => updateScope(role.id, idx, 3, e.target.value)}>
-                        <option value="">Select department</option>
-                        {departments.data.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                      </Select>
+                      <SearchableSelect aria-label="Department" className="w-auto" value={scope.departmentId ?? ""}
+                        onValueChange={nextValue => updateScope(role.id, idx, 3, nextValue)} placeholder="Select department"
+                        options={departments.data.map(d => ({ value: d.id, label: d.name }))} />
                     ) : (
                       <Input aria-label="Department ID" className="w-60" placeholder="Department GUID"
                         value={scope.departmentId ?? ""}

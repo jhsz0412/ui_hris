@@ -9,6 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { PageHeader } from "@/components/ui/page-header"
 import { SearchInput } from "@/components/ui/search-input"
 import { Select } from "@/components/ui/select"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import PositionDetailsDialog from "@/features/organization/positions/components/PositionDetailsDialog"
 import PositionFormDialog from "@/features/organization/positions/components/PositionFormDialog"
@@ -229,17 +230,12 @@ export default function PositionsPanel() {
               <option value="active">Active only</option>
               <option value="inactive">Inactive only</option>
             </Select>
-            <Select aria-label="Filter by job level" className="h-9 w-full sm:w-40"
-              value={levelFilter} onChange={event => setLevelFilter(event.target.value)}>
-              <option value="all">All job levels</option>
-              {levelOptions.map(level => <option key={level} value={level}>{level}</option>)}
-            </Select>
-            <Select aria-label="Filter by job classification" className="h-9 w-full sm:w-48"
-              value={classificationFilter} onChange={event => setClassificationFilter(event.target.value)}>
-              <option value="all">All classifications</option>
-              {classificationOptions.map(classification =>
-                <option key={classification} value={classification}>{classification}</option>)}
-            </Select>
+            <SearchableSelect aria-label="Filter by job level" className="w-full sm:w-40" inputClassName="h-9"
+              value={levelFilter} onValueChange={level => setLevelFilter(level || "all")}
+              options={[{ value: "all", label: "All job levels" }, ...levelOptions.map(level => ({ value: level, label: level }))]} />
+            <SearchableSelect aria-label="Filter by job classification" className="w-full sm:w-48" inputClassName="h-9"
+              value={classificationFilter} onValueChange={classification => setClassificationFilter(classification || "all")}
+              options={[{ value: "all", label: "All classifications" }, ...classificationOptions.map(value => ({ value, label: value }))]} />
           </>}>
           {!visible.length ? <div className="p-5 sm:p-6"><EmptyState
             title="No matching results."

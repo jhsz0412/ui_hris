@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { apiRequest } from "@/services/api-client"
@@ -6,7 +7,6 @@ import { useCompanies } from "./company-api"
 import type { Employee } from "@/features/organization/employees/schemas/employee-schema"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
-import { Select } from "@/components/ui/select"
 import { Alert } from "@/components/ui/alert"
 import Dialog from "@/components/ui/dialog"
 
@@ -48,15 +48,18 @@ function EmploymentDialog({ mode, employee, onClose }: { mode: Mode; employee: E
       effectiveTo: form.effectiveTo || null, sourceEndStatusId: form.sourceEndStatusId || null },
   }), onSuccess: async () => { await client.invalidateQueries(); onClose() } })
   const optionField = (key: "departmentId" | "positionId" | "employmentTypeId" | "employmentStatusId" | "sourceEndStatusId", label: string, items: Option[] = []) =>
-    <label className="block space-y-1 text-sm">{label}<Select required value={form[key]} onChange={event => setForm({ ...form, [key]: event.target.value })}>
-      <option value="">Select {label.toLowerCase()}</option>{items.filter(item => item.isActive).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-    </Select></label>
+    <label className="block space-y-1 text-sm">{label}<SearchableSelect required value={form[key]} onValueChange={nextValue => setForm({ ...form, [key]: nextValue })}
+      placeholder={`Select ${label.toLowerCase()}`}
+      options={items.filter(item => item.isActive).map(item => ({ value: item.id, label: item.name }))} /></label>
   return <Dialog title={titles[mode]} onClose={() => { if (!save.isPending) onClose() }}>
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); save.mutate() }}>
       <p className="text-sm text-muted-foreground">Source: {companies.data?.find(c => c.id === selected)?.displayName} · {employee.employeeNumber}</p>
-      {!additional && <label className="block space-y-1 text-sm">Destination company<Select required value={target} onChange={event => {
-        setTarget(event.target.value); setForm({ ...form, departmentId: "", positionId: "", employmentTypeId: "", employmentStatusId: "" })
-      }}><option value="">Select destination</option>{companies.data?.filter(c => c.id !== selected).map(c => <option key={c.id} value={c.id}>{c.displayName} ({c.code})</option>)}</Select></label>}
+      {!additional && <label className="block space-y-1 text-sm">Destination company<SearchableSelect required value={target}
+        onValueChange={nextValue => {
+        setTarget(nextValue); setForm({ ...form, departmentId: "", positionId: "", employmentTypeId: "", employmentStatusId: "" })
+      }}
+        aria-label="Destination company" placeholder="Select destination"
+        options={companies.data?.filter(c => c.id !== selected).map(c => ({ value: c.id, label: `${c.displayName} (${c.code})` }))} /></label>}
       {target && lookups.isPending && <p role="status">Loading destination organization…</p>}
       {lookups.isError && <Alert variant="destructive">{lookups.error.message}</Alert>}
       {!additional && <label className="block space-y-1 text-sm">Destination employee number<Input required maxLength={50} value={form.employeeNumber} onChange={event => setForm({ ...form, employeeNumber: event.target.value })} /></label>}

@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Gavel, Plus } from "lucide-react"
@@ -147,9 +148,9 @@ function CaseForm({ companyId, employees, item, onClose, onSaved }: {
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Case number" htmlFor="case-number" required><Input id="case-number" required value={caseNumber} onChange={e => setCaseNumber(e.target.value)} /></FormField>
         <FormField label="Respondent employee" htmlFor="case-respondent" required>
-          <select id="case-respondent" required className="h-10 w-full rounded-md border border-input px-3 text-sm" value={respondent} onChange={e => setRespondent(e.target.value)}>
-            <option value="">Select employee</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.employeeNumber} · {employee.firstName} {employee.lastName}</option>)}
-          </select>
+          <SearchableSelect id="case-respondent" required className="w-full" inputClassName="h-10" value={respondent}
+            onValueChange={nextValue => setRespondent(nextValue)} placeholder="Select employee"
+            options={employees.map(employee => ({ value: employee.id, label: `${employee.employeeNumber} · ${employee.firstName} ${employee.lastName}` }))} />
         </FormField>
         <FormField label="Opened date" htmlFor="case-opened" required><Input id="case-opened" type="date" required value={openedDate} onChange={e => setOpenedDate(e.target.value)} /></FormField>
         <FormField label="Target decision date" htmlFor="case-target"><Input id="case-target" type="date" value={targetDate} onChange={e => setTargetDate(e.target.value)} /></FormField>
@@ -186,9 +187,9 @@ function CaseDetail({ item, employees, canAssign, canManage, busy, onClose, onAs
       <div><div className="text-xs text-muted-foreground">Allegations</div><div>{item.allegations}</div></div>
       {canAssign && item.status !== "Closed" && item.status !== "Cancelled" && (
         <div className="grid gap-3 rounded-md border border-border p-3 sm:grid-cols-3">
-          <select aria-label="Investigator" className="h-10 rounded-md border border-input px-3 text-sm" value={investigator} onChange={e => setInvestigator(e.target.value)}>
-            <option value="">Select investigator</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.employeeNumber} · {employee.firstName} {employee.lastName}</option>)}
-          </select>
+          <SearchableSelect aria-label="Investigator" inputClassName="h-10" value={investigator}
+            onValueChange={nextValue => setInvestigator(nextValue)} placeholder="Select investigator"
+            options={employees.map(employee => ({ value: employee.id, label: `${employee.employeeNumber} · ${employee.firstName} ${employee.lastName}` }))} />
           <Input aria-label="Assignment date" type="date" value={assignedDate} onChange={e => setAssignedDate(e.target.value)} />
           <Button type="button" disabled={busy || !investigator || !assignedDate} onClick={() => onAssign(investigator, assignedDate)}>Assign</Button>
         </div>

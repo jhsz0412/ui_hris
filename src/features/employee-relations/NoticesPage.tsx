@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { MailWarning, Plus } from "lucide-react"
@@ -147,9 +148,9 @@ function NoticeForm({ companyId, employees, onClose, onSaved }: {
         <FormField label="Notice number" htmlFor="nte-number" required><Input id="nte-number" required value={noticeNumber} onChange={e => setNoticeNumber(e.target.value)} /></FormField>
         <FormField label="Case ID" htmlFor="nte-case" required><Input id="nte-case" required value={caseId} onChange={e => setCaseId(e.target.value)} /></FormField>
         <FormField label="Respondent" htmlFor="nte-respondent" required>
-          <select id="nte-respondent" required className="h-10 w-full rounded-md border border-input px-3 text-sm" value={respondent} onChange={e => setRespondent(e.target.value)}>
-            <option value="">Select employee</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.employeeNumber} · {employee.firstName} {employee.lastName}</option>)}
-          </select>
+          <SearchableSelect id="nte-respondent" required className="w-full" inputClassName="h-10" value={respondent}
+            onValueChange={nextValue => setRespondent(nextValue)} placeholder="Select employee"
+            options={employees.map(employee => ({ value: employee.id, label: `${employee.employeeNumber} · ${employee.firstName} ${employee.lastName}` }))} />
         </FormField>
         <FormField label="Issuance date" htmlFor="nte-issued" required><Input id="nte-issued" type="date" required value={issuanceDate} onChange={e => setIssuanceDate(e.target.value)} /></FormField>
       </div>

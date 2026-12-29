@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useMemo, useState, type FormEvent, type ReactNode } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Lock } from "lucide-react"
@@ -161,18 +162,18 @@ export default function MenuItemFormDialog({ item, defaultSectionId, sections, i
       <FormGroup title="Placement" description="Choose where the item appears in the sidebar.">
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Menu section" htmlFor="item-section">
-            <Select id="item-section" value={menuSectionId} disabled={save.isPending}
-              onChange={event => { setMenuSectionId(event.target.value); setParentMenuItemId("") }}>
-              {!sections.length && <option value="">No sections</option>}
-              {sections.map(section => <option key={section.id} value={section.id}>{section.label}</option>)}
-            </Select>
+            <SearchableSelect id="item-section" value={menuSectionId} disabled={save.isPending}
+              onValueChange={nextValue => { setMenuSectionId(nextValue); setParentMenuItemId("") }}
+              placeholder="Select section"
+              options={[
+                ...(!sections.length ? [{ value: "", label: "No sections" }] : []),
+                ...sections.map(section => ({ value: section.id, label: section.label })),
+              ]} />
           </FormField>
           <FormField label="Parent menu" htmlFor="item-parent">
-            <Select id="item-parent" value={parentMenuItemId} disabled={save.isPending}
-              onChange={event => setParentMenuItemId(event.target.value)}>
-              <option value="">None (top level)</option>
-              {parentOptions.map(parent => <option key={parent.id} value={parent.id}>{parent.label} ({parent.code})</option>)}
-            </Select>
+            <SearchableSelect id="item-parent" value={parentMenuItemId} disabled={save.isPending}
+              onValueChange={nextValue => setParentMenuItemId(nextValue)} placeholder="None (top level)"
+              options={parentOptions.map(parent => ({ value: parent.id, label: `${parent.label} (${parent.code})` }))} />
           </FormField>
         </div>
         <div className="sm:w-1/2 sm:pr-2">
@@ -194,11 +195,9 @@ export default function MenuItemFormDialog({ item, defaultSectionId, sections, i
             </Select>
           </FormField>
           {menuType === 2 && <FormField label="Internal route" htmlFor="item-route">
-            <Select id="item-route" value={route} disabled={protectedItem || save.isPending}
-              onChange={event => setRoute(event.target.value)}>
-              <option value="">Select a registered route</option>
-              {options.routes.map(path => <option key={path} value={path}>{path}</option>)}
-            </Select>
+            <SearchableSelect id="item-route" value={route} disabled={protectedItem || save.isPending}
+              onValueChange={nextValue => setRoute(nextValue)} placeholder="Select a registered route"
+              options={options.routes.map(path => ({ value: path, label: path }))} />
           </FormField>}
           {menuType === 3 && <FormField label="External URL" htmlFor="item-external">
             <Input id="item-external" value={externalUrl} disabled={protectedItem || save.isPending}

@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Plus, ShieldAlert } from "lucide-react"
@@ -182,9 +183,9 @@ function IncidentForm({ companyId, employees, item, onClose, onSaved }: {
       <div className="grid gap-4 sm:grid-cols-2">
         <FormField label="Report number" htmlFor="incident-number" required><Input id="incident-number" required value={reportNumber} onChange={e => setReportNumber(e.target.value)} /></FormField>
         <FormField label="Reporter employee" htmlFor="incident-reporter" required>
-          <Select id="incident-reporter" required value={reporterEmployeeId} onChange={e => setReporterEmployeeId(e.target.value)}>
-            <option value="">Select employee</option>{employees.map(employee => <option key={employee.id} value={employee.id}>{employee.employeeNumber} · {employee.firstName} {employee.lastName}</option>)}
-          </Select>
+          <SearchableSelect id="incident-reporter" required value={reporterEmployeeId}
+            onValueChange={nextValue => setReporterEmployeeId(nextValue)} placeholder="Select employee"
+            options={employees.map(employee => ({ value: employee.id, label: `${employee.employeeNumber} · ${employee.firstName} ${employee.lastName}` }))} />
         </FormField>
         <FormField label="Incident date and time" htmlFor="incident-date" required><Input id="incident-date" type="datetime-local" required value={incidentAt} onChange={e => setIncidentAt(e.target.value)} /></FormField>
         <FormField label="Location" htmlFor="incident-location" required><Input id="incident-location" required value={location} onChange={e => setLocation(e.target.value)} /></FormField>

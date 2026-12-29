@@ -1,6 +1,6 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
-import { Select } from "@/components/ui/select"
 import type { Option } from "./manpower-api"
 
 export function RecruitmentPages({ page, size, canAdvance, onChange }: {
@@ -18,10 +18,11 @@ export function RecruitmentChoice({ id, label, value, options, change, optional 
   id: string; label: string; value: string; options: Option[]; change: (value: string) => void; optional?: boolean
 }) {
   return <FormField label={label} htmlFor={id} required={!optional}>
-    <Select id={id} required={!optional} value={value} onChange={event => change(event.target.value)}>
-      <option value="">{optional ? "None" : "Select"}</option>
-      {value && !options.some(x => x.id === value) && <option value={value} disabled>Unavailable</option>}
-      {options.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
-    </Select>
+    <SearchableSelect id={id} required={!optional} value={value} onValueChange={nextValue => change(nextValue)}
+      placeholder={optional ? "None" : "Select"}
+      options={[
+        ...(value && !options.some(x => x.id === value) ? [{ value: value, label: "Unavailable", disabled: true }] : []),
+        ...options.map(x => ({ value: x.id, label: x.name })),
+      ]} />
   </FormField>
 }

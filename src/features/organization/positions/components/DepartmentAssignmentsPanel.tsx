@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useMemo, useState } from "react"
 import { Building2, Pencil, Plus, Power, PowerOff, Trash2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
@@ -241,11 +242,12 @@ export default function DepartmentAssignmentsPanel() {
               <option value="active">Active only</option>
               <option value="inactive">Inactive only</option>
             </Select>
-            <Select aria-label="Filter assignments by department" className="h-9 w-full sm:w-56"
-              value={departmentFilter} onChange={event => setDepartmentFilter(event.target.value)}>
-              <option value="all">All departments</option>
-              {departmentOptions.map(([id, label]) => <option key={id} value={id}>{label}</option>)}
-            </Select>
+            <SearchableSelect aria-label="Filter assignments by department" className="w-full sm:w-56" inputClassName="h-9"
+              value={departmentFilter} onValueChange={nextValue => setDepartmentFilter(nextValue || "all")}
+              options={[
+                { value: "all", label: "All departments" },
+                ...departmentOptions.map(([id, label]) => ({ value: id, label: label })),
+              ]} />
           </>}>
           {!visible.length ? <div className="p-5 sm:p-6"><EmptyState
             title="No matching results."

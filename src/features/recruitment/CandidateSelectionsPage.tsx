@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Award, ClipboardList } from "lucide-react"
@@ -77,15 +78,13 @@ function Workspace({ companyId, canManage }: { companyId: string; canManage: boo
   return <>
     <section className="space-y-4 rounded-lg border p-4">
       <FormField label="Vacancy" htmlFor="selection-vacancy">
-        <Select id="selection-vacancy" value={vacancyId} onChange={event => {
-          setVacancyId(event.target.value)
+        <SearchableSelect id="selection-vacancy" value={vacancyId}
+          onValueChange={nextValue => {
+          setVacancyId(nextValue)
           setCandidate(null)
-        }}>
-          <option value="">Select a vacancy</option>
-          {options.data?.vacancies.map(item => <option key={item.id} value={item.id}>
-            {item.number} · {item.title} ({item.remaining} headcount remaining)
-          </option>)}
-        </Select>
+        }}
+          placeholder="Select a vacancy"
+          options={options.data?.vacancies.map(item => ({ value: item.id, label: `${item.number} · ${item.title} (${item.remaining} headcount remaining)` }))} />
       </FormField>
       {vacancy && <p className="text-sm text-muted-foreground">
         Approved headcount {vacancy.headcount}; {vacancy.remaining} unreserved.

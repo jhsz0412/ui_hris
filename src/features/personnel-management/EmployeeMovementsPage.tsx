@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowRightLeft, Plus } from "lucide-react"
@@ -101,37 +102,33 @@ function MovementForm({ companyId, item, initialOptions, onClose, onSaved }: {
               onChange={e => set("movementNumber", e.target.value)} />
           </FormField>
           <FormField label="Movement type" htmlFor="movement-type" required>
-            <Select id="movement-type" required disabled={busy} value={form.movementTypeId}
-              onChange={e => {
-                const nextType = opts.movementTypes.find(t => t.id === e.target.value)
+            <SearchableSelect id="movement-type" required disabled={busy} value={form.movementTypeId}
+              onValueChange={nextValue => {
+                const nextType = opts.movementTypes.find(t => t.id === nextValue)
                 const nextCross = nextType?.code === "COMPANY-TRANSFER" || nextType?.code === "SECONDMENT"
-                setForm(p => ({ ...p, movementTypeId: e.target.value, targetCompanyId: nextCross ? p.targetCompanyId : companyId }))
-              }}>
-              <option value="">Select movement type</option>
-              {opts.movementTypes.map(t => <option key={t.id} value={t.id}>{t.name} ({t.code})</option>)}
-            </Select>
+                setForm(p => ({ ...p, movementTypeId: nextValue, targetCompanyId: nextCross ? p.targetCompanyId : companyId }))
+              }}
+              placeholder="Select movement type"
+              options={opts.movementTypes.map(t => ({ value: t.id, label: `${t.name} (${t.code})` }))} />
           </FormField>
           <FormField label="Employee" htmlFor="movement-employee" required>
-            <Select id="movement-employee" required disabled={busy} value={form.employeeId}
-              onChange={e => set("employeeId", e.target.value)}>
-              <option value="">Select employee</option>
-              {opts.employees.map(e => <option key={e.id} value={e.id}>{e.employeeNumber} · {e.name}</option>)}
-            </Select>
+            <SearchableSelect id="movement-employee" required disabled={busy} value={form.employeeId}
+              onValueChange={nextValue => set("employeeId", nextValue)} placeholder="Select employee"
+              options={opts.employees.map(e => ({ value: e.id, label: `${e.employeeNumber} · ${e.name}` }))} />
           </FormField>
           <FormField label="Target company" htmlFor="target-company" required>
-            <Select id="target-company" disabled={busy || !allowsCrossCompany} value={targetCompanyId}
-              onChange={e => setForm(p => ({
+            <SearchableSelect id="target-company" disabled={busy || !allowsCrossCompany} value={targetCompanyId}
+              onValueChange={nextValue => setForm(p => ({
                 ...p,
-                targetCompanyId: e.target.value,
+                targetCompanyId: nextValue,
                 targetDepartmentId: null,
                 targetPositionId: null,
                 targetEmploymentTypeId: null,
                 targetEmploymentStatusId: null,
                 targetReportsToEmployeeId: null,
                 targetWorkLocationId: null,
-              }))}>
-              {opts.targetCompanies.map(c => <option key={c.id} value={c.id}>{c.name} ({c.code})</option>)}
-            </Select>
+              }))}
+              options={opts.targetCompanies.map(c => ({ value: c.id, label: `${c.name} (${c.code})` }))} />
           </FormField>
           <FormField label="Effective date" htmlFor="effective-date" required>
             <Input id="effective-date" type="date" required disabled={busy} value={dateValue(form.effectiveDate)}
@@ -154,46 +151,34 @@ function MovementForm({ companyId, item, initialOptions, onClose, onSaved }: {
 
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Proposed department" htmlFor="target-department" required={isCrossCompany}>
-            <Select id="target-department" required={isCrossCompany} disabled={busy} value={form.targetDepartmentId ?? ""}
-              onChange={e => set("targetDepartmentId", nullable(e.target.value))}>
-              <option value="">No change</option>
-              {opts.departments.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-            </Select>
+            <SearchableSelect id="target-department" required={isCrossCompany} disabled={busy} value={form.targetDepartmentId ?? ""}
+              onValueChange={nextValue => set("targetDepartmentId", nullable(nextValue))} placeholder="No change"
+              options={opts.departments.map(d => ({ value: d.id, label: d.name }))} />
           </FormField>
           <FormField label="Proposed position" htmlFor="target-position" required={isCrossCompany}>
-            <Select id="target-position" required={isCrossCompany} disabled={busy} value={form.targetPositionId ?? ""}
-              onChange={e => set("targetPositionId", nullable(e.target.value))}>
-              <option value="">No change</option>
-              {opts.positions.map(p => <option key={p.id} value={p.id}>{p.name}</option>)}
-            </Select>
+            <SearchableSelect id="target-position" required={isCrossCompany} disabled={busy} value={form.targetPositionId ?? ""}
+              onValueChange={nextValue => set("targetPositionId", nullable(nextValue))} placeholder="No change"
+              options={opts.positions.map(p => ({ value: p.id, label: p.name }))} />
           </FormField>
           <FormField label="Proposed employment type" htmlFor="target-emp-type" required={isCrossCompany}>
-            <Select id="target-emp-type" required={isCrossCompany} disabled={busy} value={form.targetEmploymentTypeId ?? ""}
-              onChange={e => set("targetEmploymentTypeId", nullable(e.target.value))}>
-              <option value="">No change</option>
-              {opts.employmentTypes.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </Select>
+            <SearchableSelect id="target-emp-type" required={isCrossCompany} disabled={busy} value={form.targetEmploymentTypeId ?? ""}
+              onValueChange={nextValue => set("targetEmploymentTypeId", nullable(nextValue))} placeholder="No change"
+              options={opts.employmentTypes.map(t => ({ value: t.id, label: t.name }))} />
           </FormField>
           <FormField label="Proposed employment status" htmlFor="target-emp-status" required={isCrossCompany}>
-            <Select id="target-emp-status" required={isCrossCompany} disabled={busy} value={form.targetEmploymentStatusId ?? ""}
-              onChange={e => set("targetEmploymentStatusId", nullable(e.target.value))}>
-              <option value="">No change</option>
-              {opts.employmentStatuses.map(s => <option key={s.id} value={s.id}>{s.name}</option>)}
-            </Select>
+            <SearchableSelect id="target-emp-status" required={isCrossCompany} disabled={busy} value={form.targetEmploymentStatusId ?? ""}
+              onValueChange={nextValue => set("targetEmploymentStatusId", nullable(nextValue))} placeholder="No change"
+              options={opts.employmentStatuses.map(s => ({ value: s.id, label: s.name }))} />
           </FormField>
           <FormField label="Proposed supervisor" htmlFor="target-supervisor">
-            <Select id="target-supervisor" disabled={busy} value={form.targetReportsToEmployeeId ?? ""}
-              onChange={e => set("targetReportsToEmployeeId", nullable(e.target.value))}>
-              <option value="">No change</option>
-              {opts.supervisors.map(s => <option key={s.id} value={s.id}>{s.employeeNumber} · {s.name}</option>)}
-            </Select>
+            <SearchableSelect id="target-supervisor" disabled={busy} value={form.targetReportsToEmployeeId ?? ""}
+              onValueChange={nextValue => set("targetReportsToEmployeeId", nullable(nextValue))} placeholder="No change"
+              options={opts.supervisors.map(s => ({ value: s.id, label: `${s.employeeNumber} · ${s.name}` }))} />
           </FormField>
           <FormField label="Proposed work location" htmlFor="target-location">
-            <Select id="target-location" disabled={busy} value={form.targetWorkLocationId ?? ""}
-              onChange={e => set("targetWorkLocationId", nullable(e.target.value))}>
-              <option value="">No change</option>
-              {opts.workLocations.map(l => <option key={l.id} value={l.id}>{l.name}</option>)}
-            </Select>
+            <SearchableSelect id="target-location" disabled={busy} value={form.targetWorkLocationId ?? ""}
+              onValueChange={nextValue => set("targetWorkLocationId", nullable(nextValue))} placeholder="No change"
+              options={opts.workLocations.map(l => ({ value: l.id, label: l.name }))} />
           </FormField>
           <FormField label="Regularization date" htmlFor="target-reg-date">
             <Input id="target-reg-date" type="date" disabled={busy || isCrossCompany} value={dateValue(form.targetRegularizationDate)}
@@ -460,16 +445,14 @@ export default function EmployeeMovementsPage() {
         toolbar={
           <div className="grid gap-3 sm:grid-cols-4">
             <SearchInput label="Search movements" value={search} onChange={setSearch} placeholder="Search number, employee, type..." />
-            <Select aria-label="Filter by employee" value={filters.employeeId ?? ""}
-              onChange={e => setFilters(p => ({ ...p, employeeId: e.target.value || undefined }))}>
-              <option value="">All employees</option>
-              {(optionsQuery.data?.employees ?? []).map(e => <option key={e.id} value={e.id}>{e.employeeNumber} · {e.name}</option>)}
-            </Select>
-            <Select aria-label="Filter by movement type" value={filters.movementTypeId ?? ""}
-              onChange={e => setFilters(p => ({ ...p, movementTypeId: e.target.value || undefined }))}>
-              <option value="">All movement types</option>
-              {(optionsQuery.data?.movementTypes ?? []).map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
-            </Select>
+            <SearchableSelect aria-label="Filter by employee" value={filters.employeeId ?? ""}
+              onValueChange={nextValue => setFilters(p => ({ ...p, employeeId: nextValue || undefined }))}
+              placeholder="All employees"
+              options={(optionsQuery.data?.employees ?? []).map(e => ({ value: e.id, label: `${e.employeeNumber} · ${e.name}` }))} />
+            <SearchableSelect aria-label="Filter by movement type" value={filters.movementTypeId ?? ""}
+              onValueChange={nextValue => setFilters(p => ({ ...p, movementTypeId: nextValue || undefined }))}
+              placeholder="All movement types"
+              options={(optionsQuery.data?.movementTypes ?? []).map(t => ({ value: t.id, label: t.name }))} />
             <Select aria-label="Filter by status" value={filters.status ?? ""}
               onChange={e => setFilters(p => ({ ...p, status: e.target.value || undefined }))}>
               <option value="">All statuses</option>

@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -92,9 +93,9 @@ export default function Checklist({ record, company, manage, canAct, employeeId,
         </div>}
         {editing?.task === task.id && <form onSubmit={submit} className="grid gap-2 border-t pt-2">
           {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
-          {editing.action === "reassign" && <label className="grid gap-1">Assign to<Select required value={assigned} onChange={e => setAssigned(e.target.value)}>
-            <option value="">Select employee</option>{options.data?.employees.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
-          </Select></label>}
+          {editing.action === "reassign" && <label className="grid gap-1">Assign to<SearchableSelect required value={assigned} onValueChange={nextValue => setAssigned(nextValue)} aria-label="Assign to"
+            placeholder="Select employee"
+            options={options.data?.employees.map(item => ({ value: item.id, label: item.name }))} /></label>}
           {task.resolvedAtUtc && editing.action === "waive" && isSource(task) && <p className="text-sm text-muted-foreground">The previously verified source no longer qualifies.</p>}
           {options.error && editing.action === "reassign" && <Alert variant="destructive">{options.error.message}</Alert>}
           <label className="grid gap-1">{editing.action === "waive" ? "Waiver reason" : "Remarks"}<Input

@@ -1,3 +1,4 @@
+import { pickSearchOption } from "@/test/searchable-select"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
@@ -44,7 +45,7 @@ it("filters company contracts and cancels a draft with its row version", async (
   }))
   render(<MemoryRouter><QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}><EmploymentContractsPage /></QueryClientProvider></MemoryRouter>)
   await screen.findByRole("button", { name: "EC-001" })
-  fireEvent.change(screen.getByLabelText("Employee filter"), { target: { value: employeeId } })
+  await pickSearchOption(screen.getByLabelText("Employee filter"), /Alex Santos/)
   await waitFor(() => expect(calls.some(c => c.path.includes(`employeeId=${employeeId}`) && c.company === testCompany.id)).toBe(true))
   fireEvent.click(await screen.findByRole("button", { name: "EC-001" }))
   fireEvent.click(await screen.findByRole("button", { name: "Cancel draft" }))
@@ -99,7 +100,7 @@ it("confirms an approved contract with an uploaded signed document", async () =>
   fireEvent.click(await screen.findByRole("button", { name: "EC-001" }))
   expect(screen.getAllByText("See employee record").length).toBeGreaterThan(0)
   fireEvent.change(await screen.findByLabelText(/Signed date/), { target: { value: "2026-01-02" } })
-  fireEvent.change(screen.getByLabelText(/Signed document/), { target: { value: signedAttachmentId } })
+  await pickSearchOption(screen.getByLabelText(/Signed document/), "signed.pdf")
   fireEvent.click(screen.getByRole("button", { name: "Confirm signature" }))
   await waitFor(() => expect(confirmation).toMatchObject({ signedDate: "2026-01-02", signedAttachmentId, rowVersion: "AQID" }))
 })
@@ -135,10 +136,10 @@ it("prefills a Personnel contract draft from a Recruitment handoff without savin
 
   expect(await screen.findByText(/Recruitment details are prefilled/)).toBeTruthy()
   const dialog = screen.getByRole("dialog")
-  expect(dialog.querySelector<HTMLSelectElement>("#contract-employee")?.value).toBe(employeeId)
+  expect(dialog.querySelector<HTMLInputElement>("#contract-employee")?.value).toBe("E001 · Alex Santos")
   expect(dialog.querySelector<HTMLInputElement>("#startDate")?.value).toBe("2026-03-01")
-  expect(dialog.querySelector<HTMLSelectElement>("#contract-department")?.value).toBe(departmentId)
-  expect(dialog.querySelector<HTMLSelectElement>("#contract-position")?.value).toBe(positionId)
+  expect(dialog.querySelector<HTMLInputElement>("#contract-department")?.value).toBe("Recruitment")
+  expect(dialog.querySelector<HTMLInputElement>("#contract-position")?.value).toBe("Recruitment Specialist")
   expect(dialog.querySelector<HTMLInputElement>("#contract-title")?.value).toBe("Recruitment Specialist")
   expect(dialog.querySelector<HTMLTextAreaElement>("#contract-terms")?.value).toBe("Accepted offer terms")
   expect(dialog.querySelector<HTMLTextAreaElement>("#contract-remarks")?.value).toBe("Recruitment offer: OFR-012")

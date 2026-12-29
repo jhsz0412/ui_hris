@@ -10,7 +10,7 @@ import Dialog from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
 import { FormField } from "@/components/ui/form-field"
 import { PageHeader } from "@/components/ui/page-header"
-import { Select } from "@/components/ui/select"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { arrangementName, internalCareers } from "./careers-api"
 import { JobContent, JobFilters } from "./CareerContent"
@@ -111,10 +111,8 @@ function InternalOfferReview({ item, api, onClose, onUpdated }: {
       {offer.status === "Issued" && <>
         <Button type="button" disabled={busy} onClick={() => void respond(true)}>Accept offer</Button>
         <FormField label="Decline reason" htmlFor={`internal-offer-reason-${item.id}`}>
-          <Select id={`internal-offer-reason-${item.id}`} value={reasonId} onChange={event => setReasonId(event.target.value)}>
-            <option value="">Select a reason</option>
-            {offer.declineReasons.map(reason => <option key={reason.id} value={reason.id}>{reason.name}</option>)}
-          </Select>
+          <SearchableSelect id={`internal-offer-reason-${item.id}`} value={reasonId} onValueChange={setReasonId}
+            placeholder="Search decline reasons" options={offer.declineReasons.map(reason => ({ value: reason.id, label: reason.name }))} />
         </FormField>
         <Button type="button" variant="outline" disabled={busy || !reasonId} onClick={() => void respond(false)}>Decline offer</Button>
       </>}

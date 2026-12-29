@@ -1,11 +1,12 @@
+import { SearchableSelect, SearchableMultiSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
-import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { ScheduleDayRows } from "./ScheduleDayRows"
 import { schedulesApi, type Assignment, type Publication, type PublicationInput, type ScheduleEmployee } from "./scheduling-api"
@@ -61,13 +62,18 @@ function CompanySchedules({ company, write }: { company: string; write: boolean 
     <DirectorySurface title="Target employments">
       <div className="space-y-3 p-4">
         <div className="grid gap-3 sm:grid-cols-2">
-          <label>Department<Select value={department} disabled={busy} onChange={event => { setDepartment(event.target.value); setTargets(undefined); setPublication(undefined) }}>
-            <option value="">Choose employees directly</option>
-            {options.data.departments.map(group => <option key={group.id} value={group.id}>{group.name}</option>)}
-          </Select></label>
-          <label>Employees<Select multiple className="h-32" disabled={!!department || busy} value={employees} onChange={event => {
-            setEmployees(Array.from(event.target.selectedOptions, element => element.value)); setTargets(undefined); setPublication(undefined)
-          }}>{options.data.employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name} · {employee.number}</option>)}</Select></label>
+          <label>Department<SearchableSelect value={department} disabled={busy}
+            onValueChange={nextValue => { setDepartment(nextValue); setTargets(undefined); setPublication(undefined) }}
+            aria-label="Department" placeholder="Choose employees directly"
+            options={options.data.departments.map(group => ({ value: group.id, label: group.name }))} /></label>
+          <FormField label="Employees" htmlFor="schedule-target-employees">
+            <SearchableMultiSelect id="schedule-target-employees" disabled={!!department || busy} value={employees}
+            onValueChange={nextValue => {
+            setEmployees(nextValue); setTargets(undefined); setPublication(undefined)
+          }}
+              placeholder="Search employees"
+              options={options.data.employees.map(employee => ({ value: employee.id, label: `${employee.name} · ${employee.number}` }))} />
+          </FormField>
         </div>
         <Button variant="outline" disabled={busy || (!department && !employees.length)} onClick={() => { void run(async () => {
           setPublication(undefined)
@@ -78,11 +84,10 @@ function CompanySchedules({ company, write }: { company: string; write: boolean 
         </ul> : <p>No eligible employments in this selection.</p>)}
       </div>
     </DirectorySurface>
-    <DirectorySurface title="Effective-dated assignments" toolbar={<Select aria-label="View assignments for employee" className="w-auto" value={selected}
-      onChange={event => { setSelected(event.target.value); setEditing(undefined) }}>
-      <option value="">View an employee’s assignments</option>
-      {options.data.employees.map(employee => <option key={employee.id} value={employee.id}>{employee.name} · {employee.number}</option>)}
-    </Select>}>
+    <DirectorySurface title="Effective-dated assignments" toolbar={<SearchableSelect aria-label="View assignments for employee" className="w-auto" value={selected}
+      onValueChange={nextValue => { setSelected(nextValue); setEditing(undefined) }}
+      placeholder="View an employee’s assignments"
+      options={options.data.employees.map(employee => ({ value: employee.id, label: `${employee.name} · ${employee.number}` }))} />}>
       {assignments.error && <Alert variant="destructive">{assignments.error.message}</Alert>}
       {assignments.data?.length ? <DirectoryRows rows={assignments.data} label="Schedule assignments" columns={[
         { key: "from", label: "Effective from", primary: true, cell: row => row.effectiveFrom },
@@ -93,12 +98,12 @@ function CompanySchedules({ company, write }: { company: string; write: boolean 
           <Button variant="outline" size="sm" onClick={() => setEditing(row)}>Edit</Button> },
       ]} /> : <p className="p-4">{selected ? "No assignments to display." : "Choose an employee to see their assignments."}</p>}
       {write && (editing || !!targets?.length) && <form key={editing?.id ?? "new"} onSubmit={assign} className="grid gap-3 p-4 sm:grid-cols-2">
-        <label>Pattern revision<Select name="pattern" required defaultValue={editing?.patternVersionId ?? ""}>
-          <option value="">Choose pattern</option>
-          {editing && !options.data.patterns.some(row => row.revisionId === editing.patternVersionId) &&
-            <option value={editing.patternVersionId}>Keep assigned revision</option>}
-          {options.data.patterns.map(pattern => <option key={pattern.revisionId} value={pattern.revisionId}>{pattern.name} · Version {pattern.version}</option>)}
-        </Select></label>
+        <label>Pattern revision<SearchableSelect name="pattern" required defaultValue={editing?.patternVersionId ?? ""} aria-label="Pattern revision"
+          placeholder="Choose pattern"
+          options={[
+            ...(editing && !options.data.patterns.some(row => row.revisionId === editing.patternVersionId) ? [{ value: editing.patternVersionId, label: "Keep assigned revision" }] : []),
+            ...options.data.patterns.map(pattern => ({ value: pattern.revisionId, label: `${pattern.name} · Version ${pattern.version}` })),
+          ]} /></label>
         <label>Cycle day one<Input required name="anchor" type="date" defaultValue={editing?.cycleAnchorDate ?? options.data.localToday} /></label>
         <label>Effective from<Input required name="from" type="date" defaultValue={editing?.effectiveFrom ?? options.data.localToday} /></label>
         <label>Effective through<Input name="to" type="date" defaultValue={editing?.effectiveTo ?? ""} /></label>

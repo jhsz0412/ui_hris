@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -130,12 +131,12 @@ export default function ClearanceChecklist({ record, company, manage, canAct, em
     </div>}
 
     <div className={self ? "grid gap-2 sm:grid-cols-2" : "grid gap-2 sm:grid-cols-2 lg:grid-cols-4"}>
-      {!self && <label className="grid gap-1 text-sm">Responsible person<Select aria-label="Responsible person filter"
-        value={person} onChange={event => setPerson(event.target.value)}>
-        <option value="all">All responsible people</option>
-        {employeeId && <option value="mine">Assigned to me</option>}
-        {people.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
-      </Select></label>}
+      {!self && <label className="grid gap-1 text-sm">Responsible person<SearchableSelect aria-label="Responsible person filter" value={person} onValueChange={nextValue => setPerson(nextValue || "all")}
+        options={[
+          { value: "all", label: "All responsible people" },
+          ...(employeeId ? [{ value: "mine", label: "Assigned to me" }] : []),
+          ...people.map(([id, name]) => ({ value: id, label: name })),
+        ]} /></label>}
       <label className="grid gap-1 text-sm">Status<Select aria-label="Task status filter"
         value={status} onChange={event => setStatus(event.target.value)}>
         <option value="all">All statuses</option><option value="open">Open tasks</option><option value="Pending">Pending</option>
@@ -147,11 +148,12 @@ export default function ClearanceChecklist({ record, company, manage, canAct, em
         <option value="all">All categories</option>
         {categories.map(value => <option key={value} value={value}>{categoryLabel(value)}</option>)}
       </Select></label>
-      {!self && <label className="grid gap-1 text-sm">Department<Select aria-label="Responsible department filter"
-        value={department} onChange={event => setDepartment(event.target.value)}>
-        <option value="all">All departments</option>
-        {summaries.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </Select></label>}
+      {!self && <label className="grid gap-1 text-sm">Department<SearchableSelect aria-label="Responsible department filter" value={department}
+        onValueChange={nextValue => setDepartment(nextValue || "all")}
+        options={[
+          { value: "all", label: "All departments" },
+          ...summaries.map(item => ({ value: item.id, label: item.name })),
+        ]} /></label>}
     </div>
 
     {tasks.length === 0 && <p className="text-sm text-muted-foreground">No clearance tasks match these filters.</p>}
@@ -206,15 +208,12 @@ export default function ClearanceChecklist({ record, company, manage, canAct, em
         {editing?.task === task.id && <form onSubmit={submit} className="grid gap-2 border-t pt-2">
           {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
           {!self && editing.action === "reassign" && <>
-            <label className="grid gap-1">Assign to<Select required value={assigned} onChange={event => setAssigned(event.target.value)}>
-              <option value="">Select employee</option>
-              {options.data?.employees.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </Select></label>
-            <label className="grid gap-1">Responsible department<Select value={responsibleDepartment}
-              onChange={event => setResponsibleDepartment(event.target.value)}>
-              <option value="">No responsible department</option>
-              {options.data?.departments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-            </Select></label>
+            <label className="grid gap-1">Assign to<SearchableSelect required value={assigned} onValueChange={nextValue => setAssigned(nextValue)} aria-label="Assign to"
+              placeholder="Select employee"
+              options={options.data?.employees.map(item => ({ value: item.id, label: item.name }))} /></label>
+            <label className="grid gap-1">Responsible department<SearchableSelect value={responsibleDepartment} onValueChange={nextValue => setResponsibleDepartment(nextValue)}
+              aria-label="Responsible department" placeholder="No responsible department"
+              options={options.data?.departments.map(item => ({ value: item.id, label: item.name }))} /></label>
             {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
           </>}
           {degraded && editing.action === "waive" &&

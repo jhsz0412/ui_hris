@@ -9,7 +9,7 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
-import { Select } from "@/components/ui/select"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { arrangementName, publicCareers, type CareerStatus, type Confirmation } from "./careers-api"
 import { JobContent, JobFilters } from "./CareerContent"
 import { RecruitmentPages } from "./RecruitmentListControls"
@@ -269,10 +269,8 @@ function CandidateOffer() {
           setOffer(await jobOffersApi.candidateOffer(company, code.trim()))
         })}>Accept offer</Button>
         <FormField label="Decline reason" htmlFor="offer-decline-reason">
-          <Select id="offer-decline-reason" value={declineReasonId} onChange={event => setDeclineReasonId(event.target.value)}>
-            <option value="">Select a reason</option>
-            {offer.declineReasons.map(reason => <option key={reason.id} value={reason.id}>{reason.name}</option>)}
-          </Select>
+          <SearchableSelect id="offer-decline-reason" value={declineReasonId} onValueChange={setDeclineReasonId}
+            placeholder="Search decline reasons" options={offer.declineReasons.map(reason => ({ value: reason.id, label: reason.name }))} />
         </FormField>
         <Button type="button" variant="outline" disabled={busy || !declineReasonId} onClick={() => void act(async () => {
           const receipt = await jobOffersApi.respond(company, code.trim(), false, declineReasonId)

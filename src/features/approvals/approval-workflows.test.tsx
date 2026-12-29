@@ -1,3 +1,4 @@
+import { pickSearchOption } from "@/test/searchable-select"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import RoutePreviewDialog from "./RoutePreviewDialog"
@@ -67,7 +68,7 @@ it("previews a workflow version for the selected applicant and business date", a
   })
   render(<RoutePreviewDialog options={options} companyId="company-a" onClose={vi.fn()} />)
   fireEvent.change(screen.getByRole("combobox", { name: "Application type" }), { target: { value: "OVERTIME" } })
-  fireEvent.change(screen.getByRole("combobox", { name: "Applicant" }), { target: { value: "employee-1" } })
+  await pickSearchOption(screen.getByRole("combobox", { name: "Applicant" }), /Alex Santos/)
   fireEvent.click(screen.getByRole("button", { name: "Preview route" }))
 
   const result = within(await screen.findByRole("region", { name: "Resolved workflow" }))

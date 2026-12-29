@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -58,13 +59,13 @@ export default function RoutePreviewDialog({ options, companyId, onClose }: { op
         </div>
         <SearchInput label="Search applicants" value={search} onChange={setSearch} />
         <FormField label="Applicant" htmlFor={prefix + "applicant"} required>
-          <Select id={prefix + "applicant"} value={applicant} required onChange={event => {
-            setApplicant(event.target.value)
+          <SearchableSelect id={prefix + "applicant"} value={applicant} required
+            onValueChange={nextValue => {
+            setApplicant(nextValue)
             setResult(undefined)
-          }}>
-            <option value="">Choose employee</option>
-            {visibleEmployees.map(employee => <option key={employee.id} value={employee.id}>{employee.name} ({employee.code})</option>)}
-          </Select>
+          }}
+            placeholder="Choose employee"
+            options={visibleEmployees.map(employee => ({ value: employee.id, label: `${employee.name} (${employee.code})` }))} />
         </FormField>
       </fieldset>
       <div className="flex justify-end">

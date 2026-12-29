@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useMatch } from "react-router-dom"
@@ -10,7 +11,6 @@ import { EmptyState } from "@/components/ui/empty-state"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
-import { Select } from "@/components/ui/select"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
@@ -251,10 +251,11 @@ function Choice({ label, id, values, value, optional, change }: {
   label: string; id: string; values: Option[]; value: string; optional?: boolean; change: (value: string) => void
 }) {
   return <FormField label={label} htmlFor={id} required={!optional}>
-    <Select id={id} value={value} required={!optional} onChange={event => change(event.target.value)}>
-      <option value="">{optional ? "None" : "Select"}</option>
-      {value && !values.some(option => option.id === value) && <option value={value} disabled>Unavailable</option>}
-      {values.map(option => <option key={option.id} value={option.id}>{option.name}</option>)}
-    </Select>
+    <SearchableSelect id={id} value={value} required={!optional} onValueChange={nextValue => change(nextValue)}
+      placeholder={optional ? "None" : "Select"}
+      options={[
+        ...(value && !values.some(option => option.id === value) ? [{ value: value, label: "Unavailable", disabled: true }] : []),
+        ...values.map(option => ({ value: option.id, label: option.name })),
+      ]} />
   </FormField>
 }

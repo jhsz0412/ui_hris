@@ -1,3 +1,4 @@
+import { pickSearchOption } from "@/test/searchable-select"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
@@ -139,10 +140,10 @@ it("creates and cancels a draft employee movement with company scope and rowVers
 
   fireEvent.click(await screen.findByRole("button", { name: /New movement/i }))
   fireEvent.change(screen.getByLabelText(/Movement number/i), { target: { value: "MV-001" } })
-  fireEvent.change(screen.getByLabelText(/^Movement type/i), { target: { value: movementTypeId } })
-  fireEvent.change(screen.getByLabelText(/^Employee/i), { target: { value: employeeId } })
+  await pickSearchOption(screen.getByLabelText(/^Movement type/i), /Promotion/)
+  await pickSearchOption(screen.getByLabelText(/^Employee/i), /Alex Santos/)
   fireEvent.change(screen.getByLabelText(/Effective date/i), { target: { value: "2027-02-01" } })
-  fireEvent.change(screen.getByLabelText(/Proposed position/i), { target: { value: "pos-2" } })
+  await pickSearchOption(screen.getByLabelText(/Proposed position/i), "Manager")
   fireEvent.click(screen.getByRole("button", { name: /Create draft/i }))
 
   const rowButton = await screen.findByRole("button", { name: "MV-001" })

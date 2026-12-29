@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -51,13 +52,14 @@ function Editor({ company, pattern, close, saved }: { company: string; pattern?:
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
           {Array.from({ length: Math.max(0, Math.min(56, length)) }, (_, i) => i + 1).map(day =>
-            <label key={day}>Day {day}<Select required value={days[day] ?? ""} onChange={event => setDays(current => ({ ...current, [day]: event.target.value }))}>
-              <option value="">Choose shift or rest</option>
-              <option value="rest">Rest day</option>
-              {days[day] && days[day] !== "rest" && !choices.data?.some(shift => shift.revisionId === days[day]) &&
-                <option value={days[day]}>Keep previous shift revision</option>}
-              {choices.data?.map(shift => <option key={shift.revisionId} value={shift.revisionId}>{shift.code} · {shift.name}</option>)}
-            </Select></label>)}
+            <label key={day}>Day {day}<SearchableSelect required value={days[day] ?? ""}
+              onValueChange={nextValue => setDays(current => ({ ...current, [day]: nextValue }))} aria-label="Day"
+              placeholder="Choose shift or rest"
+              options={[
+                { value: "rest", label: "Rest day" },
+                ...(days[day] && days[day] !== "rest" && !choices.data?.some(shift => shift.revisionId === days[day]) ? [{ value: days[day], label: "Keep previous shift revision" }] : []),
+                ...(choices.data?.map(shift => ({ value: shift.revisionId, label: `${shift.code} · ${shift.name}` })) ?? []),
+              ]} /></label>)}
         </div>
       </fieldset>
       <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close} disabled={busy}>Cancel</Button>

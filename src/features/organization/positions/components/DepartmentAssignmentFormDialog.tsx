@@ -1,3 +1,4 @@
+import { FormSearchableSelect } from "@/components/ui/form-searchable-select"
 import { useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -8,7 +9,6 @@ import { Checkbox } from "@/components/ui/checkbox"
 import Dialog from "@/components/ui/dialog"
 import { FormField, Label } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
-import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { getDepartments } from "@/features/organization/departments/api/department-api"
 import { departmentsQueryKey } from "@/features/organization/departments/hooks/use-departments"
@@ -54,7 +54,7 @@ export default function DepartmentAssignmentFormDialog({ assignment, positions, 
     [positions, assignment?.positionId],
   )
 
-  const { register, handleSubmit, formState: { errors } } = useForm<DepartmentPositionFormInput>({
+  const { register, control, handleSubmit, formState: { errors } } = useForm<DepartmentPositionFormInput>({
     resolver: zodResolver(departmentPositionFormSchema),
     defaultValues: {
       departmentId: assignment?.departmentId ?? "",
@@ -126,14 +126,9 @@ export default function DepartmentAssignmentFormDialog({ assignment, positions, 
                 ? "Only active departments can receive new assignments."
                 : undefined}>
             {hasDepartmentSelect ? (
-              <Select id="assignment-department" disabled={saving || pairLocked} {...register("departmentId")}>
-                <option value="">Select a department</option>
-                {departmentOptions.map(department => (
-                  <option key={department.id} value={department.id}>
-                    {department.code ? `${department.code} · ` : ""}{department.name}{department.isActive ? "" : " (inactive)"}
-                  </option>
-                ))}
-              </Select>
+              <FormSearchableSelect id="assignment-department" disabled={saving || pairLocked} control={control} name="departmentId"
+                placeholder="Select a department"
+                options={departmentOptions.map(department => ({ value: department.id, label: `${department.code ? `${department.code} · ` : ""}${department.name}${department.isActive ? "" : " (inactive)"}` }))} />
             ) : (
               <Input id="assignment-department" placeholder="Department GUID" autoComplete="off"
                 disabled={saving || pairLocked} {...register("departmentId")}/>
@@ -141,14 +136,9 @@ export default function DepartmentAssignmentFormDialog({ assignment, positions, 
           </FormField>
           <FormField label="Position" htmlFor="assignment-position" error={errors.positionId?.message} required
             description="Only active positions can be assigned.">
-            <Select id="assignment-position" disabled={saving || pairLocked} {...register("positionId")}>
-              <option value="">Select a position</option>
-              {positionOptions.map(position => (
-                <option key={position.id} value={position.id}>
-                  {position.code ? `${position.code} · ` : ""}{position.title}{position.isActive ? "" : " (inactive)"}
-                </option>
-              ))}
-            </Select>
+            <FormSearchableSelect id="assignment-position" disabled={saving || pairLocked} control={control} name="positionId"
+              placeholder="Select a position"
+              options={positionOptions.map(position => ({ value: position.id, label: `${position.code ? `${position.code} · ` : ""}${position.title}${position.isActive ? "" : " (inactive)"}` }))} />
           </FormField>
         </div>
         {canReadDepartments && departments.isError && (

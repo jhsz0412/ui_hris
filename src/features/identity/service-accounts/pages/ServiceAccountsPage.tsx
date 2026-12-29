@@ -1,6 +1,8 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
+import { FormSearchableSelect } from "@/components/ui/form-searchable-select"
 import { DirectoryActions } from "@/components/directory/DirectoryActions"
 import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -52,19 +54,29 @@ function SecretBanner({ issued, onDismiss }: { issued: IssuedServiceCredential; 
 
 function CreateServiceAccountForm({ onCreated }: { onCreated: (issued: IssuedServiceCredential) => void }) {
   const canReadUsers = usePermission("identity.users.read")
+  const [ownerSearch, setOwnerSearch] = useState("")
+  const [ownerTerm, setOwnerTerm] = useState("")
+  const [ownerLabel, setOwnerLabel] = useState<string>()
+  useEffect(() => {
+    const timer = window.setTimeout(() => setOwnerTerm(ownerSearch.trim()), 250)
+    return () => window.clearTimeout(timer)
+  }, [ownerSearch])
   const users = useQuery({
-    queryKey: ["identity", "users-owners"],
-    queryFn: ({ signal }) => getUsers(1, signal),
+    queryKey: ["identity", "users-owners", ownerTerm],
+    queryFn: ({ signal }) => getUsers(1, signal, ownerTerm),
     enabled: canReadUsers,
     retry: false,
   })
-  const { register, handleSubmit, reset, formState: { errors } } = useForm({
+  const searching = ownerSearch.trim() !== ownerTerm || users.isPending
+  const ownerOptions = searching ? [] : users.data?.items.filter(user => user.isActive)
+    .map(user => ({ value: user.id, label: user.username })) ?? []
+  const { register, control, handleSubmit, reset, formState: { errors } } = useForm({
     resolver: zodResolver(createServiceAccountSchema),
     defaultValues: { name: "", description: "", ownerUserId: "" },
   })
   const create = useMutation({
     mutationFn: (values: CreateServiceAccountInput) => createServiceAccount(values),
-    onSuccess: issued => { reset(); onCreated(issued) },
+    onSuccess: issued => { reset(); setOwnerLabel(undefined); onCreated(issued) },
   })
   return (
     <Card>
@@ -78,13 +90,11 @@ function CreateServiceAccountForm({ onCreated }: { onCreated: (issued: IssuedSer
               <Input id="svc-name" {...register("name")}/>
             </FormField>
             <FormField label="Owner user" htmlFor="svc-owner" error={errors.ownerUserId?.message}>
-              {canReadUsers && users.data ? (
-                <Select id="svc-owner" {...register("ownerUserId")}>
-                  <option value="">Select owner</option>
-                  {users.data.items.filter(u => u.isActive).map(u => (
-                    <option key={u.id} value={u.id}>{u.username}</option>
-                  ))}
-                </Select>
+              {canReadUsers ? (
+                <FormSearchableSelect id="svc-owner" control={control} name="ownerUserId" placeholder="Search usernames"
+                  options={ownerOptions} onSearchChange={setOwnerSearch} selectedLabel={ownerLabel}
+                  onSelection={id => setOwnerLabel(ownerOptions.find(option => option.value === id)?.label)}
+                  emptyMessage={searching ? "Searching users…" : users.isError ? "Could not load users. Try another search." : "No matching active users."} />
               ) : (
                 <Input id="svc-owner" placeholder="Owner user GUID" {...register("ownerUserId")}/>
               )}
@@ -234,11 +244,9 @@ function ServiceAccountDetailPanel({ accountId, onRotated, onChanged, onClose }:
                   <option value="Department">Department</option>
                 </Select>
                 {g.scopeType === "Department" && (departments.data ? (
-                  <Select aria-label="Service department" className="w-auto"
-                    value={g.departmentId ?? ""} onChange={e => updateGrant(idx, "Department", e.target.value)}>
-                    <option value="">Select department</option>
-                    {departments.data.map(d => <option key={d.id} value={d.id}>{d.name}</option>)}
-                  </Select>
+                  <SearchableSelect aria-label="Service department" className="w-auto" value={g.departmentId ?? ""}
+                    onValueChange={nextValue => updateGrant(idx, "Department", nextValue)} placeholder="Select department"
+                    options={departments.data.map(d => ({ value: d.id, label: d.name }))} />
                 ) : (
                   <Input aria-label="Service department ID" className="w-60" placeholder="Department GUID"
                     value={g.departmentId ?? ""} onChange={e => updateGrant(idx, "Department", e.target.value)}/>

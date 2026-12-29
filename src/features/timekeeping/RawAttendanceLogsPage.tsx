@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Fingerprint } from "lucide-react"
@@ -82,14 +83,9 @@ function RawAttendanceForCompany({ company }: { company: string }) {
       title="Raw Attendance Logs"
       summary={`${total} ${total === 1 ? "transaction" : "transactions"} · Read-only raw punches`}
       toolbar={<>
-        <Select aria-label="Filter by employee" className="h-9 w-full sm:w-64" value={employeeId}
-          onChange={event => { setEmployeeId(event.target.value); setPage(1) }}>
-          <option value="">All employees</option>
-          {(options.data?.employees ?? []).map(employee => <option key={employee.id} value={employee.id}>
-            {employee.name} ({employee.employeeNumber})
-            {employee.biometricsId ? ` · ${employee.biometricsId}` : ""}
-          </option>)}
-        </Select>
+        <SearchableSelect aria-label="Filter by employee" className="w-full sm:w-64" inputClassName="h-9" value={employeeId}
+          onValueChange={nextValue => { setEmployeeId(nextValue); setPage(1) }} placeholder="All employees"
+          options={(options.data?.employees ?? []).map(employee => ({ value: employee.id, label: `${employee.name} (${employee.employeeNumber}) ${employee.biometricsId ? ` · ${employee.biometricsId}` : ""}` }))} />
         <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
           From
           <Input aria-label="From date" type="date" className="h-9 w-40" value={fromDate}

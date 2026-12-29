@@ -1,3 +1,4 @@
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -6,7 +7,6 @@ import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
-import { Select } from "@/components/ui/select"
 import { balanceApi, type Balance, type Period } from "./leave-balance-api"
 import { BalanceTable } from "./MyLeaveBalancesPage"
 import { useLeaveCompany } from "./use-leave-company"
@@ -63,10 +63,9 @@ function BalanceEditor({ company, editor, options, refresh, close }: {
       refresh()
     }}>
       <label className="block" htmlFor={id + "type"}>Leave type</label>
-      <Select id={id + "type"} name="type" defaultValue={period?.leaveTypeId ?? ""} disabled={!!period} required>
-        <option value="">Select leave type</option>
-        {options.leaveTypes.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </Select>
+      <SearchableSelect id={id + "type"} name="type" defaultValue={period?.leaveTypeId ?? ""} disabled={!!period} required
+        placeholder="Select leave type"
+        options={options.leaveTypes.map(item => ({ value: item.id, label: item.name }))} />
       <label className="block" htmlFor={id + "name"}>Period name</label>
       <Input id={id + "name"} name="name" maxLength={100} defaultValue={period?.name} required />
       <label className="block" htmlFor={id + "start"}>Start date</label>
@@ -89,20 +88,15 @@ function BalanceEditor({ company, editor, options, refresh, close }: {
   }}>
     {balance ? <p>{balance.employeeName} · {balance.leaveTypeName} · {balance.leavePeriodName}</p> : <>
       <label className="block" htmlFor={id + "employee"}>Employee</label>
-      <Select id={id + "employee"} name="employee" required>
-        <option value="">Select employee</option>
-        {options.employees.map(item => <option key={item.id} value={item.id}>{item.name} · {item.employeeNumber}</option>)}
-      </Select>
+      <SearchableSelect id={id + "employee"} name="employee" required placeholder="Select employee"
+        options={options.employees.map(item => ({ value: item.id, label: `${item.name} · ${item.employeeNumber}` }))} />
       <label className="block" htmlFor={id + "type"}>Leave type</label>
-      <Select id={id + "type"} value={type} onChange={event => setType(event.target.value)} required>
-        <option value="">Select leave type</option>
-        {types.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </Select>
+      <SearchableSelect id={id + "type"} value={type} onValueChange={nextValue => setType(nextValue)} required
+        placeholder="Select leave type"
+        options={types.map(item => ({ value: item.id, label: item.name }))} />
       <label className="block" htmlFor={id + "period"}>Leave period</label>
-      <Select key={type} id={id + "period"} name="period" required>
-        <option value="">Select leave period</option>
-        {options.periods.filter(item => item.leaveTypeId === type).map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
-      </Select>
+      <SearchableSelect key={type} id={id + "period"} name="period" required placeholder="Select leave period"
+        options={options.periods.filter(item => item.leaveTypeId === type).map(item => ({ value: item.id, label: item.name }))} />
     </>}
     <label className="block" htmlFor={id + "days"}>Days</label>
     <Input id={id + "days"} name="days" type="number" step="0.01" min={kind === "grants" ? 0.01 : -100000} max={100000} required />
@@ -156,10 +150,9 @@ function CompanyBalances({ company, canWrite }: { company: string; canWrite: boo
       ]} /> : <p className="p-4">No leave periods.</p>}
     </DirectorySurface>
     <DirectorySurface title="Employee balances" toolbar={<div className="flex flex-wrap items-center gap-2">
-      <Select aria-label="Filter by employee" className="w-auto" value={employee} onChange={event => setEmployee(event.target.value)}>
-        <option value="">All employees</option>
-        {options.data.employees.map(item => <option key={item.id} value={item.id}>{item.name} · {item.employeeNumber}</option>)}
-      </Select>
+      <SearchableSelect aria-label="Filter by employee" className="w-auto" value={employee}
+        onValueChange={nextValue => setEmployee(nextValue)} placeholder="All employees"
+        options={options.data.employees.map(item => ({ value: item.id, label: `${item.name} · ${item.employeeNumber}` }))} />
       {canWrite && <Button onClick={() => setEditor({ kind: "grants" })}>Opening grant</Button>}
     </div>}>
       <BalanceTable rows={balances.data} action={balance => <div className="flex gap-2">
