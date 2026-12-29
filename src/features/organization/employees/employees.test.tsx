@@ -1314,14 +1314,14 @@ it("pages through the employee directory with server-side query parameters", asy
   expect(await screen.findByText("Employee 001")).toBeTruthy()
   expect(screen.getByText("Employee 020")).toBeTruthy()
   expect(screen.queryByText("Employee 021")).toBeNull()
-  expect(screen.getByText("Page 1 · 26 total")).toBeTruthy()
+  expect(screen.getByText("Showing 1–20 of 26")).toBeTruthy()
   expect(screen.getByText("26 employees")).toBeTruthy()
 
-  fireEvent.click(screen.getByRole("button", { name: "Next" }))
+  fireEvent.click(screen.getByRole("button", { name: "Page 2" }))
   expect(await screen.findByText("Employee 021")).toBeTruthy()
   expect(screen.getByText("Employee 026")).toBeTruthy()
   expect(screen.queryByText("Employee 001")).toBeNull()
-  expect(screen.getByText("Page 2 · 26 total")).toBeTruthy()
+  expect(screen.getByText("Showing 21–26 of 26")).toBeTruthy()
   await waitFor(() => {
     const calls = callsTo(api, "/api/organization/employees/directory", "GET")
     const params = directorySearch(calls.at(-1)!)
@@ -1332,7 +1332,7 @@ it("pages through the employee directory with server-side query parameters", asy
   fireEvent.change(screen.getByLabelText("Rows per page"), { target: { value: "50" } })
   expect(await screen.findByText("Employee 001")).toBeTruthy()
   expect(screen.getByText("Employee 026")).toBeTruthy()
-  expect(screen.getByText("Page 1 · 26 total")).toBeTruthy()
+  expect(screen.getByText("Showing 1–26 of 26")).toBeTruthy()
   await waitFor(() => {
     const calls = callsTo(api, "/api/organization/employees/directory", "GET")
     const params = directorySearch(calls.at(-1)!)

@@ -245,13 +245,17 @@ the user can act (for example, "Create role").
 
 ### Pagination (`pagination.tsx`)
 
-Props: `page`, `pageSize`, `total`, `onChange`.
+Props: `page`, `pageSize`, `total`, `onChange`, and optional `label` to distinguish
+multiple pagers on the same screen.
 
-- Computes page count safely (`pageSize` clamped to at least 1).
-- Uses `nav aria-label="Pagination"`, explicit button types, disabled boundary
-  states, decorative icons hidden from assistive tech, and `aria-live="polite"`
-  on the "Page X · Y total" status.
-- Only render it when the data source is genuinely server-paginated.
+- Show the inclusive record range and total, for example “Showing 26–50 of 148”.
+  Announce the range and current page through a polite live region.
+- Keep Previous and Next available at every width when there is another page.
+  Show a compact page-number window on wider screens, mark the current page,
+  and offer direct page entry when there are more than seven pages.
+- Use this component when the paginated API provides a total. For APIs that
+  provide only a continuation or `hasMore` flag, use Previous and Next based on
+  the available page information.
 
 ### Directory components (`src/components/directory/`)
 

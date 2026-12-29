@@ -457,10 +457,10 @@ it("pages through the user directory using PageResult total", async () => {
     .mockResolvedValueOnce(page("First")).mockResolvedValueOnce(page("Last"))
   stubApi(api)
   start("/users")
-  fireEvent.click(await screen.findByText("Next"))
+  fireEvent.click(await screen.findByRole("button", { name: "Next" }))
   expect(await screen.findByText("Last")).toBeTruthy()
-  expect(screen.getByText("Page 2 · 26 total")).toBeTruthy()
-  expect(screen.getByText("Next").hasAttribute("disabled")).toBe(true)
+  expect(screen.getByText("Showing 26 of 26")).toBeTruthy()
+  expect(screen.getByRole("button", { name: "Next" }).hasAttribute("disabled")).toBe(true)
   expect(new URL(api.mock.calls[2][0]).search).toBe("?page=2&pageSize=25")
 })
 

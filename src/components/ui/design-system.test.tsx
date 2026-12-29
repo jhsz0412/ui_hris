@@ -128,7 +128,8 @@ it("paginates with safe boundaries and live page status", () => {
   const next = screen.getByRole("button", { name: "Next" })
   expect(previous.hasAttribute("disabled")).toBe(true)
   expect(next.hasAttribute("disabled")).toBe(false)
-  expect(screen.getByText("Page 1 · 26 total").getAttribute("aria-live")).toBe("polite")
+  expect(screen.getByText("Showing 1–25 of 26").getAttribute("aria-live")).toBe("polite")
+  expect(screen.getByRole("button", { name: "Page 1" }).getAttribute("aria-current")).toBe("page")
 
   fireEvent.click(next)
   expect(onChange).toHaveBeenCalledWith(2)
@@ -136,6 +137,31 @@ it("paginates with safe boundaries and live page status", () => {
   rerender(<Pagination page={2} pageSize={25} total={26} onChange={onChange}/>)
   expect(screen.getByRole("button", { name: "Previous" }).hasAttribute("disabled")).toBe(false)
   expect(screen.getByRole("button", { name: "Next" }).hasAttribute("disabled")).toBe(true)
+  expect(screen.getByText("Showing 26 of 26")).toBeTruthy()
+})
+
+it("jumps directly to a page and rejects destinations outside the result set", () => {
+  const onChange = vi.fn()
+  const { rerender } = render(<Pagination page={15} pageSize={25} total={750} onChange={onChange} />)
+
+  fireEvent.click(screen.getByRole("button", { name: "Page 30" }))
+  expect(onChange).toHaveBeenLastCalledWith(30)
+  expect(screen.queryByRole("button", { name: "Page 5" })).toBeNull()
+
+  const destination = screen.getByRole("spinbutton", { name: "Go to page" })
+  fireEvent.change(destination, { target: { value: "31" } })
+  expect(screen.getByRole("button", { name: "Go to selected page" }).hasAttribute("disabled")).toBe(true)
+  fireEvent.keyDown(destination, { key: "Enter" })
+  expect(onChange).toHaveBeenCalledTimes(1)
+
+  fireEvent.change(destination, { target: { value: "5" } })
+  fireEvent.keyDown(destination, { key: "Enter" })
+  expect(onChange).toHaveBeenLastCalledWith(5)
+
+  rerender(<Pagination page={15} pageSize={25} total={51} onChange={onChange} />)
+  expect(screen.getByText("No results on this page")).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "Previous" }))
+  expect(onChange).toHaveBeenLastCalledWith(3)
 })
 
 it("connects labels, descriptions, and errors through shared form primitives", () => {

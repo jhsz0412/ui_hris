@@ -278,12 +278,8 @@ function UserDetailPanel({ user, onChanged, onClose }: { user: User; onChanged: 
                 </li>)}
               </ul>
               {!sessions.data.items.length && <p className="text-sm text-muted-foreground">No sessions recorded.</p>}
-              {sessions.data.total > identityPageSize && <div className="flex items-center justify-between text-xs">
-                <Button variant="outline" size="xs" disabled={sessionPage <= 1} onClick={() => setSessionPage(p => p - 1)}>Previous</Button>
-                <span>Page {sessionPage}</span>
-                <Button variant="outline" size="xs" disabled={sessionPage * identityPageSize >= sessions.data.total}
-                  onClick={() => setSessionPage(p => p + 1)}>Next</Button>
-              </div>}
+              {(sessions.data.total > identityPageSize || sessionPage > 1) && <Pagination label="User session pagination"
+                page={sessionPage} pageSize={identityPageSize} total={sessions.data.total} onChange={setSessionPage} />}
             </>}
         </div>}
       </div>
