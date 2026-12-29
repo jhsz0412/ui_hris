@@ -66,7 +66,8 @@ export function sendUpload(
       const headers = new Headers()
       const contentType = xhr.getResponseHeader("Content-Type")
       if (contentType) headers.set("Content-Type", contentType)
-      resolve(new Response(xhr.responseText, {
+      const body = [204, 205, 304].includes(xhr.status) ? null : xhr.responseText
+      resolve(new Response(body, {
         status: xhr.status,
         statusText: xhr.statusText,
         headers,

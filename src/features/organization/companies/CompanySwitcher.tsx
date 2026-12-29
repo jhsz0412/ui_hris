@@ -71,7 +71,7 @@ export default function CompanySwitcher({ compact = false }: { compact?: boolean
   const toggle = (id: string, checked: boolean) => companyContext.selectMany(
     checked ? [...companyIds, id] : companyIds.filter(selectedId => selectedId !== id),
   )
-  return <div className="relative">
+  return <div className="relative shrink-0">
     <Button ref={triggerRef} type="button" variant="ghost" size={compact ? "icon-xs" : "icon-sm"} disabled={companies.isPending}
         aria-label={`Company selector, ${count} selected`} aria-expanded={open} aria-haspopup="dialog"
       title={`${count} ${count === 1 ? "company" : "companies"} selected`} onClick={() => setOpen(value => !value)}>

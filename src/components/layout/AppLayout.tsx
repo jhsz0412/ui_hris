@@ -29,7 +29,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const closeButtonRef = useRef<HTMLButtonElement>(null)
   const sidebarRef = useRef<HTMLElement>(null)
   const navigationEnabled = !!account && !account.mustChangePassword
-  const company = companies?.find(item => item.id === companyId)
+  const company = companyIds.length === 1 ? companies?.find(item => item.id === companyId) : undefined
+  const sidebarLogoSize = collapsed ? "size-9 md:size-6" : "size-9"
 
   useEffect(() => {
     try { window.localStorage.setItem(collapsedStorageKey, String(collapsed)) } catch { /* Sidebar still works for this session. */ }
@@ -81,19 +82,19 @@ export default function AppLayout({ children }: { children: ReactNode }) {
           <Button ref={closeButtonRef} type="button" variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground hover:bg-surface-hover md:hidden"
             aria-label="Close navigation" onClick={() => setMobileOpen(false)}><X /></Button>
         </div>
-        <div className={cn("flex min-w-0 items-center justify-center gap-2", collapsed && "md:gap-1 md:group-hover/sidebar:gap-2")}>
-          {companyIds.length === 1 && company?.logoUrl
-            ? <CompanyLogo logoUrl={company.logoUrl} name={company.displayName} className={cn("size-9 shrink-0 rounded-lg bg-card", collapsed && "md:size-6 md:group-hover/sidebar:size-9")} />
-            : <span className={cn("flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-base font-bold text-primary", collapsed && "md:size-6 md:group-hover/sidebar:size-9")} role="img" aria-label="HRIS logo">H</span>}
-          <strong className={cn("max-w-full truncate text-lg font-bold text-primary", collapsed && "md:hidden md:group-hover/sidebar:inline")}>{companyIds.length === 1 ? company?.displayName ?? "HRIS" : "HRIS"}</strong>
+        <div className={cn("flex min-w-0 items-center justify-center gap-2", collapsed && "md:gap-0.5 md:group-hover/sidebar:gap-2")}>
+          {company?.logoUrl
+            ? <CompanyLogo logoUrl={company.logoUrl} name={company.displayName} className={cn("shrink-0 rounded-lg bg-card", sidebarLogoSize)} />
+            : <span className={cn("flex shrink-0 items-center justify-center rounded-lg bg-primary/10 text-base font-bold text-primary", sidebarLogoSize)} role="img" aria-label="HRIS logo">H</span>}
+          <strong className={cn("min-w-0 truncate text-lg font-bold text-primary", collapsed && "md:hidden md:group-hover/sidebar:inline")}>{company?.displayName ?? "HRIS"}</strong>
           <CompanySwitcher compact={collapsed} />
         </div>
       </div>
       <SidebarNavigation enabled={navigationEnabled} collapsed={collapsed} onNavigate={() => setMobileOpen(false)} />
       <div className={cn("mt-auto border-t border-border p-3", collapsed && "md:px-2")}>
         <div className={cn("flex min-w-0 items-center gap-2 rounded-lg bg-primary/5 px-3 py-3", collapsed && "md:justify-center md:px-1 md:group-hover/sidebar:justify-start md:group-hover/sidebar:px-3")}>
-          {companyIds.length === 1 && companies?.find(company => company.id === companyIds[0])?.logoUrl
-            ? <CompanyLogo logoUrl={companies.find(company => company.id === companyIds[0])?.logoUrl ?? null} name={companies.find(company => company.id === companyIds[0])?.displayName ?? "Company"} className="size-8 shrink-0 rounded-lg bg-card" />
+          {company?.logoUrl
+            ? <CompanyLogo logoUrl={company.logoUrl} name={company.displayName} className="size-8 shrink-0 rounded-lg bg-card" />
             : <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary text-sm font-bold text-primary-foreground">H</span>}
           <span className={cn("min-w-0", collapsed && "md:hidden md:group-hover/sidebar:block")}><span className="block truncate text-xs font-semibold text-foreground">HRIS</span><span className="block truncate text-[10px] text-muted-foreground">People operations</span></span>
         </div>

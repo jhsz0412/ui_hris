@@ -194,6 +194,75 @@ it("restores page scrolling when an open mobile sidebar switches to desktop", as
   expect(document.body.style.overflow).toBe("")
 })
 
+it("confirms a 204 logo upload and shows the new logo through sidebar toggles", async () => {
+  const logoPath = `/api/companies/${defaultCompany.id}/logo`
+  const company = { ...defaultCompany, legalName: "Default Company Inc.", isActive: true,
+    country: "PH", currency: "PHP", timeZone: "Asia/Manila", rowVersion: "before", logoUrl: null }
+  let uploaded = false
+  let finishUpload!: () => void
+  let finishRefresh!: () => void
+  const refresh = new Promise<void>(resolve => { finishRefresh = resolve })
+  class LogoUploadRequest {
+    status = 204
+    statusText = "No Content"
+    responseText = ""
+    upload = {}
+    onload?: () => void
+    open = vi.fn()
+    setRequestHeader = vi.fn()
+    getResponseHeader = () => null
+    send() { finishUpload = () => { uploaded = true; this.onload?.() } }
+  }
+  vi.stubGlobal("XMLHttpRequest", LogoUploadRequest)
+  const createObjectURL = vi.fn(() => `blob:logo-${crypto.randomUUID()}`)
+  vi.stubGlobal("URL", Object.assign(class extends URL {}, { createObjectURL, revokeObjectURL: vi.fn() }))
+  vi.stubGlobal("fetch", vi.fn(async (input: string, options?: RequestInit) => {
+    const { pathname } = new URL(input)
+    if (pathname === "/api/users/me") return Response.json({ ...profile, permissions: ["companies.read", "companies.manage"] })
+    if (pathname === "/api/navigation/tree") return Response.json(sampleNavigationTree)
+    if (pathname === "/api/companies" || pathname === "/api/companies/available") {
+      if (uploaded) {
+        await refresh
+        return Response.json([{ ...company, logoUrl: logoPath, rowVersion: "after" }])
+      }
+      return Response.json([company])
+    }
+    if (pathname === `/api/companies/${company.id}` && options?.method === "PUT") {
+      expect(JSON.parse(String(options.body)).rowVersion).toBe("after")
+      return Response.json(company)
+    }
+    return new Response(null, { status: 404 })
+  }))
+  store.dispatch(signedIn(session()))
+  start("/organization/companies")
+
+  fireEvent.click(await screen.findByRole("button", { name: "More actions for Default Company" }))
+  fireEvent.click(await screen.findByRole("menuitem", { name: "Edit company" }))
+  const editor = within(screen.getByRole("dialog", { name: "Edit company" }))
+  const file = new File(["logo"], "company.png", { type: "image/png" })
+  fireEvent.change(editor.getByLabelText(/Upload PNG or JPEG/), { target: { files: [file] } })
+  expect(await editor.findByText("Uploading logo…")).toBeTruthy()
+  act(() => finishUpload())
+  expect(await editor.findByText("Logo uploaded successfully.")).toBeTruthy()
+  expect(editor.queryByText("Uploading logo…")).toBeNull()
+  expect(editor.getByRole("img", { name: "Default Company logo" })).toBeTruthy()
+
+  const sidebar = within(screen.getByRole("complementary", { name: "Application sidebar" }))
+  const headerLogo = sidebar.getAllByRole("img", { name: "Default Company logo" })[0]
+  const source = headerLogo.getAttribute("src")
+  expect(source).toMatch(/^blob:/)
+  fireEvent.click(sidebar.getByRole("button", { name: "Collapse sidebar" }))
+  fireEvent.click(sidebar.getByRole("button", { name: "Expand sidebar" }))
+  expect(sidebar.getAllByRole("img", { name: "Default Company logo" })[0]).toBe(headerLogo)
+  expect(headerLogo.getAttribute("src")).toBe(source)
+
+  finishRefresh()
+  const save = editor.getByRole<HTMLButtonElement>("button", { name: "Save company" })
+  await waitFor(() => expect(save.disabled).toBe(false))
+  fireEvent.click(save)
+  await waitFor(() => expect(screen.queryByRole("dialog", { name: "Edit company" })).toBeNull())
+})
+
 it("sends users who must change their password to Account", async () => {
   store.dispatch(signedIn(session()))
   stubApi(vi.fn().mockResolvedValueOnce(Response.json({ ...profile, mustChangePassword: true })))

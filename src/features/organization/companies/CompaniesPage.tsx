@@ -19,12 +19,28 @@ import CompanyMemberships from "./CompanyMemberships"
 
 const blank: Company = { id: "", code: "", legalName: "", displayName: "", address: "", country: "PH", currency: "PHP", timeZone: "Asia/Manila", isActive: true, rowVersion: "", logoUrl: null }
 const fields = [ ["code", "Code"], ["legalName", "Legal name"], ["displayName", "Display name"], ["address", "Address"], ["country", "Country (two-letter code)"], ["currency", "Currency (three-letter code)"], ["timeZone", "Time zone"]] as const
+const managementCompaniesKey = ["companies", "management"] as const
+
+async function changeCompanyLogo({ companyId, file }: { companyId: string; file?: File }) {
+  const path = `/api/companies/${companyId}/logo`
+  const signal = AbortSignal.timeout(30_000)
+  try {
+    if (!file) return await apiRequest<void>(path, { method: "DELETE", companyId, signal })
+    const form = new FormData()
+    form.append("File", file)
+    return await apiUpload<void>(path, form, { method: "PUT", companyId, signal })
+  } catch (error) {
+    if (signal.aborted) throw new Error("The logo request timed out. Check the current logo before trying again.", { cause: error })
+    throw error
+  }
+}
+
 export default function CompaniesPage() {
   const client = useQueryClient()
   const canManage = usePermission("companies.manage")
   const canCreate = usePermission("identity.group.write")
   const canMembers = usePermission("identity.users.read")
-  const companies = useQuery({ queryKey: ["companies", "management"], queryFn: () => apiRequest<Company[]>("/api/companies") })
+  const companies = useQuery({ queryKey: managementCompaniesKey, queryFn: ({ signal }) => apiRequest<Company[]>("/api/companies", { signal }) })
   const [editing, setEditing] = useState<Company | null>(null)
   const [deleting, setDeleting] = useState<Company | null>(null)
   const [viewing, setViewing] = useState<Company | null>(null)
@@ -38,20 +54,31 @@ export default function CompaniesPage() {
   }), onSuccess: async () => { setEditing(null); await client.invalidateQueries({ queryKey: ["companies"] }) } })
   const remove = useMutation({ mutationFn: (company: Company) => apiRequest("/api/companies/" + company.id, { method: "DELETE" }),
     onSuccess: async () => { setDeleting(null); await client.invalidateQueries({ queryKey: ["companies"] }) } })
-  const uploadLogo = useMutation({ mutationFn: async ({ companyId, file }: { companyId: string; file: File }) => {
-    const form = new FormData(); form.append("File", file)
-    return apiUpload<void>(`/api/companies/${companyId}/logo`, form, { companyId, method: "PUT" })
-  }, onSuccess: async (_result, variables) => {
-    setEditing(current => current ? { ...current, logoUrl: `/api/companies/${variables.companyId}/logo` } : current)
-    await client.invalidateQueries({ queryKey: ["companies"] }); await client.invalidateQueries({ queryKey: ["company-logo"] })
+  const logoChange = useMutation({ mutationFn: changeCompanyLogo, onSuccess: (_result, { companyId, file }) => {
+    const path = `/api/companies/${companyId}/logo`
+    const logoUrl = file ? path : null
+    const logoKey = ["company-logo", path]
+    const companiesFilter = { queryKey: ["companies"] }
+    void client.cancelQueries({ queryKey: logoKey, exact: true })
+    void client.cancelQueries(companiesFilter)
+    const previous = client.getQueryData<Company[]>(managementCompaniesKey)?.find(company => company.id === companyId)
+    client.setQueryData<Blob | null>(logoKey, file ?? null)
+    client.setQueriesData<Company[]>(companiesFilter, rows => rows?.map(company => company.id === companyId ? { ...company, logoUrl } : company))
+    setEditing(current => current?.id === companyId ? { ...current, logoUrl } : current)
+
+    void client.invalidateQueries(companiesFilter).then(() => {
+      const updated = client.getQueryData<Company[]>(managementCompaniesKey)?.find(company => company.id === companyId)
+      // Logo changes advance the row version. Preserve conflict detection if the company details also changed.
+      if (previous && updated && updated.isActive === previous.isActive && fields.every(([key]) => updated[key] === previous[key])) {
+        setEditing(current => current?.id === companyId && current.rowVersion === previous.rowVersion
+          ? { ...current, rowVersion: updated.rowVersion } : current)
+      }
+    })
   } })
-  const removeLogo = useMutation({ mutationFn: (companyId: string) => apiRequest<void>(`/api/companies/${companyId}/logo`, { method: "DELETE", companyId }),
-    onSuccess: async (_result, companyId) => {
-      setEditing(current => current?.id === companyId ? { ...current, logoUrl: null } : current)
-      await client.invalidateQueries({ queryKey: ["companies"] }); await client.invalidateQueries({ queryKey: ["company-logo"] })
-    } })
+  const logoControlsDisabled = logoChange.isPending || save.isPending
+  const saveDisabled = logoControlsDisabled || (logoChange.isSuccess && companies.isFetching)
   return <div className="space-y-6">
-    <PageHeader title="Companies" description="Manage your companies and their authorized access." actions={canManage && canCreate && <Button onClick={() => { save.reset(); setEditing({ ...blank }) }}><Plus size={16} aria-hidden="true"/> Add company</Button>} />
+    <PageHeader title="Companies" description="Manage your companies and their authorized access." actions={canManage && canCreate && <Button onClick={() => { save.reset(); logoChange.reset(); setEditing({ ...blank }) }}><Plus size={16} aria-hidden="true"/> Add company</Button>} />
     {companies.isPending && <p role="status">Loading companies…</p>}
     {companies.isError && <Alert variant="destructive">{companies.error.message}<Button onClick={() => void companies.refetch()}>Retry</Button></Alert>}
     {companies.data && <DirectorySurface title="Company directory"
@@ -73,7 +100,7 @@ export default function CompaniesPage() {
         { key: "region", label: "Country / currency", width: "10rem", cell: company => `${company.country} / ${company.currency}` },
         { key: "state", label: "State", width: "6rem", cell: company => <DirectoryState active={company.isActive}/> },
         { key: "actions", label: "Actions", width: "5rem", actions: true, cell: company => <DirectoryActions label={company.displayName} onView={() => setViewing(company)} actions={canManage ? [
-          { label: "Edit company", icon: <Pencil/>, onClick: () => { save.reset(); setEditing({ ...company }) } },
+          { label: "Edit company", icon: <Pencil/>, onClick: () => { save.reset(); logoChange.reset(); setEditing({ ...company }) } },
           { label: "Delete company", icon: <Trash2/>, destructive: true, onClick: () => { remove.reset(); setDeleting(company) } },
         ] : []}/> },
       ]}/> : <div className="p-5"><EmptyState title={companies.data.length ? "No matching results." : "No companies yet."}
@@ -88,24 +115,24 @@ export default function CompaniesPage() {
         <div><dt className="mb-1 text-xs text-muted-foreground">State</dt><dd><DirectoryState active={viewing.isActive}/></dd></div>
       </dl>
     </Dialog>}
-    {editing && <Dialog title={editing.id ? "Edit company" : "Add company"} onClose={() => { if (!save.isPending) setEditing(null) }}>
-      <form className="space-y-4" onSubmit={event => { event.preventDefault(); save.mutate(editing) }}>
+    {editing && <Dialog title={editing.id ? "Edit company" : "Add company"} onClose={() => { if (!logoControlsDisabled) setEditing(null) }}>
+      <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (!saveDisabled) save.mutate(editing) }}>
         {fields.map(([key, label]) => <label key={key} className="block space-y-1 text-sm">{label}<Input required={key !== "address"} value={editing[key] ?? ""} onChange={event => setEditing({ ...editing, [key]: event.target.value })} /></label>)}
         {editing.id && <section className="space-y-2 rounded-lg border border-border p-3" aria-label="Company logo management">
           <h3 className="text-sm font-semibold">Company logo</h3>
           <div className="flex items-center gap-3"><CompanyLogo logoUrl={editing.logoUrl} name={editing.displayName || "Company"} className="size-14 rounded-md" />
-            <label className="min-w-0 flex-1 space-y-1 text-sm">Upload PNG or JPEG (up to 2 MB)<Input type="file" accept="image/png,image/jpeg" disabled={uploadLogo.isPending} onChange={event => {
-              const file = event.target.files?.[0]; if (file) uploadLogo.mutate({ companyId: editing.id, file }); event.target.value = ""
+            <label className="min-w-0 flex-1 space-y-1 text-sm">Upload PNG or JPEG (up to 2 MB)<Input type="file" accept="image/png,image/jpeg" disabled={logoControlsDisabled} onChange={event => {
+              const file = event.target.files?.[0]; if (file) logoChange.mutate({ companyId: editing.id, file }); event.target.value = ""
             }} /></label>
-            {editing.logoUrl && <Button type="button" variant="outline" disabled={removeLogo.isPending} onClick={() => removeLogo.mutate(editing.id)}>Remove logo</Button>}
+            {editing.logoUrl && <Button type="button" variant="outline" disabled={logoControlsDisabled} onClick={() => logoChange.mutate({ companyId: editing.id })}>Remove logo</Button>}
           </div>
-          {uploadLogo.isError && <Alert variant="destructive">{uploadLogo.error.message}</Alert>}
-          {removeLogo.isError && <Alert variant="destructive">{removeLogo.error.message}</Alert>}
-          {uploadLogo.isPending && <p role="status" className="text-xs text-muted-foreground">Uploading logo…</p>}
+          {logoChange.isError && <Alert variant="destructive">{logoChange.error.message}</Alert>}
+          {logoChange.isPending && <p role="status" className="text-xs">{logoChange.variables.file ? "Uploading logo…" : "Removing logo…"}</p>}
+          {logoChange.isSuccess && <p role="status" className="text-xs">{logoChange.variables.file ? "Logo uploaded successfully." : "Logo removed successfully."}</p>}
         </section>}
         <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editing.isActive} onChange={event => setEditing({ ...editing, isActive: event.target.checked })} />Active — deactivation denies company access</label>
         {save.isError && <Alert variant="destructive">{save.error.message}</Alert>}
-        <Button disabled={save.isPending} type="submit">{save.isPending ? "Saving…" : "Save company"}</Button>
+        <Button disabled={saveDisabled} type="submit">{save.isPending ? "Saving…" : "Save company"}</Button>
       </form>
     </Dialog>}
     {deleting && <Dialog title="Delete company" onClose={() => { if (!remove.isPending) setDeleting(null) }}>
