@@ -8,7 +8,8 @@ import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
-import { usePermission } from "@/features/auth/hooks/use-account"
+import { useAccount, usePermission } from "@/features/auth/hooks/use-account"
+import Checklist from "./Checklist"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { onboardingApi as api } from "./onboarding-api"
 
@@ -27,6 +28,9 @@ export default function EmployeeOnboardingPage() {
 
 function Workspace({ company, manage }: { company: string; manage: boolean }) {
   const [search, setSearch] = useSearchParams()
+  const account = useAccount()
+  const canAct = usePermission("onboarding.tasks.act") || manage
+  const writeCompany = useWriteCompanyId()
   const [initializing, setInitializing] = useState(manage && search.get("view") === "new")
   const id = search.get("record")
   const client = useQueryClient()
@@ -59,11 +63,12 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
             <div><dt className="text-sm text-muted-foreground">Checklist</dt><dd>{detail.data.templateName} · revision {detail.data.templateRevision}</dd></div>
             <div><dt className="text-sm text-muted-foreground">Coordinator</dt><dd>{detail.data.coordinatorName ?? "Unavailable"}</dd></div>
           </dl>
-          <ol className="space-y-2">{detail.data.tasks.map(task => <li key={task.id} className="rounded-lg border p-3">
-            <p className="font-medium">{task.name}{task.mandatory && " · Required"}</p>
-            <p className="text-sm text-muted-foreground">{task.assigneeName ?? task.responsibility} · Due {task.dueDate}</p>
-            {task.instructions && <p className="whitespace-pre-wrap text-sm">{task.instructions}</p>}
-          </li>)}</ol>
+          <Checklist key={detail.data.id} record={detail.data} company={company} manage={manage}
+            employeeId={account.data?.employeeId} canAct={canAct && writeCompany === company}
+            changed={async updated => {
+              client.setQueryData([...key, updated.id], updated)
+              await client.invalidateQueries({ queryKey: key })
+            }} />
         </div>}
     </Dialog>}
     {initializing && manage && <Dialog title="Initialize onboarding" onClose={() => setInitializing(false)}>

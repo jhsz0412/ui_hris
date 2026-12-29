@@ -42,6 +42,12 @@ export type OnboardingTask = {
   dueDate: string
   mandatory: boolean
   verification: string
+  status: string
+  sourceReady: boolean
+  overdue: boolean
+  resolvedByUserId: string | null
+  resolvedAtUtc: string | null
+  remarks: string | null
 }
 export type OnboardingRecord = {
   id: string
@@ -56,6 +62,7 @@ export type OnboardingRecord = {
   status: string
   rowVersion: string
   tasks: OnboardingTask[]
+  history: { taskId: string | null; action: string; actorUserId: string; atUtc: string; remarks: string | null }[]
 }
 export type InitializationOptions = {
   hires: { employee: OnboardingEmployee; offerId: string; reference: string }[]
@@ -70,8 +77,12 @@ export type InitializationInput = {
   coordinatorId: string
   targetDate: string
 }
+export type TaskAction = "start" | "complete" | "reassign" | "waive"
 const employees = root + "/employees"
 export const onboardingApi = {
+  taskAction: (companyId: string, record: string, task: string, body: {
+    action: TaskAction; remarks: string; assignedEmployeeId: string | null; rowVersion: string
+  }) => apiRequest<OnboardingRecord>(employees + "/" + record + "/tasks/" + task, { companyId, method: "POST", body }),
   records: (companyId: string, signal: AbortSignal) =>
     apiRequest<OnboardingRecord[]>(employees, { companyId, companyIds: [companyId], signal }),
   record: (companyId: string, id: string, signal: AbortSignal) =>
