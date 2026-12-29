@@ -337,4 +337,6 @@ The **Goals and KPIs** tab in Employee Evaluations and the employee's **My Perfo
 
 **My Performance** also supports saving and submitting self-assessment narratives, criterion ratings, and authorized evidence. The workspace shows the self-assessment deadline, current submission state, return reason, and immutable submitted versions. Assigned reviewers and authorized HR can review submitted responses and return them from Employee Evaluations.
 
+**My review queue** in Employee Evaluations filters to the signed-in reviewer's assignments. The Supervisor review tab shows employee ratings and supervisor criteria side by side, previews the backend's weighted score, and supports draft submission, correction, and submission history.
+
 Phase 8 frontend regression verification passed the production build, lint, and all 165 tests.

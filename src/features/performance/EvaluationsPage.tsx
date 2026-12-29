@@ -9,15 +9,17 @@ import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Select } from "@/components/ui/select"
-import { usePermission } from "@/features/auth/hooks/use-account"
+import { useAccount, usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { DeadlineSummary, PerformanceHistory } from "./PeriodFields"
 import { GoalsPanel } from "./GoalsPanel"
 import { ReviewerSelfAssessmentPanel } from "./SelfAssessmentPanel"
+import { SupervisorReviewPanel } from "./SupervisorReviewPanel"
+import { supervisorApi } from "./supervisor-review-api"
 import { TemplateSummary } from "./TemplatesPage"
 import { periodsApi as api, type EvaluationRow } from "./periods-api"
 
-const states = ["", "Assigned", "Cancelled", "Supervisor review"]
+const states = ["", "Assigned", "Cancelled", "Supervisor review", "Final review"]
 
 export default function EvaluationsPage() {
   const ids = useCompanyIds()
@@ -36,13 +38,16 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
   const [params, setParams] = useSearchParams()
   const [term, setTerm] = useState("")
   const [status, setStatus] = useState("")
+  const [assigned, setAssigned] = useState(false)
+  const hasEmployment = !!useAccount().data?.employeeId
   const period = params.get("period")
   const employee = params.get("employee")
   const selected = params.get("evaluation")
   const key = ["performance", company, "evaluations"]
   const query = useQuery({
-    queryKey: [...key, "list", period, employee],
+    queryKey: [...key, "list", period, employee, assigned],
     queryFn: ({ signal }) => {
+      if (assigned) return supervisorApi.queue(company, period, signal)
       const filters = new URLSearchParams()
       if (period) filters.set("period", period)
       if (employee) filters.set("employee", employee)
@@ -68,6 +73,9 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
       </Select>
       {period && <Button variant="outline" onClick={() => setFilter("period")}>Clear period filter</Button>}
       {employee && <Button variant="outline" onClick={() => setFilter("employee")}>Clear employee filter</Button>}
+      {hasEmployment && <label className="flex items-center gap-2 text-sm">
+        <input type="checkbox" checked={assigned} onChange={e => setAssigned(e.target.checked)} />My review queue
+      </label>}
     </div>}>
       {query.error ? <Alert variant="destructive">{query.error.message}</Alert>
         : query.isPending ? <p role="status" className="p-4">Loading employee evaluations…</p>
@@ -90,7 +98,7 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
 
 function EvaluationWorkspace({ company, id, manage }: { company: string; id: string; manage: boolean }) {
   const [action, choose] = useState<"cancel" | "reassign" | null>(null)
-  const [tab, setTab] = useState<"details" | "goals" | "assessment">("details")
+  const [tab, setTab] = useState<"details" | "goals" | "assessment" | "supervisor">("details")
   const writable = useWriteCompanyId() === company
   const client = useQueryClient()
   const key = ["performance", company, "evaluations", id]
@@ -109,9 +117,12 @@ function EvaluationWorkspace({ company, id, manage }: { company: string; id: str
       <Button variant={tab === "goals" ? "default" : "outline"} aria-pressed={tab === "goals"} onClick={() => setTab("goals")}>Goals and KPIs</Button>
       <Button variant={tab === "assessment" ? "default" : "outline"} aria-pressed={tab === "assessment"}
         onClick={() => setTab("assessment")}>Self-assessment</Button>
+      <Button variant={tab === "supervisor" ? "default" : "outline"} aria-pressed={tab === "supervisor"}
+        onClick={() => setTab("supervisor")}>Supervisor review</Button>
     </div>
     {tab === "goals" ? <GoalsPanel company={company} evaluation={id} self={false} writable={writable} manage={manage} />
-      : tab === "assessment" ? <ReviewerSelfAssessmentPanel company={company} id={id} template={template.definition} writable={writable} manage={manage} /> : <>
+      : tab === "assessment" ? <ReviewerSelfAssessmentPanel company={company} id={id} template={template.definition} writable={writable} manage={manage} />
+      : tab === "supervisor" ? <SupervisorReviewPanel company={company} id={id} writable={writable} manage={manage} /> : <>
     <DeadlineSummary deadlines={deadlines} />
     {manage && (evaluation.status === 1 || evaluation.status === 3) && <div className="flex flex-wrap gap-2">
       <Button variant="outline" onClick={() => choose("reassign")}>Reassign reviewer</Button>

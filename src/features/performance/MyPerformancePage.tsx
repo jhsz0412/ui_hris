@@ -32,7 +32,7 @@ function MyAssignments({ company, writable }: { company: string; writable: boole
         : assignments.isPending ? <p role="status" className="p-4">Loading your evaluations…</p>
         : assignments.data.length ? <DirectoryRows label="My evaluations" rows={assignments.data} columns={[
           { key: "period", label: "Evaluation period", primary: true, cell: row => row.periodName },
-          { key: "status", label: "Status", cell: row => ["", "Assigned", "Cancelled", "Supervisor review"][row.status] },
+          { key: "status", label: "Status", cell: row => ["", "Assigned", "Cancelled", "Supervisor review", "Final review"][row.status] },
           { key: "actions", label: "Actions", actions: true, cell: row =>
             <Button variant="outline" onClick={() => setSelected(row)}>Open evaluation</Button> },
         ]} /> : <p className="p-4">No evaluations are assigned to your company employment.</p>}
