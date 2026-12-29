@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Input } from "@/components/ui/input"
 import { finalApi as api, type FinalAction, type FinalInput, type FinalResult, type FinalReview } from "./final-review-api"
+import { PerformancePrint } from "./PerformancePrint"
 
 const states = ["", "Awaiting approval submission", "Under approval", "Returned", "Finalized", "Released", "Acknowledged", "Completed"]
 const commands: Record<FinalAction, string> = {
@@ -47,6 +48,11 @@ export function FinalReviewPanel({ company, evaluation, writable }: { company: s
       {record.returnReason && <p>{record.returnPending ? "Return requested" : "Return reason"} · {record.returnReason}</p>}
       {record.disagreed !== null && <p>{record.disagreed ? "Employee acknowledged with disagreement" : "Employee acknowledged receipt"}</p>}
       {record.acknowledgmentComment && <p className="whitespace-pre-wrap">{record.acknowledgmentComment}</p>}
+      {record.status >= 4 && <PerformancePrint title={"Final evaluation · Version " + record.version} label="Print final summary">
+        <p>Weighted rating · {record.rating.toFixed(2)} · {record.classification}</p>
+        <p>Supervisor rating · {record.supervisorRating.toFixed(2)}</p>
+        {record.comments && <p>{record.comments}</p>}
+      </PerformancePrint>}
       {writable && record === latest && !action && <div className="flex flex-wrap gap-2">
         {record.status === 4 && <Button onClick={() => setAction({ action: "release", record })}>Release to employee</Button>}
         {record.status === 6 && <Button onClick={() => setAction({ action: "complete", record })}>Complete evaluation</Button>}
@@ -116,6 +122,11 @@ export function ReleasedResultsPanel({ company, evaluation, writable }: { compan
       {record.comments && <p className="whitespace-pre-wrap">{record.comments}</p>}
       {record.acknowledgedAtUtc && <p>{record.disagreed ? "Acknowledged with disagreement" : "Receipt acknowledged"}</p>}
       {record.acknowledgmentComment && <p className="whitespace-pre-wrap">{record.acknowledgmentComment}</p>}
+      <PerformancePrint title={"Released evaluation · Version " + record.version} label="Print released summary">
+        <p>{record.rating.toFixed(2)} · {record.classification}</p>
+        <p>Released {new Date(record.releasedAtUtc).toLocaleDateString()}</p>
+        {record.comments && <p>{record.comments}</p>}
+      </PerformancePrint>
       {record.canAcknowledge && writable && <Acknowledgment
         save={async (disagreed, comment) => {
           await api.acknowledge(company, evaluation, record, disagreed, comment)

@@ -5,6 +5,14 @@ import type { FeatureModule } from "@/types/module"
 export default {
   name: "Performance",
   routes: [{
+    path: "/performance/overview",
+    permission: "performance.overview.read",
+    title: "Performance Overview",
+    label: "Overview",
+    detail: "Track evaluation progress and released ratings.",
+    icon: ClipboardCheck,
+    page: lazy(() => import("./PerformanceOverviewPage")),
+  }, {
     path: "/performance/templates",
     permission: "performance.templates.read",
     title: "Evaluation Templates",

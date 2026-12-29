@@ -124,6 +124,7 @@ function CaseDetails({ item, company, manage, canAct, employeeId, changed }: {
   const documentAccess = usePermission("employees.documents.read")
   const documents = employees && documentAccess
   const manpower = usePermission("recruitment.manpower.read")
+  const performance = usePermission("performance.evaluations.read")
   function printSummary() {
     const cleanup = () => document.body.classList.remove("offboarding-printing")
     document.body.classList.add("offboarding-printing")
@@ -143,6 +144,8 @@ function CaseDetails({ item, company, manage, canAct, employeeId, changed }: {
       {documents && <Link className="text-sm underline"
         to={"/organization/employees/" + item.employeeId + "?tab=documents"}>Open Employee Files</Link>}
       {manpower && <Link className="text-sm underline" to="/recruitment/manpower">Open Recruitment manpower requests</Link>}
+      {performance && <Link className="text-sm underline"
+        to={"/performance/evaluations?" + new URLSearchParams({ employee: item.employeeId, status: "pending" })}>Review pending evaluations</Link>}
       <Button type="button" size="sm" variant="outline" onClick={printSummary}><Printer /> Print clearance summary</Button>
     </div>
     {item.source === "Request" && requests && item.sourceId && <Link className="text-sm underline"

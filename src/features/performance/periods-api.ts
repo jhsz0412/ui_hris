@@ -15,6 +15,7 @@ export type PeriodTemplate = {
 }
 export type Candidate = {
   id: string; name: string; employeeNumber: string; department: string; reviewerName: string | null; alreadyAssigned: boolean
+  probationary: boolean; onboardingStatus: string | null
 }
 export type EmploymentSnapshot = {
   employeeId: string; employeeNumber: string; employeeName: string; departmentId: string; departmentName: string

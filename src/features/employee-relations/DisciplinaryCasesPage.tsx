@@ -1,5 +1,6 @@
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
+import { useSearchParams } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Gavel, Plus } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
@@ -26,7 +27,8 @@ export default function DisciplinaryCasesPage() {
   const canConfidential = usePermission("employee-relations.cases.confidential-read")
   const client = useQueryClient()
   const [search, setSearch] = useState("")
-  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [params] = useSearchParams()
+  const [selectedId, setSelectedId] = useState<string | null>(params.get("case"))
   const [form, setForm] = useState<DisciplinaryCase | "new" | null>(null)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")

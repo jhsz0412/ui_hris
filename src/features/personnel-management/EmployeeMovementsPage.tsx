@@ -1,5 +1,6 @@
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
+import { useSearchParams } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { ArrowRightLeft, Plus } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
@@ -14,6 +15,7 @@ import { Select } from "@/components/ui/select"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { requestStatus } from "@/features/approvals/inbox-api"
+import { historyApi } from "@/features/performance/history-api"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { movementsApi, type EmployeeMovement, type MovementFilters, type MovementInput, type MovementOptions } from "./movements-api"
 
@@ -23,16 +25,17 @@ const errorText = (error: unknown) => error instanceof Error ? error.message : "
 const findChange = (item: EmployeeMovement | undefined, code: string) =>
   item?.changes.find(c => c.attributeCode === code)
 
-function MovementForm({ companyId, item, initialOptions, onClose, onSaved }: {
+function MovementForm({ companyId, item, initialOptions, handoff, onClose, onSaved }: {
   companyId: string
   item?: EmployeeMovement
   initialOptions: MovementOptions
+  handoff?: { employeeId: string; resultId: string; periodName: string }
   onClose: () => void
   onSaved: () => void
 }) {
   const [form, setForm] = useState<MovementInput>({
     movementNumber: item?.movementNumber ?? "",
-    employeeId: item?.employeeId ?? "",
+    employeeId: item?.employeeId ?? handoff?.employeeId ?? "",
     movementTypeId: item?.movementTypeId ?? "",
     targetCompanyId: item?.targetCompanyId ?? companyId,
     effectiveDate: item?.effectiveDate ?? "",
@@ -83,7 +86,8 @@ function MovementForm({ companyId, item, initialOptions, onClose, onSaved }: {
         movementNumber: form.movementNumber.trim(),
         targetCompanyId,
         reason: nullable(form.reason ?? ""),
-        remarks: nullable(form.remarks ?? ""),
+        remarks: nullable([form.remarks, handoff && form.employeeId === handoff.employeeId
+          ? "Performance evaluation reference " + handoff.resultId : ""].filter(Boolean).join("\n")),
       }, item?.id)
       onSaved()
     } catch (cause) {
@@ -389,9 +393,13 @@ export default function EmployeeMovementsPage() {
   const writeCompanyId = useWriteCompanyId()
   const companyGeneration = useCompanyGeneration()
   const canManage = usePermission("personnel.movements.manage")
+  const canReadPerformance = usePermission("performance.history.read")
+  const [params] = useSearchParams()
+  const handoffEmployee = params.get("employee")
+  const handoffResult = params.get("performance")
   const queryClient = useQueryClient()
   const [search, setSearch] = useState("")
-  const [filters, setFilters] = useState<MovementFilters>({})
+  const [filters, setFilters] = useState<MovementFilters>({ employeeId: handoffEmployee ?? undefined })
   const [editing, setEditing] = useState<EmployeeMovement | "new" | null>(null)
   const [selected, setSelected] = useState<EmployeeMovement | null>(null)
 
@@ -406,6 +414,14 @@ export default function EmployeeMovementsPage() {
     enabled: Boolean(singleCompanyId),
     queryFn: ({ signal }) => movementsApi.options(singleCompanyId!, undefined, signal),
   })
+  const performanceQuery = useQuery({
+    queryKey: ["performance", singleCompanyId, "history", handoffEmployee],
+    enabled: Boolean(singleCompanyId && handoffEmployee && handoffResult && canReadPerformance && canManage),
+    queryFn: ({ signal }) => historyApi.employee(singleCompanyId!, handoffEmployee!, signal),
+  })
+  const source = performanceQuery.data?.results.find(x => x.resultId === handoffResult && (x.probationary || x.personnelRecommendation))
+  const handoff = source && handoffEmployee && optionsQuery.data?.employees.some(x => x.id === handoffEmployee)
+    ? { employeeId: handoffEmployee, resultId: source.resultId, periodName: source.periodName } : undefined
 
   if (!singleCompanyId) {
     return (
@@ -435,9 +451,11 @@ export default function EmployeeMovementsPage() {
         title="Employee Movements"
         description="Prepare promotions, transfers, reassignments, regularizations, and cross-company movements."
         actions={canManage && writeCompanyId === singleCompanyId && optionsQuery.data ? (
-          <Button type="button" onClick={() => setEditing("new")}><Plus className="mr-1.5 h-4 w-4" />New movement</Button>
+          <Button type="button" onClick={() => setEditing("new")}><Plus className="mr-1.5 h-4 w-4" />
+            {handoff ? "Prepare movement from evaluation" : "New movement"}</Button>
         ) : undefined}
       />
+      {handoff && <Alert>Performance reference available for {handoff.periodName}.</Alert>}
 
       <DirectorySurface
         title="Movements"
@@ -491,6 +509,7 @@ export default function EmployeeMovementsPage() {
           companyId={singleCompanyId}
           item={editing === "new" ? undefined : editing}
           initialOptions={optionsQuery.data}
+          handoff={editing === "new" ? handoff : undefined}
           onClose={() => setEditing(null)}
           onSaved={() => { setEditing(null); refresh() }}
         />

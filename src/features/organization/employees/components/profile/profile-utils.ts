@@ -25,6 +25,7 @@ export type ProfileTab =
   | "contracts"
   | "movements"
   | "relations"
+  | "performance"
 
 export type ProfileEditor =
   | { kind: "personal"; record?: EmployeePersonalInformation }

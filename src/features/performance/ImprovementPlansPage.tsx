@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { ImprovementPlanEditor } from "./ImprovementPlanEditor"
+import { PerformancePrint } from "./PerformancePrint"
 import { plansApi as api, type ObjectiveUpdate, type PlanAction, type PlanDetail } from "./plans-api"
 
 const states = ["", "Draft", "Active", "Under review", "Completed", "Extended", "Cancelled"]
@@ -40,7 +41,7 @@ export function ImprovementPlans({ company, self, writable, manage = false }: {
   const [params] = useSearchParams()
   const employee = params.get("employee") ?? undefined
   const [filter, setFilter] = useState(params.get("status") ?? "")
-  const [selected, setSelected] = useState<string | null>(null)
+  const [selected, setSelected] = useState<string | null>(params.get("plan"))
   const client = useQueryClient()
   const query = useQuery({ queryKey: ["performance", company, "plans", self, employee],
     queryFn: ({ signal }) => api.list(company, self, signal, employee) })
@@ -107,6 +108,16 @@ function PlanWorkspace({ company, id, self, writable, manage }: {
     {definition.developmentRecommendation && <p>Development recommendation · {definition.developmentRecommendation}</p>}
     {view.outcome && <p>Final outcome · {outcomes[view.outcome]}</p>}
     {view.acknowledgedAtUtc && <p>Employee acknowledged the current plan.</p>}
+    <PerformancePrint title={plan.title} label="Print improvement plan">
+      <p>{plan.employeeName} · {plan.employeeNumber}</p>
+      <p>Supervisor {plan.supervisorName} · {definition.start} to {definition.target} · {states[plan.status]}</p>
+      <p>Review dates · {definition.reviewDates.join(", ")}</p>
+      <ol className="list-decimal space-y-2 pl-5">{definition.objectives.map((objective, index) => <li key={index}>
+        <strong>{objective.area}</strong><p>{objective.concern}</p><p>Measure · {objective.measure}</p>
+        <p>Expected outcome · {objective.expectedOutcome}</p><p>Support · {objective.support}</p>
+      </li>)}</ol>
+      {view.outcome && <p>Final outcome · {outcomes[view.outcome]}</p>}
+    </PerformancePrint>
     {manage && <div className="flex flex-wrap gap-2">
       {plan.status === 1 && <Button variant="outline" onClick={() => setAction("edit")}>Edit draft</Button>}
       {actions.map(item => <Button variant="outline" key={item} onClick={() => setAction(item)}>{commands[item]}</Button>)}

@@ -9,7 +9,9 @@ export type Score = {
   criteria: { category: number; criterion: number; rating: number; effectiveWeight: number; contribution: number }[]
 }
 export type SupervisorCriterion = AssessmentRating & { notApplicable: boolean; exclusionReason: string | null }
-export type SupervisorContent = { criteria: SupervisorCriterion[]; feedback: string | null; recommendations: string | null }
+export type SupervisorContent = {
+  criteria: SupervisorCriterion[]; feedback: string | null; recommendations: string | null; personnelRecommendation?: number | null
+}
 export type SupervisorSubmission = {
   number: number; submittedAtUtc: string; content: SupervisorContent; score: Score; goals: AssessmentVersion["goalProgress"]
 }

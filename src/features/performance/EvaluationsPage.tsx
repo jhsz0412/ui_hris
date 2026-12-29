@@ -16,6 +16,7 @@ import { GoalsPanel } from "./GoalsPanel"
 import { ReviewerSelfAssessmentPanel } from "./SelfAssessmentPanel"
 import { SupervisorReviewPanel } from "./SupervisorReviewPanel"
 import { FinalReviewPanel } from "./FinalReviewPanel"
+import { EvaluationSourcePanel } from "./EvaluationSourcePanel"
 import { supervisorApi } from "./supervisor-review-api"
 import { TemplateSummary } from "./TemplatesPage"
 import { periodsApi as api, type EvaluationRow } from "./periods-api"
@@ -39,10 +40,11 @@ export default function EvaluationsPage() {
 function Evaluations({ company, manage }: { company: string; manage: boolean }) {
   const [params, setParams] = useSearchParams()
   const [term, setTerm] = useState("")
-  const [status, setStatus] = useState("")
+  const [status, setStatus] = useState(params.get("status") ?? "")
   const [assigned, setAssigned] = useState(false)
   const hasEmployment = !!useAccount().data?.employeeId
   const period = params.get("period")
+  const department = params.get("department")
   const employee = params.get("employee")
   const selected = params.get("evaluation")
   const key = ["performance", company, "evaluations"]
@@ -56,7 +58,8 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
       return api.evaluations(company, signal, filters)
     },
   })
-  const rows = query.data?.filter(row => (!status || row.status === Number(status)) &&
+  const rows = query.data?.filter(row => (!status || (status === "pending" ? row.status !== 2 && row.status !== 9 : row.status === Number(status))) &&
+    (!department || row.employment.departmentId === department) &&
     [row.employment.employeeName, row.employment.employeeNumber, row.periodName, row.reviewerName]
       .some(value => value.toLowerCase().includes(term.trim().toLowerCase()))) ?? []
   const setFilter = (name: string, value?: string) => {
@@ -71,10 +74,12 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
       <Input aria-label="Search evaluations" placeholder="Search employee or period" value={term} onChange={e => setTerm(e.target.value)} />
       <Select aria-label="Filter by evaluation status" value={status} onChange={e => setStatus(e.target.value)}>
         <option value="">All statuses</option>
+        <option value="pending">Pending evaluations</option>
         {evaluationStates.slice(1).map((state, index) => <option key={state} value={index + 1}>{state}</option>)}
       </Select>
       {period && <Button variant="outline" onClick={() => setFilter("period")}>Clear period filter</Button>}
       {employee && <Button variant="outline" onClick={() => setFilter("employee")}>Clear employee filter</Button>}
+      {department && <Button variant="outline" onClick={() => setFilter("department")}>Clear department filter</Button>}
       {hasEmployment && <label className="flex items-center gap-2 text-sm">
         <input type="checkbox" checked={assigned} onChange={e => setAssigned(e.target.checked)} />My review queue
       </label>}
@@ -130,8 +135,9 @@ function EvaluationWorkspace({ company, id, manage }: { company: string; id: str
       : tab === "supervisor" ? <SupervisorReviewPanel company={company} id={id} writable={writable} manage={manage} />
       : tab === "final" && final ? <FinalReviewPanel company={company} evaluation={id} writable={writable} /> : <>
     <DeadlineSummary deadlines={deadlines} />
-    {manage && (evaluation.status === 1 || evaluation.status === 3) && <div className="flex flex-wrap gap-2">
-      <Button variant="outline" onClick={() => choose("reassign")}>Reassign reviewer</Button>
+    <EvaluationSourcePanel company={company} evaluation={id} employee={evaluation.employment.employeeId} writable={writable} manage={manage} />
+    {manage && (evaluation.status === 1 || evaluation.status === 3 || evaluation.status === 4) && <div className="flex flex-wrap gap-2">
+      {evaluation.status !== 4 && <Button variant="outline" onClick={() => choose("reassign")}>Reassign reviewer</Button>}
       <Button variant="outline" onClick={() => choose("cancel")}>Cancel assignment</Button>
     </div>}
     {action && <EvaluationCommand key={action} company={company} evaluation={evaluation} action={action} close={() => choose(null)}

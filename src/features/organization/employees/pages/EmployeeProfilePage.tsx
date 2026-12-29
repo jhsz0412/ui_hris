@@ -26,6 +26,7 @@ import EmployeeDocumentsSection from "@/features/organization/employees/componen
 import EmployeeEmploymentStatusChangeDialog from "@/features/organization/employees/components/EmployeeEmploymentStatusChangeDialog"
 import EmployeeFormDialog from "@/features/organization/employees/components/EmployeeFormDialog"
 import EmployeeSourceRecordTabs from "@/features/organization/employees/components/EmployeeSourceRecordTabs"
+import { PerformanceHistoryPanel } from "@/features/performance/PerformanceHistoryPanel"
 import EmploymentTab from "@/features/organization/employees/components/profile/EmploymentTab"
 import FamilyTab from "@/features/organization/employees/components/profile/FamilyTab"
 import OverviewTab from "@/features/organization/employees/components/profile/OverviewTab"
@@ -63,6 +64,7 @@ const ALL_TABS: { id: ProfileTab; label: string; gate?: string }[] = [
   { id: "requirements", label: "Requirements", gate: "documents" },
   { id: "contracts", label: "Contracts", gate: "personnel.contracts.read" },
   { id: "movements", label: "Movements", gate: "personnel.movements.read" },
+  { id: "performance", label: "Performance", gate: "performance.history.read" },
   { id: "relations", label: "Relations", gate: "employee-relations.history.read" },
 ]
 
@@ -80,6 +82,7 @@ export default function EmployeeProfilePage() {
   const canManageDocumentRequirements = usePermission("employees.documents.requirements.manage")
   const canReadContracts = usePermission("personnel.contracts.read")
   const canReadMovements = usePermission("personnel.movements.read")
+  const canReadPerformance = usePermission("performance.history.read")
   const canReadRelations = usePermission("employee-relations.history.read")
   const canReadOnboarding = usePermission("onboarding.employees.read")
   const companyIds = useCompanyIds()
@@ -101,10 +104,11 @@ export default function EmployeeProfilePage() {
       if (tab.gate === "documents") return effectiveDocuments
       if (tab.gate === "personnel.contracts.read") return canReadContracts
       if (tab.gate === "personnel.movements.read") return canReadMovements
+      if (tab.gate === "performance.history.read") return canReadPerformance && sourceCompanyId !== null
       if (tab.gate === "employee-relations.history.read") return canReadRelations
       return true
     }),
-    [effectivePrivate, effectiveDocuments, canReadContracts, canReadMovements, canReadRelations],
+    [effectivePrivate, effectiveDocuments, canReadContracts, canReadMovements, canReadRelations, canReadPerformance, sourceCompanyId],
   )
 
   const requestedTab = searchParams.get("tab") as ProfileTab | null
@@ -412,6 +416,10 @@ export default function EmployeeProfilePage() {
 
       {activeTab === "movements" && canReadMovements && (
         <EmployeeSourceRecordTabs employeeId={employee.id} companyId={sourceCompanyId} tab="movements"/>
+      )}
+
+      {activeTab === "performance" && canReadPerformance && sourceCompanyId && (
+        <PerformanceHistoryPanel employee={employee.id} company={sourceCompanyId} />
       )}
 
       {activeTab === "relations" && canReadRelations && (

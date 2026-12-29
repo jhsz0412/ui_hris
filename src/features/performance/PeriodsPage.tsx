@@ -179,6 +179,7 @@ function AssignmentEditor({ company, period, changed }: { company: string; perio
   const [selected, setSelected] = useState<string[]>([])
   const [term, setTerm] = useState("")
   const [distinct, setDistinct] = useState(false)
+  const [probationary, setProbationary] = useState(false)
   const [reason, setReason] = useState("")
   const [requestKey, setRequestKey] = useState(() => crypto.randomUUID())
   const query = useQuery({ queryKey: ["performance", company, "periods", period.id, "candidates"], queryFn: ({ signal }) => api.candidates(company, period.id, signal) })
@@ -186,7 +187,8 @@ function AssignmentEditor({ company, period, changed }: { company: string; perio
     mutationFn: () => api.assign(company, period, selected, distinct ? requestKey : undefined, distinct ? reason : undefined),
     onSuccess: changed,
   })
-  const rows = query.data?.filter(x => [x.name, x.employeeNumber, x.department].some(value => value.toLowerCase().includes(term.trim().toLowerCase()))) ?? []
+  const rows = query.data?.filter(x => (!probationary || x.probationary) &&
+    [x.name, x.employeeNumber, x.department].some(value => value.toLowerCase().includes(term.trim().toLowerCase()))) ?? []
   const available = rows.filter(x => x.reviewerName && (distinct || !x.alreadyAssigned))
 
   return <form className="space-y-4" onSubmit={event => { event.preventDefault(); mutation.mutate() }}>
@@ -198,6 +200,8 @@ function AssignmentEditor({ company, period, changed }: { company: string; perio
       }} />Authorize a distinct evaluation for one employee</label>
       {distinct && <label className="grid gap-1">Reason<Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></label>}
       <Input aria-label="Filter eligible employees" placeholder="Search employee or department" value={term} onChange={e => setTerm(e.target.value)} />
+      <label className="flex items-center gap-2"><input type="checkbox" checked={probationary}
+        onChange={e => setProbationary(e.target.checked)} />Show probationary employees</label>
       {!distinct && <Button variant="outline" disabled={!available.length || available.length > 250}
         onClick={() => setSelected(available.map(x => x.id))}>Select eligible results</Button>}
       {query.isPending ? <p role="status">Loading eligible employees…</p>
@@ -209,6 +213,7 @@ function AssignmentEditor({ company, period, changed }: { company: string; perio
               onChange={e => setSelected(current => distinct ? [row.id] : e.target.checked ? [...current, row.id] : current.filter(x => x !== row.id))} />
             <span>{row.employeeNumber} · {row.name}<span className="block text-sm text-muted-foreground">
               {row.department} · {row.reviewerName ?? "Eligible supervisor required"}{row.alreadyAssigned && " · Already assigned"}
+              {row.onboardingStatus && " · Onboarding " + row.onboardingStatus}
             </span></span>
           </label>)}
         </div>}

@@ -343,4 +343,6 @@ The **Final review** tab shows score adjustments, final review versions, central
 
 **Improvement Plans** (`/performance/plans`) lets authorized HR and supervisors create and manage plans with objectives, support, review dates, progress, and closure. Activated plans are visible to their employee in My Performance with a receipt acknowledgment.
 
+**Performance Overview** (`/performance/overview`) summarizes company evaluations, released rating cohorts, and overdue improvement plans. Authorized users can drill into existing workspaces, view performance history in Employee 201, start a prefilled Personnel movement draft, and print finalized results and plans.
+
 Phase 8 frontend regression verification passed the production build, lint, and all 165 tests.

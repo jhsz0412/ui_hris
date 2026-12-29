@@ -111,6 +111,10 @@ function SupervisorEditor({ view, score, save }: {
           onChange={e => setDraft(current => ({ ...current, feedback: e.target.value }))} /></label>
         <label className="grid gap-1">Recommendations<Input maxLength={4000} value={draft.recommendations ?? ""}
           onChange={e => setDraft(current => ({ ...current, recommendations: e.target.value }))} /></label>
+        <label className="grid gap-1">Personnel recommendation<Select value={draft.personnelRecommendation ?? ""}
+          onChange={e => setDraft(current => ({ ...current, personnelRecommendation: e.target.value ? Number(e.target.value) : null }))}>
+          <option value="">None</option><option value={1}>Promotion</option><option value={2}>Regularization</option>
+        </Select></label>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={busy} onClick={() => preview.mutate()}>Preview weighted score</Button>

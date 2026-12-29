@@ -274,3 +274,14 @@
   background: linear-gradient(90deg, #a0f6de 40%, transparent 40% 60%, #a0f6de 60%);
   transform: skew(-12deg);
 }
+@media print {
+  body.performance-printing > :not([data-performance-print]) {
+    display: none !important;
+  }
+
+  body.performance-printing [data-performance-print] {
+    display: block;
+    padding: 1rem;
+    background: white;
+  }
+}
