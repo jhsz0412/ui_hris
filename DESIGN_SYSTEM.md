@@ -27,8 +27,8 @@ properties. Components consume semantic tokens instead of raw palette classes.
 | `--color-surface` / `--color-surface-hover` / `--color-surface-active` | Neutral interactive surfaces |
 | `--color-secondary` / `--color-secondary-foreground` | Secondary button/action surface |
 | `--color-accent` / `--color-accent-foreground` | Brand-tinted highlights, active nav, selected items |
-| `--color-border` (`#e2e8f0`) | Borders and dividers |
-| `--color-input` (`#cbd5e1`) | Input/select/checkbox borders |
+| `--color-border` (`#e5e5e5`) | Borders and dividers |
+| `--color-input` (`#d4d4d4`) | Input/select/checkbox borders |
 | `--color-ring` (`#08675f`) | Focus rings |
 | `--color-overlay` | Modal and mobile-drawer backdrop |
 | `--color-destructive` / `--color-destructive-foreground` / `--color-destructive-hover` | Errors, destructive actions |

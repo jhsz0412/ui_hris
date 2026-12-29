@@ -144,7 +144,7 @@ function MovementForm({ companyId, item, initialOptions, onClose, onSaved }: {
         </div>
 
         {employee && (
-          <div className="rounded-md border border-[var(--border)] bg-[var(--muted)]/30 p-3 text-xs space-y-1">
+          <div className="rounded-md border border-border bg-[var(--muted)]/30 p-3 text-xs space-y-1">
             <div className="font-medium">Current Organization Assignment ({employee.companyName})</div>
             <div>Department: {employee.departmentName} · Position: {employee.positionName}</div>
             <div>Type: {employee.employmentTypeName} · Status: {employee.employmentStatusName}</div>
@@ -318,7 +318,7 @@ function MovementDetails({ companyId, item, canManage, onClose, onEdit, onChange
         {current.reason && <div><div className="text-xs text-[var(--muted-foreground)]">Reason</div><div>{current.reason}</div></div>}
         {current.remarks && <div><div className="text-xs text-[var(--muted-foreground)]">Remarks</div><div>{current.remarks}</div></div>}
         {approvalQuery.data && (
-          <div className="space-y-1 rounded-md border border-[var(--border)] p-3 text-xs">
+          <div className="space-y-1 rounded-md border border-border p-3 text-xs">
             <div className="font-medium">
               Approval Progress · {requestStatus[approvalQuery.data.request.status as keyof typeof requestStatus] ?? "Pending"}
             </div>
@@ -333,7 +333,7 @@ function MovementDetails({ companyId, item, canManage, onClose, onEdit, onChange
 
         <div className="space-y-2">
           <div className="text-xs font-medium text-[var(--muted-foreground)]">Proposed Changes (Current vs Target)</div>
-          <div className="divide-y divide-[var(--border)] rounded-md border border-[var(--border)]">
+          <div className="divide-y divide-border rounded-md border border-border">
             {current.changes.map(c => (
               <div key={c.id} className="grid grid-cols-3 gap-2 px-3 py-2 text-xs">
                 <span className="font-medium">{c.attributeCode}</span>
@@ -360,7 +360,7 @@ function MovementDetails({ companyId, item, canManage, onClose, onEdit, onChange
           ) : (
             <div className="space-y-1">
               {(attachmentsQuery.data ?? []).map(a => (
-                <div key={a.id} className="flex items-center justify-between rounded border border-[var(--border)] px-3 py-1.5 text-xs">
+                <div key={a.id} className="flex items-center justify-between rounded border border-border px-3 py-1.5 text-xs">
                   <span>{a.fileName} ({Math.max(1, Math.round(a.fileSize / 1024))} KB)</span>
                   <div className="flex gap-2">
                     <Button type="button" size="sm" variant="outline" onClick={async () => {

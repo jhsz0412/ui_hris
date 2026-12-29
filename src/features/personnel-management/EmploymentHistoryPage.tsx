@@ -62,12 +62,12 @@ export default function EmploymentHistoryPage() {
             </Select>
             <label className="space-y-1 text-sm">
               <span className="text-xs text-muted-foreground">Effective from</span>
-              <input aria-label="Effective from" className="h-10 w-full rounded-md border border-[var(--border)] bg-background px-3 text-sm"
+              <input aria-label="Effective from" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 type="date" value={filters.from ?? ""} onChange={event => setFilters(current => ({ ...current, from: event.target.value || undefined }))} />
             </label>
             <label className="space-y-1 text-sm">
               <span className="text-xs text-muted-foreground">Effective to</span>
-              <input aria-label="Effective to" className="h-10 w-full rounded-md border border-[var(--border)] bg-background px-3 text-sm"
+              <input aria-label="Effective to" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 type="date" value={filters.to ?? ""} onChange={event => setFilters(current => ({ ...current, to: event.target.value || undefined }))} />
             </label>
           </div>

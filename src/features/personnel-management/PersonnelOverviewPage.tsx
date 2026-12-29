@@ -80,12 +80,12 @@ export default function PersonnelOverviewPage() {
             </label>
             <label className="space-y-1 text-sm">
               <span className="text-xs text-muted-foreground">From effective date</span>
-              <input aria-label="From effective date" className="h-10 w-full rounded-md border border-[var(--border)] bg-background px-3 text-sm"
+              <input aria-label="From effective date" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 type="date" value={filters.from ?? ""} onChange={event => setFilters(current => ({ ...current, from: event.target.value || undefined }))} />
             </label>
             <label className="space-y-1 text-sm">
               <span className="text-xs text-muted-foreground">To effective date</span>
-              <input aria-label="To effective date" className="h-10 w-full rounded-md border border-[var(--border)] bg-background px-3 text-sm"
+              <input aria-label="To effective date" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 type="date" value={filters.to ?? ""} onChange={event => setFilters(current => ({ ...current, to: event.target.value || undefined }))} />
             </label>
           </div>
@@ -96,7 +96,7 @@ export default function PersonnelOverviewPage() {
             : (
               <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
                 {summaryCards.map(([label, value]) => (
-                  <section key={label} className="rounded-md border border-[var(--border)] p-4">
+                  <section key={label} className="rounded-md border border-border p-4">
                     <h2 className="text-sm text-muted-foreground">{label}</h2>
                     <p className="mt-2 text-2xl font-semibold">{value ?? 0}</p>
                   </section>

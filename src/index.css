@@ -13,8 +13,8 @@
   --color-muted: #f1f5f9;
   --color-muted-foreground: #64748b;
 
-  --color-border: #e2e8f0;
-  --color-input: #cbd5e1;
+  --color-border: #e5e5e5;
+  --color-input: #d4d4d4;
   --color-ring: #08675f;
 
   --color-destructive: #dc2626;
@@ -208,6 +208,9 @@
 }
 
 @layer base {
+  *, ::before, ::after, ::backdrop, ::file-selector-button {
+    border-color: var(--color-border);
+  }
   body {
     @apply bg-canvas text-foreground antialiased;
   }
