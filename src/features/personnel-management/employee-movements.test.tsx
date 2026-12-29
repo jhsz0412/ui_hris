@@ -1,6 +1,7 @@
 import { pickSearchOption } from "@/test/searchable-select"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { MemoryRouter } from "react-router-dom"
 import { afterEach, expect, it, vi } from "vitest"
 import { signedIn, signedOut, store } from "@/app/store/store"
 import { companyContext } from "@/services/company-context"
@@ -133,9 +134,11 @@ it("creates and cancels a draft employee movement with company scope and rowVers
   }))
 
   render(
-    <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
-      <EmployeeMovementsPage />
-    </QueryClientProvider>,
+    <MemoryRouter>
+      <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+        <EmployeeMovementsPage />
+      </QueryClientProvider>
+    </MemoryRouter>,
   )
 
   fireEvent.click(await screen.findByRole("button", { name: /New movement/i }))
