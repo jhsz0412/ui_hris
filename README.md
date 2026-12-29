@@ -314,3 +314,5 @@ Select one company and open **Onboarding Templates** to inspect or edit reusable
 **Employee Onboarding** lets authorized staff initialize completed Recruitment hires or direct hires and review their assigned checklist.
 
 The employee onboarding checklist includes task actions, history, source readiness, and assigned or overdue filters.
+
+Under **Employee Self-Service**, **My Onboarding** shows your progress and assigned actions. Document tasks link to the existing Employee Files self-service section when permitted.

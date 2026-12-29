@@ -124,7 +124,7 @@ export default function AccountPage() {
       title="My account"
       description={data ? `${data.username} · ${data.roles.join(", ") || "No roles assigned"}` : undefined}
     />
-    {canReadSelfDocuments && data?.employeeId && <Card>
+    {canReadSelfDocuments && data?.employeeId && <Card id="employee-files">
       <CardHeader>
         <CardTitle>Employee documents</CardTitle>
       </CardHeader>

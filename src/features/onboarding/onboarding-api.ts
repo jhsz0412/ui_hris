@@ -45,6 +45,7 @@ export type OnboardingTask = {
   status: string
   sourceReady: boolean
   overdue: boolean
+  dueSoon: boolean
   resolvedByUserId: string | null
   resolvedAtUtc: string | null
   remarks: string | null
@@ -61,6 +62,9 @@ export type OnboardingRecord = {
   templateRevision: number
   status: string
   rowVersion: string
+  totalTasks: number
+  completedTasks: number
+  waivedTasks: number
   tasks: OnboardingTask[]
   history: { taskId: string | null; action: string; actorUserId: string; atUtc: string; remarks: string | null }[]
 }
@@ -77,12 +81,15 @@ export type InitializationInput = {
   coordinatorId: string
   targetDate: string
 }
-export type TaskAction = "start" | "complete" | "reassign" | "waive"
+export type TaskAction = "start" | "complete" | "reassign" | "waive" | "acknowledge"
 const employees = root + "/employees"
 export const onboardingApi = {
+  mine: (companyId: string, signal: AbortSignal) => apiRequest<OnboardingRecord[]>(root + "/mine", {
+    companyId, companyIds: [companyId], signal,
+  }),
   taskAction: (companyId: string, record: string, task: string, body: {
     action: TaskAction; remarks: string; assignedEmployeeId: string | null; rowVersion: string
-  }) => apiRequest<OnboardingRecord>(employees + "/" + record + "/tasks/" + task, { companyId, method: "POST", body }),
+  }, self = false) => apiRequest<OnboardingRecord>((self ? root + "/mine" : employees) + "/" + record + "/tasks/" + task, { companyId, method: "POST", body }),
   records: (companyId: string, signal: AbortSignal) =>
     apiRequest<OnboardingRecord[]>(employees, { companyId, companyIds: [companyId], signal }),
   record: (companyId: string, id: string, signal: AbortSignal) =>
