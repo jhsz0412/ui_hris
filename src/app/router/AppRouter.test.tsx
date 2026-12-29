@@ -463,6 +463,55 @@ it("pages through the user directory using PageResult total", async () => {
   expect(new URL(api.mock.calls[2][0]).search).toBe("?page=2&pageSize=25")
 })
 
+it("searches for an optional employee by name or number and submits the selected ID", async () => {
+  store.dispatch(signedIn(session()))
+  const employeeId = crypto.randomUUID()
+  const api = vi.fn(async (input: string, init?: RequestInit) => {
+    const { pathname } = new URL(input)
+    if (pathname === "/api/users/me") return Response.json({ ...profile,
+      permissions: ["identity.users.read", "identity.users.manage", "employees.read"] })
+    if (pathname === "/api/organization/employees") return Response.json([
+      { id: employeeId, firstName: "Maya", lastName: "Santos", employeeNumber: "EMP-042" },
+      { id: crypto.randomUUID(), firstName: "Maya", lastName: "Santos", employeeNumber: "EMP-043" },
+    ])
+    if (pathname === "/api/users" && init?.method === "POST") return Response.json({
+      id: crypto.randomUUID(), username: "maya", isActive: true, roleIds: [], assignments: [], rowVersion: "rv1",
+    })
+    if (pathname === "/api/users") return Response.json({ items: [], total: 0 })
+    return new Response(null, { status: 404 })
+  })
+  stubApi(api)
+  start("/users")
+  fireEvent.click(await screen.findByRole("button", { name: "New user" }))
+  const dialog = within(screen.getByRole("dialog", { name: "New user" }))
+  const employee = await dialog.findByRole<HTMLInputElement>("combobox", { name: "Employee link (optional)" })
+  act(() => employee.focus())
+  fireEvent.input(employee, { inputType: "insertText", target: { value: "unmatched" } })
+  expect(await dialog.findByText("No matching employees.")).toBeTruthy()
+  fireEvent.keyDown(employee, { key: "Escape" })
+  expect(dialog.getByRole("button", { name: "Create user" })).toBeTruthy()
+
+  fireEvent.input(employee, { inputType: "insertText", target: { value: "maya santos" } })
+  expect(await dialog.findAllByRole("option")).toHaveLength(2)
+  fireEvent.click(dialog.getByRole("option", { name: "Maya Santos · EMP-043" }))
+  expect(employee.value).toBe("Maya Santos · EMP-043")
+  fireEvent.click(dialog.getByRole("button", { name: "Clear selection" }))
+  expect(employee.value).toBe("")
+
+  fireEvent.input(employee, { inputType: "insertText", target: { value: "emp-042" } })
+  expect(await dialog.findByRole("option", { name: "Maya Santos · EMP-042" })).toBeTruthy()
+  expect(dialog.queryByRole("option", { name: "Maya Santos · EMP-043" })).toBeNull()
+  fireEvent.keyDown(employee, { key: "ArrowDown" })
+  fireEvent.keyDown(employee, { key: "Enter" })
+  expect(employee.value).toBe("Maya Santos · EMP-042")
+
+  fireEvent.change(dialog.getByLabelText("Username"), { target: { value: "maya" } })
+  fireEvent.click(dialog.getByRole("button", { name: "Create user" }))
+  expect(await screen.findByText("User created.")).toBeTruthy()
+  const request = api.mock.calls.find(([, init]) => init?.method === "POST")
+  expect(JSON.parse(String(request?.[1]?.body)).employeeId).toBe(employeeId)
+})
+
 it("creates a user, assigns roles with department scopes, and deletes the user", async () => {
   store.dispatch(signedIn(session()))
   const deptId = crypto.randomUUID()

@@ -1,7 +1,7 @@
-import type { FormEvent } from "react"
+import { useMemo, type FormEvent } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { zodResolver } from "@hookform/resolvers/zod"
-import { useForm, useWatch } from "react-hook-form"
+import { Controller, useForm, useWatch } from "react-hook-form"
 import { Info } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -9,7 +9,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import Dialog from "@/components/ui/dialog"
 import { FormField, Label } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
-import { Select } from "@/components/ui/select"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCreateUser } from "@/features/identity/users/hooks/use-users"
 import {
@@ -57,6 +57,8 @@ export default function CreateUserDialog({ onClose, onCreated }: {
   })
   const isInvite = useWatch({ control, name: "invite" })
   const saving = create.isPending
+  const employeeOptions = useMemo(() => employees.data?.map(employee => ({ value: employee.id,
+    label: `${employee.firstName} ${employee.lastName} · ${employee.employeeNumber}` })) ?? [], [employees.data])
 
   async function submit(values: CreateUserInput) {
     try {
@@ -105,15 +107,18 @@ export default function CreateUserDialog({ onClose, onCreated }: {
             label="Employee link (optional)"
             htmlFor="new-employee"
             error={errors.employeeId?.message}
+            description={canReadEmployees && employees.isError ? "Could not load employees. You can enter an employee ID or leave this blank." : undefined}
             className="sm:col-span-2"
           >
             {canReadEmployees && employees.data ? (
-              <Select id="new-employee" disabled={saving} {...register("employeeId")}>
-                <option value="">No linked employee</option>
-                {employees.data.map(emp => (
-                  <option key={emp.id} value={emp.id}>{emp.employeeNumber} · {emp.firstName} {emp.lastName}</option>
-                ))}
-              </Select>
+              <Controller name="employeeId" control={control} render={({ field, fieldState }) => (
+                <SearchableSelect id="new-employee" options={employeeOptions} value={field.value ?? ""}
+                  onValueChange={field.onChange} onBlur={field.onBlur} ref={field.ref} disabled={saving}
+                  invalid={fieldState.invalid} placeholder="Search by name or employee number"
+                  emptyMessage={employeeOptions.length ? "No matching employees." : "No employees available."} />
+              )} />
+            ) : canReadEmployees && employees.isPending ? (
+              <Input id="new-employee" placeholder="Loading employees…" disabled aria-busy="true" />
             ) : (
               <Input id="new-employee" placeholder="Employee GUID" disabled={saving} {...register("employeeId")}/>
             )}

@@ -132,6 +132,24 @@ text, email, password, number, and search fields.
 Ref-compatible native `<select>` with shared height, border, focus, and disabled
 styles. Prefer it over raw `<select>` markup.
 
+### SearchableSelect (`searchable-select.tsx`)
+
+Use a searchable combobox for long lists of records that users look up by name or
+reference number. Use native `Select` for short lists of fixed options. The
+pilot is the optional employee link in **Users → New user**. Rollout to other
+fields is pending approval.
+
+- Show a descriptive label and a placeholder that names the searchable fields.
+  Show employee names and numbers together so users can distinguish similar names.
+- Filter as the user types. Keep the result list bounded and scrollable, and
+  show an empty state when there are no matches.
+- Support arrow-key navigation, Enter to select, and Escape to dismiss the list.
+  Provide a labeled clear control for optional fields. Submit the selected
+  record ID or the form's empty value. Search text is only for finding records.
+- Filter locally when the full option list is already loaded. For large or
+  paginated sources, use server-side search with loading and error states and
+  keep the selected label available independently of the current results.
+
 ### Checkbox (`checkbox.tsx`)
 
 Ref-compatible native checkbox with `accent-primary`, consistent size, disabled
