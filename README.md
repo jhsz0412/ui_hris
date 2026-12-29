@@ -322,3 +322,5 @@ Under **Employee Self-Service**, **My Onboarding** shows your progress and assig
 Onboarding uses the shared responsive theme and shows progress, approved waivers, and source links in context. Full frontend verification covers build, lint, and 159 tests.
 
 **Offboarding Templates** configures company clearance checklists and ordered tasks.
+
+**Separation Requests** supports authorized review and links existing contracts, disciplinary actions and document versions.
