@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
@@ -25,7 +25,8 @@ export default function SeparationRequestsPage() {
 }
 
 export function SeparationWorkspace({ company, manage, self = false }: { company: string; manage: boolean; self?: boolean }) {
-  const [id, setId] = useState<string | null>(null)
+  const [params] = useSearchParams()
+  const [id, setId] = useState<string | null>(self ? null : params.get("request"))
   const [editor, setEditor] = useState<"new" | SeparationRequest | null>(null)
   const [status, setStatus] = useState("")
   const client = useQueryClient()
