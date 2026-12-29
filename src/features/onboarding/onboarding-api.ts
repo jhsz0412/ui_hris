@@ -31,7 +31,57 @@ export type TemplateOptions = {
   documentTypes: Choice[]
 }
 const root = "/api/onboarding"
+export type OnboardingEmployee = { id: string; name: string; startDate: string }
+export type OnboardingTask = {
+  id: string
+  name: string
+  instructions: string | null
+  responsibility: string
+  assignedEmployeeId: string
+  assigneeName: string | null
+  dueDate: string
+  mandatory: boolean
+  verification: string
+}
+export type OnboardingRecord = {
+  id: string
+  employeeId: string
+  employeeName: string | null
+  coordinatorName: string | null
+  offerId: string | null
+  startDate: string
+  targetDate: string
+  templateName: string
+  templateRevision: number
+  status: string
+  rowVersion: string
+  tasks: OnboardingTask[]
+}
+export type InitializationOptions = {
+  hires: { employee: OnboardingEmployee; offerId: string; reference: string }[]
+  employees: OnboardingEmployee[]
+  today: string
+}
+export type ApplicableTemplate = { id: string; name: string; revision: number; suggested: boolean }
+export type InitializationInput = {
+  employeeId: string
+  offerId: string | null
+  templateId: string
+  coordinatorId: string
+  targetDate: string
+}
+const employees = root + "/employees"
 export const onboardingApi = {
+  records: (companyId: string, signal: AbortSignal) =>
+    apiRequest<OnboardingRecord[]>(employees, { companyId, companyIds: [companyId], signal }),
+  record: (companyId: string, id: string, signal: AbortSignal) =>
+    apiRequest<OnboardingRecord>(employees + "/" + id, { companyId, companyIds: [companyId], signal }),
+  initialization: (companyId: string, signal: AbortSignal) =>
+    apiRequest<InitializationOptions>(employees + "/options", { companyId, companyIds: [companyId], signal }),
+  applicable: (companyId: string, id: string, signal: AbortSignal) =>
+    apiRequest<ApplicableTemplate[]>(employees + "/options/" + id + "/templates", { companyId, companyIds: [companyId], signal }),
+  initialize: (companyId: string, body: InitializationInput) =>
+    apiRequest<OnboardingRecord>(employees, { companyId, method: "POST", body }),
   templates: (companyId: string, signal: AbortSignal) =>
     apiRequest<Template[]>(root + "/templates", { companyId, companyIds: [companyId], signal }),
   templateOptions: (companyId: string, signal: AbortSignal) =>

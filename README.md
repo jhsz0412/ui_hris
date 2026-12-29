@@ -310,3 +310,5 @@ Commit the lockfile, source, tests, [sanitized environment example](.env.example
 ## Onboarding Management
 
 Select one company and open **Onboarding Templates** to inspect or edit reusable checklists. Edits require the onboarding template management grant.
+
+**Employee Onboarding** lets authorized staff initialize completed Recruitment hires or direct hires and review their assigned checklist.

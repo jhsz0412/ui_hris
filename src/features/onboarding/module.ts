@@ -5,6 +5,14 @@ import type { FeatureModule } from "@/types/module"
 export default {
   name: "Onboarding",
   routes: [{
+    path: "/onboarding/employees",
+    permission: "onboarding.employees.read",
+    label: "Employee Onboarding",
+    title: "Employee Onboarding",
+    detail: "Initialize and track onboarding.",
+    icon: ClipboardCheck,
+    page: lazy(() => import("./EmployeeOnboardingPage")),
+  }, {
     path: "/onboarding/templates",
     permission: "onboarding.templates.read",
     label: "Onboarding Templates",
