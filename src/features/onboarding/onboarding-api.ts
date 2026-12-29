@@ -65,6 +65,9 @@ export type OnboardingRecord = {
   totalTasks: number
   completedTasks: number
   waivedTasks: number
+  overdueTasks: number
+  completedAtUtc: string | null
+  completedByUserId: string | null
   tasks: OnboardingTask[]
   history: { taskId: string | null; action: string; actorUserId: string; atUtc: string; remarks: string | null }[]
 }
@@ -83,15 +86,30 @@ export type InitializationInput = {
 }
 export type TaskAction = "start" | "complete" | "reassign" | "waive" | "acknowledge"
 const employees = root + "/employees"
+export type RecordAction = "complete" | "cancel" | "reopen"
+export type OnboardingOverview = {
+  awaiting: number
+  active: number
+  completed: number
+  pendingTasks: number
+  overdueTasks: number
+  approaching: { id: string; employeeName: string | null; targetDate: string; pendingTasks: number }[]
+}
 export const onboardingApi = {
+  overview: (companyId: string, signal: AbortSignal) =>
+    apiRequest<OnboardingOverview>(employees + "/overview", { companyId, companyIds: [companyId], signal }),
+  transition: (companyId: string, id: string, body: { action: RecordAction; remarks: string; rowVersion: string }) =>
+    apiRequest<OnboardingRecord>(employees + "/" + id + "/transition", { companyId, method: "POST", body }),
   mine: (companyId: string, signal: AbortSignal) => apiRequest<OnboardingRecord[]>(root + "/mine", {
     companyId, companyIds: [companyId], signal,
   }),
   taskAction: (companyId: string, record: string, task: string, body: {
     action: TaskAction; remarks: string; assignedEmployeeId: string | null; rowVersion: string
   }, self = false) => apiRequest<OnboardingRecord>((self ? root + "/mine" : employees) + "/" + record + "/tasks/" + task, { companyId, method: "POST", body }),
-  records: (companyId: string, signal: AbortSignal) =>
-    apiRequest<OnboardingRecord[]>(employees, { companyId, companyIds: [companyId], signal }),
+  records: (companyId: string, signal: AbortSignal, employeeId?: string | null) =>
+    apiRequest<OnboardingRecord[]>(employees + (employeeId ? "?employeeId=" + encodeURIComponent(employeeId) : ""), {
+      companyId, companyIds: [companyId], signal,
+    }),
   record: (companyId: string, id: string, signal: AbortSignal) =>
     apiRequest<OnboardingRecord>(employees + "/" + id, { companyId, companyIds: [companyId], signal }),
   initialization: (companyId: string, signal: AbortSignal) =>

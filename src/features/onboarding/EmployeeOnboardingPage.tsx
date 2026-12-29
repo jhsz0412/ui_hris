@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { useSearchParams } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
+import CompletionActions from "./CompletionActions"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
@@ -11,7 +12,7 @@ import { DirectoryRows, DirectorySurface } from "@/components/directory/Director
 import { useAccount, usePermission } from "@/features/auth/hooks/use-account"
 import Checklist from "./Checklist"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
-import { onboardingApi as api } from "./onboarding-api"
+import { onboardingApi as api, type OnboardingRecord } from "./onboarding-api"
 
 export default function EmployeeOnboardingPage() {
   const ids = useCompanyIds()
@@ -29,26 +30,58 @@ export default function EmployeeOnboardingPage() {
 function Workspace({ company, manage }: { company: string; manage: boolean }) {
   const [search, setSearch] = useSearchParams()
   const account = useAccount()
+  const canReadOffers = usePermission("recruitment.offers.read")
   const canAct = usePermission("onboarding.tasks.act") || manage
   const writeCompany = useWriteCompanyId()
   const [initializing, setInitializing] = useState(manage && search.get("view") === "new")
   const id = search.get("record")
   const client = useQueryClient()
   const key = ["onboarding", company, "employees"]
-  const list = useQuery({ queryKey: key, queryFn: ({ signal }) => api.records(company, signal) })
+  const employee = search.get("employee")
+  const status = search.get("status") ?? "all"
+  const [term, setTerm] = useState("")
+  const list = useQuery({ queryKey: [...key, "list", employee], queryFn: ({ signal }) => api.records(company, signal, employee) })
+  const rows = list.data?.filter(row => {
+    const active = row.status === "NotStarted" || row.status === "InProgress"
+    return (row.employeeName ?? "").toLowerCase().includes(term.trim().toLowerCase()) && (
+      status === "all" || status === "active" && active || status === "completed" && row.status === "Completed" ||
+      status === "cancelled" && row.status === "Cancelled" ||
+      status === "pending" && active && row.totalTasks > row.completedTasks + row.waivedTasks ||
+      status === "overdue" && row.overdueTasks > 0)
+  }) ?? []
   const detail = useQuery({
     queryKey: [...key, id], enabled: !!id,
     queryFn: ({ signal }) => api.record(company, id!, signal),
   })
-  const openRecord = (record?: string) => setSearch(record ? { record } : {})
+  const openRecord = (record?: string) => setSearch(params => {
+    params.delete("view")
+    if (record) params.set("record", record)
+    else params.delete("record")
+    return params
+  })
+  async function changed(updated: OnboardingRecord) {
+    client.setQueryData([...key, updated.id], updated)
+    await client.invalidateQueries({ queryKey: ["onboarding", company] })
+  }
   return <>
-    <DirectorySurface title="Onboarding records" toolbar={manage && <Button onClick={() => setInitializing(true)}>Initialize onboarding</Button>}>
+    <DirectorySurface title={employee ? "Employee onboarding history" : "Onboarding records"} toolbar={<div className="flex flex-wrap gap-2">
+      <Input aria-label="Search employees" placeholder="Search employees" value={term} onChange={event => setTerm(event.target.value)} />
+      <Select aria-label="Filter onboarding records" value={status} onChange={event => setSearch(params => {
+        params.set("status", event.target.value)
+        return params
+      })}>
+        <option value="all">All records</option><option value="active">Active</option><option value="completed">Completed</option>
+        <option value="cancelled">Cancelled</option><option value="pending">Pending tasks</option><option value="overdue">Overdue tasks</option>
+      </Select>
+      {manage && <Button onClick={() => setInitializing(true)}>Initialize onboarding</Button>}
+    </div>}>
       {list.isPending ? <p role="status" className="p-4">Loading onboarding…</p>
         : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
-        : list.data.length === 0 ? <p className="p-4">No employee onboarding records.</p>
-        : <DirectoryRows label="Employee onboarding" rows={list.data} columns={[
+        : rows.length === 0 ? <p className="p-4">No onboarding records match these filters.</p>
+        : <DirectoryRows label="Employee onboarding" rows={rows} columns={[
           { key: "employee", label: "Employee", primary: true, cell: row => <Button variant="link" onClick={() => openRecord(row.id)}>{row.employeeName ?? "Employee record"}</Button> },
           { key: "status", label: "Status", cell: row => row.status === "NotStarted" ? "Not started" : row.status },
+          { key: "progress", label: "Progress", cell: row => <>{row.completedTasks}/{row.totalTasks} completed{row.waivedTasks > 0 && " · " + row.waivedTasks + " waived"}</> },
           { key: "date", label: "Target date", cell: row => row.targetDate },
           { key: "coordinator", label: "Coordinator", cell: row => row.coordinatorName ?? "Unavailable" },
         ]} />}
@@ -63,19 +96,18 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
             <div><dt className="text-sm text-muted-foreground">Checklist</dt><dd>{detail.data.templateName} · revision {detail.data.templateRevision}</dd></div>
             <div><dt className="text-sm text-muted-foreground">Coordinator</dt><dd>{detail.data.coordinatorName ?? "Unavailable"}</dd></div>
           </dl>
+          {detail.data.offerId && canReadOffers && <Link to="/recruitment/offers" className="text-sm underline">Open Recruitment job offers</Link>}
           <Checklist key={detail.data.id} record={detail.data} company={company} manage={manage}
             employeeId={account.data?.employeeId} canAct={canAct && writeCompany === company}
-            changed={async updated => {
-              client.setQueryData([...key, updated.id], updated)
-              await client.invalidateQueries({ queryKey: key })
-            }} />
+            changed={changed} />
+          {manage && <CompletionActions key={detail.data.id} company={company} record={detail.data} changed={changed} />}
         </div>}
     </Dialog>}
     {initializing && manage && <Dialog title="Initialize onboarding" onClose={() => setInitializing(false)}>
       <InitializationForm company={company} onCreated={async record => {
         setInitializing(false)
         openRecord(record)
-        await client.invalidateQueries({ queryKey: key })
+        await client.invalidateQueries({ queryKey: ["onboarding", company] })
       }} />
     </Dialog>}
   </>

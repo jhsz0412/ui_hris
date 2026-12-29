@@ -81,6 +81,7 @@ export default function EmployeeProfilePage() {
   const canReadContracts = usePermission("personnel.contracts.read")
   const canReadMovements = usePermission("personnel.movements.read")
   const canReadRelations = usePermission("employee-relations.history.read")
+  const canReadOnboarding = usePermission("onboarding.employees.read")
   const companyIds = useCompanyIds()
   const sourceCompanyId = companyIds.length === 1 ? companyIds[0] : null
   const canManage = canManageEmployees && canReadPrivate
@@ -274,6 +275,8 @@ export default function EmployeeProfilePage() {
             </Badge>
           )}
           {employee.isArchived && <Badge variant="muted">Archived</Badge>}
+          {canReadOnboarding && <Link className="text-sm underline"
+            to={"/onboarding/employees?employee=" + employee.id}>Onboarding history</Link>}
           {canEditProfile && (
             <>
               <Button type="button" variant="outline" size="sm" onClick={() => setEditMasterOpen(true)}>

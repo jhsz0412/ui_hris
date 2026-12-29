@@ -316,3 +316,5 @@ Select one company and open **Onboarding Templates** to inspect or edit reusable
 The employee onboarding checklist includes task actions, history, source readiness, and assigned or overdue filters.
 
 Under **Employee Self-Service**, **My Onboarding** shows your progress and assigned actions. Document tasks link to the existing Employee Files self-service section when permitted.
+
+**Onboarding Overview** links company metrics to filtered employee records. Authorized HR staff can complete, reopen, or cancel onboarding from the details.
