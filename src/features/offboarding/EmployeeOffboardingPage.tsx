@@ -1,5 +1,6 @@
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { Printer } from "lucide-react"
 import { Link, useSearchParams } from "react-router-dom"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -36,10 +37,19 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
   const canAct = (usePermission("offboarding.tasks.act") || manage) && company === writeCompany
   const id = params.get("record")
   const employee = params.get("employee")
+  const view = params.get("view")
   const [create, setCreate] = useState(manage && params.get("view") === "new")
   const client = useQueryClient()
   const key = ["offboarding", company, "cases"]
   const list = useQuery({ queryKey: [...key, "list", employee], queryFn: ({ signal }) => api.list(company, employee, signal) })
+  const rows = (list.data ?? []).filter(item => {
+    if (view === "active") return item.status === "Open" || item.status === "PendingExecution"
+    if (view === "pending") return item.tasks.some(task => task.status === "Pending" || task.status === "InProgress")
+    if (view === "overdue") return item.overdueTasks > 0
+    if (view === "completed") return item.status === "Executed" || item.status === "Closed"
+    if (view === "followups") return item.obligations.some(obligation => obligation.status === "Open")
+    return true
+  })
   const due = useQuery({
     queryKey: [...key, "due"],
     enabled: manage,
@@ -59,12 +69,12 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
     await client.invalidateQueries({ queryKey: ["offboarding", company] })
   }
   return <>
-    <DirectorySurface title={employee ? "Employee separation history" : "Clearance records"}
+    <DirectorySurface title={employee ? "Employee separation history" : view ? "Filtered clearance records" : "Clearance records"}
       toolbar={manage && <Button onClick={() => setCreate(true)}>Initialize offboarding</Button>}>
       {list.isPending ? <p role="status" className="p-4">Loading employee records…</p>
         : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
-        : !list.data.length ? <p className="p-4">No employee offboarding records.</p>
-        : <DirectoryRows label="Employee offboarding" rows={list.data} columns={[
+        : !rows.length ? <p className="p-4">No employee offboarding records match this view.</p>
+        : <DirectoryRows label="Employee offboarding" rows={rows} columns={[
           { key: "employee", label: "Employee", primary: true, cell: item => <Button variant="link" onClick={() => open(item.id)}>{item.employeeName ?? "Employee"}</Button> },
           { key: "date", label: "Effective date", cell: item => item.effectiveDate },
           { key: "target", label: "Clearance target", cell: item => item.targetDate },
@@ -109,13 +119,31 @@ function CaseDetails({ item, company, manage, canAct, employeeId, changed }: {
   const contracts = usePermission("personnel.contracts.read")
   const actions = usePermission("employee-relations.actions.read")
   const onboarding = usePermission("onboarding.employees.read")
-  return <div className="space-y-4">
+  const employees = usePermission("employees.read")
+  const documentAccess = usePermission("employees.documents.read")
+  const documents = employees && documentAccess
+  const manpower = usePermission("recruitment.manpower.read")
+  function printSummary() {
+    const cleanup = () => document.body.classList.remove("offboarding-printing")
+    document.body.classList.add("offboarding-printing")
+    window.addEventListener("afterprint", cleanup, { once: true })
+    window.print()
+  }
+  return <>
+    <div className="space-y-4 print:hidden">
     <dl className="grid gap-2 sm:grid-cols-2">
       <div><dt className="text-sm text-muted-foreground">Effective separation</dt><dd>{item.effectiveDate}</dd></div>
       <div><dt className="text-sm text-muted-foreground">Clearance target</dt><dd>{item.targetDate}</dd></div>
       <div><dt className="text-sm text-muted-foreground">Checklist</dt><dd>{item.templateName} · revision {item.templateRevision}</dd></div>
       <div><dt className="text-sm text-muted-foreground">Coordinator</dt><dd>{item.coordinator ?? "Unavailable"}</dd></div>
     </dl>
+    <div className="flex flex-wrap gap-3">
+      {employees && <Link className="text-sm underline" to={"/organization/employees/" + item.employeeId}>Open Employee 201</Link>}
+      {documents && <Link className="text-sm underline"
+        to={"/organization/employees/" + item.employeeId + "?tab=documents"}>Open Employee Files</Link>}
+      {manpower && <Link className="text-sm underline" to="/recruitment/manpower">Open Recruitment manpower requests</Link>}
+      <Button type="button" size="sm" variant="outline" onClick={printSummary}><Printer /> Print clearance summary</Button>
+    </div>
     {item.source === "Request" && requests && item.sourceId && <Link className="text-sm underline"
       to={"/offboarding/requests?request=" + item.sourceId}>Open separation request</Link>}
     {item.source === "Contract" && contracts && <Link className="text-sm underline" to="/personnel/contracts">Open Personnel Contracts</Link>}
@@ -127,7 +155,37 @@ function CaseDetails({ item, company, manage, canAct, employeeId, changed }: {
     <ClearanceChecklist record={item} company={company} manage={manage} canAct={canAct}
       employeeId={employeeId} changed={changed} />
     <ExitInterviewPanel record={item} company={company} canEdit={manage} changed={changed} />
-  </div>
+    </div>
+    <section className="offboarding-print-summary hidden space-y-4 text-black print:block" aria-label="Printable clearance summary">
+      <h1 className="text-2xl font-semibold">Offboarding clearance summary</h1>
+      <dl className="grid grid-cols-2 gap-3">
+        <div><dt className="font-semibold">Employee</dt><dd>{item.employeeName ?? "Employee"}</dd></div>
+        <div><dt className="font-semibold">Status</dt><dd>{item.status}</dd></div>
+        <div><dt className="font-semibold">Separation source</dt><dd>{item.source}</dd></div>
+        <div><dt className="font-semibold">Last working day</dt><dd>{item.lastWorkingDay}</dd></div>
+        <div><dt className="font-semibold">Effective separation</dt><dd>{item.effectiveDate}</dd></div>
+        <div><dt className="font-semibold">Clearance target</dt><dd>{item.targetDate}</dd></div>
+        <div><dt className="font-semibold">Coordinator</dt><dd>{item.coordinator ?? "Unavailable"}</dd></div>
+      </dl>
+      <h2 className="text-lg font-semibold">Clearance tasks</h2>
+      <table className="w-full border-collapse text-sm">
+        <thead><tr><th className="border p-2 text-left">Task</th><th className="border p-2 text-left">Responsible</th>
+          <th className="border p-2 text-left">Due</th><th className="border p-2 text-left">Status</th></tr></thead>
+        <tbody>{item.tasks.map(task => <tr key={task.id}>
+          <td className="border p-2">{task.name}{task.mandatory ? " · Required" : ""}</td>
+          <td className="border p-2">{task.assigneeName ?? task.responsibility}</td>
+          <td className="border p-2">{task.dueDate}</td>
+          <td className="border p-2">{task.status}{task.overdue ? " · Overdue" : ""}</td>
+        </tr>)}</tbody>
+      </table>
+      <p>Clearance progress: {item.completedTasks} completed, {item.waivedTasks} waived, {item.overdueTasks} overdue of {item.totalTasks} tasks.</p>
+      {item.obligations.length > 0 && <>
+        <h2 className="text-lg font-semibold">Follow-up obligations</h2>
+        <ul className="list-disc pl-5">{item.obligations.map(obligation =>
+          <li key={obligation.id}>{obligation.kind} · {obligation.status}</li>)}</ul>
+      </>}
+    </section>
+  </>
 }
 
 function Initialize({ company, saved }: { company: string; saved: (item: OffboardingCase) => Promise<void> }) {

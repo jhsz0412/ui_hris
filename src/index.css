@@ -106,6 +106,27 @@
   --transition-fast: 75ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+@media print {
+  body.offboarding-printing * {
+    visibility: hidden !important;
+  }
+
+  body.offboarding-printing .offboarding-print-summary,
+  body.offboarding-printing .offboarding-print-summary * {
+    visibility: visible !important;
+  }
+
+  body.offboarding-printing .offboarding-print-summary {
+    display: block !important;
+    position: fixed;
+    inset: 0;
+    z-index: 2147483647;
+    overflow: visible;
+    background: white;
+    padding: 1.5rem;
+  }
+}
+
 :root {
   color-scheme: light;
 }

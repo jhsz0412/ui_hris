@@ -62,6 +62,15 @@ export type CancelAction = { reason: string; rowVersion: string }
 export type FinalPayAction = { status: "Requested" | "Completed" | "NotApplicable"; reference: string | null; notes: string | null; rowVersion: string }
 export type ObligationAction = { action: "resolve" | "waive" | "reopen"; remarks: string | null; rowVersion: string }
 export type ClosureAction = { remarks: string | null; rowVersion: string }
+export type OffboardingCount = { label: string; count: number }
+export type OffboardingOverviewItem = {
+  source: "Case" | "Request"; id: string; employeeName: string; effectiveDate: string; status: string; pendingTasks: number
+}
+export type OffboardingOverview = {
+  pendingRequests: number; upcomingSeparations: number; activeCases: number; pendingTasks: number; overdueTasks: number
+  completedClearances: number; executedSeparations: number; unresolvedFollowUps: number
+  upcoming: OffboardingOverviewItem[]; byType: OffboardingCount[]; byDepartment: OffboardingCount[]; byPeriod: OffboardingCount[]
+}
 const root = "/api/offboarding/employees"
 const read = (companyId: string, signal: AbortSignal) => ({ companyId, companyIds: [companyId], signal })
 export const casesApi = {
@@ -82,6 +91,8 @@ export const casesApi = {
     apiRequest<OffboardingCase>(root + "/" + id + "/exit-interview", { companyId, method: "POST", body }),
   due: (company: string, signal: AbortSignal) =>
     apiRequest<OffboardingCase[]>(root + "/due", read(company, signal)),
+  overview: (company: string, signal: AbortSignal) =>
+    apiRequest<OffboardingOverview>(root + "/overview", read(company, signal)),
   review: (company: string, id: string, body: ReviewAction) =>
     apiRequest<OffboardingCase>(root + "/" + id + "/review", { companyId: company, method: "POST", body }),
   cancel: (company: string, id: string, body: CancelAction) =>

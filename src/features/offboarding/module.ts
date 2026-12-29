@@ -5,6 +5,14 @@ import type { FeatureModule } from "@/types/module"
 export default {
   name: "Offboarding",
   routes: [{
+    path: "/offboarding/overview",
+    permission: "offboarding.employees.read",
+    label: "Overview",
+    title: "Offboarding Overview",
+    detail: "Track separation requests, clearance, due dates, and completed separations.",
+    icon: ClipboardCheck,
+    page: lazy(() => import("./OverviewPage")),
+  }, {
     path: "/offboarding/mine",
     permission: "offboarding.self.own",
     label: "My Offboarding",
