@@ -1,0 +1,234 @@
+import { useState, type FormEvent } from "react"
+import { useMutation, useQuery } from "@tanstack/react-query"
+import { Link } from "react-router-dom"
+import { Alert } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import { Input } from "@/components/ui/input"
+import { Select } from "@/components/ui/select"
+import { usePermission } from "@/features/auth/hooks/use-account"
+import { clearanceCategories } from "./offboarding-api"
+import { casesApi as api, type ClearanceTask, type OffboardingCase, type TaskActionKind } from "./case-api"
+
+const categoryIndex: Record<string, number> = {
+  Other: 0, HrDocumentation: 1, DepartmentTurnover: 2, ItEquipmentAndAccess: 3,
+  AdministrationProperty: 4, FinanceObligations: 5, LeaveAndAttendance: 6, EmployeeAcknowledgments: 7,
+}
+const categoryLabel = (category: string) => clearanceCategories[categoryIndex[category] ?? 0] ?? category
+const statusLabel = (status: string) => status === "InProgress" ? "In progress" : status
+const actionLabel: Record<TaskActionKind, string> = {
+  start: "Start", complete: "Complete", reassign: "Reassign", waive: "Waive", reopen: "Reopen",
+}
+
+type DepartmentSummary = { id: string; name: string; total: number; resolved: number; open: number; overdue: number }
+
+export default function ClearanceChecklist({ record, company, manage, canAct, employeeId, changed }: {
+  record: OffboardingCase
+  company: string
+  manage: boolean
+  canAct: boolean
+  employeeId: string | null
+  changed: (updated: OffboardingCase) => Promise<void>
+}) {
+  const [person, setPerson] = useState("all")
+  const [status, setStatus] = useState("all")
+  const [category, setCategory] = useState("all")
+  const [department, setDepartment] = useState("all")
+  const [editing, setEditing] = useState<{ task: string; action: TaskActionKind } | null>(null)
+  const [remarks, setRemarks] = useState("")
+  const [assigned, setAssigned] = useState("")
+  const [responsibleDepartment, setResponsibleDepartment] = useState("")
+  const documents = usePermission("employees.documents.read")
+  const contracts = usePermission("personnel.contracts.read")
+  const leave = usePermission("leave.administration.read")
+  const scheduling = usePermission("scheduling.schedules.read")
+  const options = useQuery({
+    queryKey: ["offboarding", company, "case-options"], enabled: manage && editing?.action === "reassign",
+    queryFn: ({ signal }) => api.options(company, signal),
+  })
+  const mutation = useMutation({ mutationFn: async () => {
+    if (!editing) return
+    const updated = await api.taskAction(company, record.id, editing.task, {
+      action: editing.action, remarks: remarks.trim() || null,
+      assignedEmployeeId: editing.action === "reassign" ? assigned || null : null,
+      responsibleDepartmentId: editing.action === "reassign" ? responsibleDepartment || null : null,
+      rowVersion: record.rowVersion,
+    })
+    await changed(updated)
+    setEditing(null)
+  } })
+  const active = record.status === "Open"
+
+  const people = [...new Map(record.tasks.map(task =>
+    [task.assigneeId, task.assigneeName ?? task.responsibility])).entries()]
+  const categories = [...new Set(record.tasks.map(task => task.category))]
+  const summaries = [...record.tasks.reduce((groups, task) => {
+    const id = task.responsibleDepartmentId ?? "none"
+    const current = groups.get(id) ?? {
+      id, name: task.responsibleDepartmentName ?? "No responsible department", total: 0, resolved: 0, open: 0, overdue: 0,
+    }
+    current.total++
+    if (task.status === "Completed" || task.status === "Waived") current.resolved++
+    else current.open++
+    if (task.overdue) current.overdue++
+    groups.set(id, current)
+    return groups
+  }, new Map<string, DepartmentSummary>()).values()]
+
+  const tasks = record.tasks.filter(task => {
+    const taskDepartment = task.responsibleDepartmentId ?? "none"
+    const matchesPerson = person === "all" ||
+      (person === "mine" ? task.assigneeId === employeeId : task.assigneeId === person)
+    const matchesStatus = status === "all" ||
+      (status === "overdue" ? task.overdue :
+        status === "open" ? !["Completed", "Waived"].includes(task.status) : task.status === status)
+    return matchesPerson && matchesStatus &&
+      (category === "all" || task.category === category) &&
+      (department === "all" || taskDepartment === department)
+  })
+
+  function edit(task: ClearanceTask, action: TaskActionKind) {
+    mutation.reset()
+    setRemarks("")
+    setAssigned(task.assigneeId)
+    setResponsibleDepartment(task.responsibleDepartmentId ?? "")
+    setEditing({ task: task.id, action })
+  }
+  function submit(event: FormEvent) {
+    event.preventDefault()
+    mutation.mutate()
+  }
+
+  return <section className="space-y-4">
+    <div className="min-w-40 space-y-1">
+      <p>{record.completedTasks} of {record.totalTasks} completed
+        {record.waivedTasks > 0 && " · " + record.waivedTasks + " waived"}
+        {record.overdueTasks > 0 && " · " + record.overdueTasks + " overdue"}</p>
+      <progress className="block h-2 w-full accent-primary" aria-label="Resolved clearance tasks"
+        max={Math.max(record.totalTasks, 1)} value={record.completedTasks + record.waivedTasks} />
+    </div>
+
+    {summaries.length > 0 && <div className="space-y-2">
+      <p className="font-medium">Departmental clearance summary</p>
+      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+        {summaries.map(summary => <button type="button" key={summary.id}
+          aria-pressed={department === summary.id}
+          className={"rounded-lg border p-3 text-left transition-colors " +
+            (department === summary.id ? "border-primary bg-muted" : "hover:bg-muted")}
+          onClick={() => setDepartment(department === summary.id ? "all" : summary.id)}>
+          <span className="block font-medium">{summary.name}</span>
+          <span className="block text-sm text-muted-foreground">{summary.resolved}/{summary.total} resolved
+            {summary.open > 0 && ` · ${summary.open} open`}{summary.overdue > 0 && ` · ${summary.overdue} overdue`}</span>
+        </button>)}
+      </div>
+    </div>}
+
+    <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      <label className="grid gap-1 text-sm">Responsible person<Select aria-label="Responsible person filter"
+        value={person} onChange={event => setPerson(event.target.value)}>
+        <option value="all">All responsible people</option>
+        {employeeId && <option value="mine">Assigned to me</option>}
+        {people.map(([id, name]) => <option key={id} value={id}>{name}</option>)}
+      </Select></label>
+      <label className="grid gap-1 text-sm">Status<Select aria-label="Task status filter"
+        value={status} onChange={event => setStatus(event.target.value)}>
+        <option value="all">All statuses</option><option value="open">Open tasks</option><option value="Pending">Pending</option>
+        <option value="InProgress">In progress</option><option value="Completed">Completed</option>
+        <option value="Waived">Waived</option><option value="overdue">Overdue</option>
+      </Select></label>
+      <label className="grid gap-1 text-sm">Category<Select aria-label="Clearance category filter"
+        value={category} onChange={event => setCategory(event.target.value)}>
+        <option value="all">All categories</option>
+        {categories.map(value => <option key={value} value={value}>{categoryLabel(value)}</option>)}
+      </Select></label>
+      <label className="grid gap-1 text-sm">Department<Select aria-label="Responsible department filter"
+        value={department} onChange={event => setDepartment(event.target.value)}>
+        <option value="all">All departments</option>
+        {summaries.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+      </Select></label>
+    </div>
+
+    {tasks.length === 0 && <p className="text-sm text-muted-foreground">No clearance tasks match these filters.</p>}
+    <ol className="space-y-2">{tasks.map(task => {
+      const open = active && !["Completed", "Waived"].includes(task.status) && !task.resolvedAtUtc
+      const degraded = active && task.requiresSource && !!task.resolvedAtUtc && !task.sourceReady &&
+        !["Completed", "Waived"].includes(task.status)
+      const mine = !!employeeId && task.assigneeId === employeeId
+      const act = active && canAct && (manage || mine) &&
+        (task.verification !== "Acknowledgment" || mine)
+      const canStart = act && open && task.status === "Pending" && task.verification !== "Acknowledgment"
+      const canComplete = act && open && (!task.requiresSource || task.sourceReady)
+      const canReassign = manage && open && task.verification !== "Acknowledgment"
+      const canWaive = manage && (open || degraded)
+      const canReopen = manage && (task.status === "Completed" || task.status === "Waived" || degraded)
+      return <li key={task.id} className="space-y-2 rounded-lg border p-3">
+        <div className="flex flex-wrap items-start justify-between gap-2">
+          <div><p className="font-medium">{task.name}{task.mandatory && " · Required"}</p>
+            <p className="text-sm text-muted-foreground">
+              {task.assigneeName ?? task.responsibility}
+              {task.responsibleDepartmentName && " · " + task.responsibleDepartmentName}
+              {" · "}{categoryLabel(task.category)} · Due {task.dueDate}
+            </p></div>
+          <p className={task.overdue ? "text-sm font-medium text-destructive" : "text-sm text-muted-foreground"}>
+            {task.overdue ? "Overdue" : statusLabel(task.status)}
+            {task.requiresSource && ` · ${task.sourceReady ? "Source verified" : "Source review required"}`}
+          </p>
+        </div>
+        {task.instructions && <p className="whitespace-pre-wrap text-sm">{task.instructions}</p>}
+        {task.verification === "DocumentRequirement" && documents && <Link className="text-sm underline"
+          to={"/organization/employees/" + record.employeeId + "?tab=documents"}>Open Employee Files</Link>}
+        {task.verification === "ContractClosed" && contracts && <Link className="text-sm underline"
+          to="/personnel/contracts">Open Personnel Contracts</Link>}
+        {task.verification === "LeaveReview" && leave && <Link className="text-sm underline"
+          to="/leave/administration">Review Leave Administration</Link>}
+        {task.verification === "SchedulingReview" && scheduling && <Link className="text-sm underline"
+          to="/scheduling/administration">Review Schedule Administration</Link>}
+        {task.remarks && <p className="whitespace-pre-wrap text-sm">{task.remarks}</p>}
+        {(canStart || canComplete || canReassign || canWaive || canReopen) &&
+          <div className="flex flex-wrap gap-2">
+            {canStart && <Button size="sm" variant="outline" onClick={() => edit(task, "start")}>Start</Button>}
+            {canComplete && <Button size="sm" onClick={() => edit(task, "complete")}>Complete</Button>}
+            {canReassign && <Button size="sm" variant="outline" onClick={() => edit(task, "reassign")}>Reassign</Button>}
+            {canWaive && <Button size="sm" variant="outline" onClick={() => edit(task, "waive")}>Waive</Button>}
+            {canReopen && <Button size="sm" variant="outline" onClick={() => edit(task, "reopen")}>Reopen</Button>}
+          </div>}
+        {editing?.task === task.id && <form onSubmit={submit} className="grid gap-2 border-t pt-2">
+          {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
+          {editing.action === "reassign" && <>
+            <label className="grid gap-1">Assign to<Select required value={assigned} onChange={event => setAssigned(event.target.value)}>
+              <option value="">Select employee</option>
+              {options.data?.employees.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </Select></label>
+            <label className="grid gap-1">Responsible department<Select value={responsibleDepartment}
+              onChange={event => setResponsibleDepartment(event.target.value)}>
+              <option value="">No responsible department</option>
+              {options.data?.departments.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
+            </Select></label>
+            {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
+          </>}
+          {degraded && editing.action === "waive" &&
+            <p className="text-sm text-muted-foreground">The previously verified source no longer qualifies.</p>}
+          <label className="grid gap-1">
+            {editing.action === "waive" ? "Waiver reason" : editing.action === "reopen" ? "Reopening reason"
+              : editing.action === "complete" ? "Completion remarks" : "Remarks"}
+            <Input required={editing.action === "waive" || editing.action === "reopen"} maxLength={2000}
+              value={remarks} onChange={event => setRemarks(event.target.value)} />
+          </label>
+          <div className="flex flex-wrap gap-2">
+            <Button type="submit" size="sm"
+              disabled={mutation.isPending || editing.action === "reassign" && (!options.isSuccess || !assigned)}>
+              {actionLabel[editing.action]} task
+            </Button>
+            <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}>Cancel</Button>
+          </div>
+        </form>}
+      </li>
+    })}</ol>
+    {record.history.length > 0 && <details className="rounded-lg border p-3">
+      <summary className="cursor-pointer font-medium">Clearance history</summary>
+      <ul className="mt-2 space-y-2 text-sm">{record.history.map((event, index) => <li key={index}>
+        {record.tasks.find(task => task.id === event.taskId)?.name ?? "Offboarding"} · {event.action} · {new Date(event.atUtc).toLocaleString()}
+        {event.remarks && <div className="text-muted-foreground">{event.remarks}</div>}
+      </li>)}</ul>
+    </details>}
+  </section>
+}

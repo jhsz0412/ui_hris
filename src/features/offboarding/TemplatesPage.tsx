@@ -9,11 +9,11 @@ import { Select } from "@/components/ui/select"
 import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
-import { offboardingApi as api, responsibilities, verificationMethods, type Choice, type Template, type TemplateInput, type TemplateOptions, type TemplateTask } from "./offboarding-api"
+import { clearanceCategories, offboardingApi as api, responsibilities, verificationMethods, type Choice, type Template, type TemplateInput, type TemplateOptions, type TemplateTask } from "./offboarding-api"
 
 const newTask = (): TemplateTask => ({
   name: "", instructions: "", responsibility: 1, employeeId: null, dueOffset: 0,
-  mandatory: true, verification: 1, documentTypeId: null,
+  mandatory: true, verification: 1, documentTypeId: null, responsibleDepartmentId: null, category: 0,
 })
 
 export default function TemplatesPage() {
@@ -60,7 +60,9 @@ function Templates({ company, manage }: { company: string; manage: boolean }) {
         }} /> : manage ? options.error ? <Alert variant="destructive">{options.error.message}</Alert>
           : <p role="status">Loading template options…</p>
           : editor !== "new" && <ol className="list-decimal space-y-3 pl-5">{editor.tasks.map((task, i) =>
-            <li key={i}>{task.name}<div className="whitespace-pre-wrap text-sm text-muted-foreground">{task.instructions}</div></li>)}</ol>}
+            <li key={i}>{task.name}<div className="text-sm text-muted-foreground">
+              {clearanceCategories[task.category ?? 0] ?? "Other"}
+            </div><div className="whitespace-pre-wrap text-sm text-muted-foreground">{task.instructions}</div></li>)}</ol>}
     </Dialog>}
   </>
 }
@@ -74,7 +76,10 @@ function TemplateEditor({ template, options, save }: {
   options: TemplateOptions
   save: (input: TemplateInput) => Promise<void>
 }) {
-  const [draft, setDraft] = useState<TemplateInput>(template ? { ...template, description: template.description ?? "" } : {
+  const [draft, setDraft] = useState<TemplateInput>(template ? {
+    ...template, description: template.description ?? "",
+    tasks: template.tasks.map(task => ({ ...task, category: task.category ?? 0, responsibleDepartmentId: task.responsibleDepartmentId ?? null })),
+  } : {
     name: "", description: "", separationReasonId: null, departmentId: null, positionId: null, isActive: true, isDefault: false, tasks: [newTask()],
   })
   const mutation = useMutation({ mutationFn: save })
@@ -122,6 +127,8 @@ function TemplateEditor({ template, options, save }: {
       {task.responsibility === 4 && <label className="grid gap-1">Employee<Select required value={task.employeeId ?? ""} onChange={e => updateTask(index, { employeeId: e.target.value || null })}>
         <option value="">Select employee</option>{choices(options.employees)}
       </Select></label>}
+      <label className="grid gap-1">Clearance category<Select value={task.category} onChange={e => updateTask(index, { category: Number(e.target.value) })}>{clearanceCategories.map((name, i) => <option value={i} key={name}>{name}</option>)}</Select></label>
+      <label className="grid gap-1">Responsible department<Select value={task.responsibleDepartmentId ?? ""} onChange={e => updateTask(index, { responsibleDepartmentId: e.target.value || null })}><option value="">No specific department</option>{choices(options.departments)}</Select></label>
       <label className="grid gap-1">Verification<Select value={task.verification} onChange={e => {
         const verification = Number(e.target.value)
         updateTask(index, { verification, documentTypeId: null, ...(verification === 5 ? { responsibility: 2, employeeId: null } : {}) })

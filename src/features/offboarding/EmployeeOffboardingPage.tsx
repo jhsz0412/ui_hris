@@ -8,8 +8,9 @@ import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
-import { usePermission } from "@/features/auth/hooks/use-account"
+import { useAccount, usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
+import ClearanceChecklist from "./ClearanceChecklist"
 import { casesApi as api, type OffboardingCase, type OffboardingInput } from "./case-api"
 
 const kinds = ["Manual authorization", "Authorized separation request", "Personnel contract", "Employee Relations action"]
@@ -28,6 +29,9 @@ export default function EmployeeOffboardingPage() {
 
 function Workspace({ company, manage }: { company: string; manage: boolean }) {
   const [params, setParams] = useSearchParams()
+  const account = useAccount()
+  const writeCompany = useWriteCompanyId()
+  const canAct = (usePermission("offboarding.tasks.act") || manage) && company === writeCompany
   const id = params.get("record")
   const employee = params.get("employee")
   const [create, setCreate] = useState(manage && params.get("view") === "new")
@@ -57,12 +61,14 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
           { key: "employee", label: "Employee", primary: true, cell: item => <Button variant="link" onClick={() => open(item.id)}>{item.employeeName ?? "Employee"}</Button> },
           { key: "date", label: "Effective date", cell: item => item.effectiveDate },
           { key: "target", label: "Clearance target", cell: item => item.targetDate },
+          { key: "progress", label: "Clearance", cell: item => <>{item.completedTasks + item.waivedTasks}/{item.totalTasks} resolved{item.overdueTasks > 0 && " · " + item.overdueTasks + " overdue"}</> },
           { key: "status", label: "Status", cell: item => item.status },
         ]} />}
     </DirectorySurface>
     {id && <Dialog title={detail.data?.employeeName ?? "Offboarding details"} size="xl" onClose={() => open()}>
       {detail.isPending ? <p role="status">Loading clearance…</p> : detail.error ? <Alert variant="destructive">{detail.error.message}</Alert>
-        : <CaseDetails item={detail.data} />}
+        : <CaseDetails key={detail.data.id} item={detail.data} company={company} manage={manage} canAct={canAct}
+            employeeId={account.data?.employeeId ?? null} changed={changed} />}
     </Dialog>}
     {create && manage && <Dialog title="Initialize offboarding" size="lg" onClose={() => setCreate(false)}>
       <Initialize company={company} saved={async item => {
@@ -74,7 +80,14 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
   </>
 }
 
-function CaseDetails({ item }: { item: OffboardingCase }) {
+function CaseDetails({ item, company, manage, canAct, employeeId, changed }: {
+  item: OffboardingCase
+  company: string
+  manage: boolean
+  canAct: boolean
+  employeeId: string | null
+  changed: (item: OffboardingCase) => Promise<void>
+}) {
   const requests = usePermission("offboarding.requests.read")
   const contracts = usePermission("personnel.contracts.read")
   const actions = usePermission("employee-relations.actions.read")
@@ -93,12 +106,8 @@ function CaseDetails({ item }: { item: OffboardingCase }) {
     {item.openOnboarding && <Alert>Open onboarding responsibilities need review.
       {onboarding && <Link className="ml-1 underline" to={"/onboarding/employees?employee=" + item.employeeId}>Review in Onboarding</Link>}
     </Alert>}
-    <p className="font-medium">Clearance checklist · {item.tasks.length} tasks</p>
-    <ol className="space-y-2">{item.tasks.map(task => <li key={task.id} className="rounded-lg border p-3">
-      <p>{task.name}{task.mandatory && " · Required"}</p>
-      <p className="text-sm text-muted-foreground">{task.assigneeName ?? task.responsibility} · Due {task.dueDate}</p>
-      {task.instructions && <p className="whitespace-pre-wrap text-sm">{task.instructions}</p>}
-    </li>)}</ol>
+    <ClearanceChecklist record={item} company={company} manage={manage} canAct={canAct}
+      employeeId={employeeId} changed={changed} />
   </div>
 }
 

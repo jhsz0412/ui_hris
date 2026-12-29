@@ -2,7 +2,8 @@ import { apiRequest } from "@/services/api-client"
 
 export type Choice = { id: string; name: string }
 export const responsibilities = ["Coordinator", "Employee", "Supervisor", "Named employee"]
-export const verificationMethods = ["Manual", "Contract closed", "Required employee document", "Account access reviewed", "Acknowledgment"]
+export const verificationMethods = ["Manual", "Contract closed", "Required employee document", "Account access reviewed", "Acknowledgment", "Leave review", "Scheduling review"]
+export const clearanceCategories = ["Other", "HR documentation", "Department turnover", "IT equipment and access", "Administration property", "Finance obligations", "Leave and attendance", "Employee acknowledgments"]
 export type TemplateTask = {
   name: string
   instructions: string
@@ -12,6 +13,8 @@ export type TemplateTask = {
   mandatory: boolean
   verification: number
   documentTypeId: string | null
+  responsibleDepartmentId: string | null
+  category: number
 }
 export type TemplateInput = {
   name: string
