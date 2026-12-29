@@ -306,3 +306,7 @@ My Leave shows the actual dates, offsets and covered working times for full shif
 ## Repository hygiene
 
 Commit the lockfile, source, tests, [sanitized environment example](.env.example) and shared tool configuration. The [ignore rules](.gitignore) cover installed dependencies, local settings, reports, credentials and generated files. Check `git status --short --untracked-files=all` and `git diff --cached` before committing. Use synthetic fixtures in tests. If a secret reaches Git or a browser bundle, revoke or rotate it immediately.
+
+## Onboarding Management
+
+Select one company and open **Onboarding Templates** to inspect or edit reusable checklists. Edits require the onboarding template management grant.

@@ -1,3 +1,4 @@
+import onboarding from "@/features/onboarding/module"
 import organization from "@/features/organization/module"
 import identity from "@/features/identity/module"
 import navigation from "@/features/navigation/module"
@@ -27,6 +28,7 @@ export const modules: FeatureModule[] = [
   identity,
   navigation,
   recruitment,
+  onboarding,
   timekeeping,
   scheduling,
   leave,
