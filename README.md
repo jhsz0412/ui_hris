@@ -329,4 +329,6 @@ Onboarding uses the shared responsive theme and shows progress, approved waivers
 
 **Offboarding Overview** (`/offboarding/overview`) summarizes company-scoped request, separation, clearance and follow-up status with 12-month trends and links metrics to filtered workspaces. Case details link to Employee 201 and Employee Files only when authorized, provide a print-only clearance summary, and link to Recruitment manpower requests without creating a replacement request.
 
+**Evaluation Templates** (`/performance/templates`) shows the selected company's evaluation types, rating scales, templates, and published revisions. Template managers can arrange weighted criteria and categories, save drafts, publish validated revisions, and deactivate templates. Rating scale and evaluation type configuration are part of the same workspace.
+
 Phase 8 frontend regression verification passed the production build, lint, and all 165 tests.
