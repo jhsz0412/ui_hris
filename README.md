@@ -335,4 +335,6 @@ Onboarding uses the shared responsive theme and shows progress, approved waivers
 
 The **Goals and KPIs** tab in Employee Evaluations and the employee's **My Performance** workspace (`/performance/mine`) support proposals, agreement, achievement, and permission-gated Employee Files references. The backend supplies attainment and the goal's weight.
 
+**My Performance** also supports saving and submitting self-assessment narratives, criterion ratings, and authorized evidence. The workspace shows the self-assessment deadline, current submission state, return reason, and immutable submitted versions. Assigned reviewers and authorized HR can review submitted responses and return them from Employee Evaluations.
+
 Phase 8 frontend regression verification passed the production build, lint, and all 165 tests.

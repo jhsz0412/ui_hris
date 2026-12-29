@@ -13,10 +13,11 @@ import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { DeadlineSummary, PerformanceHistory } from "./PeriodFields"
 import { GoalsPanel } from "./GoalsPanel"
+import { ReviewerSelfAssessmentPanel } from "./SelfAssessmentPanel"
 import { TemplateSummary } from "./TemplatesPage"
 import { periodsApi as api, type EvaluationRow } from "./periods-api"
 
-const states = ["", "Assigned", "Cancelled"]
+const states = ["", "Assigned", "Cancelled", "Supervisor review"]
 
 export default function EvaluationsPage() {
   const ids = useCompanyIds()
@@ -63,8 +64,7 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
       <Input aria-label="Search evaluations" placeholder="Search employee or period" value={term} onChange={e => setTerm(e.target.value)} />
       <Select aria-label="Filter by evaluation status" value={status} onChange={e => setStatus(e.target.value)}>
         <option value="">All statuses</option>
-        <option value={1}>Assigned</option>
-        <option value={2}>Cancelled</option>
+        {states.slice(1).map((state, index) => <option key={state} value={index + 1}>{state}</option>)}
       </Select>
       {period && <Button variant="outline" onClick={() => setFilter("period")}>Clear period filter</Button>}
       {employee && <Button variant="outline" onClick={() => setFilter("employee")}>Clear employee filter</Button>}
@@ -90,7 +90,7 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
 
 function EvaluationWorkspace({ company, id, manage }: { company: string; id: string; manage: boolean }) {
   const [action, choose] = useState<"cancel" | "reassign" | null>(null)
-  const [tab, setTab] = useState<"details" | "goals">("details")
+  const [tab, setTab] = useState<"details" | "goals" | "assessment">("details")
   const writable = useWriteCompanyId() === company
   const client = useQueryClient()
   const key = ["performance", company, "evaluations", id]
@@ -107,10 +107,13 @@ function EvaluationWorkspace({ company, id, manage }: { company: string; id: str
     <div className="flex flex-wrap gap-2" aria-label="Evaluation sections">
       <Button variant={tab === "details" ? "default" : "outline"} aria-pressed={tab === "details"} onClick={() => setTab("details")}>Details</Button>
       <Button variant={tab === "goals" ? "default" : "outline"} aria-pressed={tab === "goals"} onClick={() => setTab("goals")}>Goals and KPIs</Button>
+      <Button variant={tab === "assessment" ? "default" : "outline"} aria-pressed={tab === "assessment"}
+        onClick={() => setTab("assessment")}>Self-assessment</Button>
     </div>
-    {tab === "goals" ? <GoalsPanel company={company} evaluation={id} self={false} writable={writable} manage={manage} /> : <>
+    {tab === "goals" ? <GoalsPanel company={company} evaluation={id} self={false} writable={writable} manage={manage} />
+      : tab === "assessment" ? <ReviewerSelfAssessmentPanel company={company} id={id} template={template.definition} writable={writable} manage={manage} /> : <>
     <DeadlineSummary deadlines={deadlines} />
-    {manage && evaluation.status === 1 && <div className="flex flex-wrap gap-2">
+    {manage && (evaluation.status === 1 || evaluation.status === 3) && <div className="flex flex-wrap gap-2">
       <Button variant="outline" onClick={() => choose("reassign")}>Reassign reviewer</Button>
       <Button variant="outline" onClick={() => choose("cancel")}>Cancel assignment</Button>
     </div>}
