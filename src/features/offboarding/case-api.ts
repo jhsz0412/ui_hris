@@ -10,17 +10,32 @@ export type ClearanceTask = {
   resolvedAtUtc: string | null; remarks: string | null
 }
 export type ClearanceHistory = { taskId: string | null; action: string; actorUserId: string; atUtc: string; remarks: string | null }
+export type ExitInterview = {
+  id: string; interviewDate: string | null; interviewer: string | null; reason: string | null
+  whatWentWell: string | null; whatCouldImprove: string | null; suggestions: string | null
+  overallRating: number | null; managementRating: number | null; workEnvironmentRating: number | null
+  comments: string | null; hrNotes: string | null; hasHrNotes: boolean; status: string
+  submittedByUserId: string | null; submittedAtUtc: string | null; reviewedByUserId: string | null
+  reviewedAtUtc: string | null; closedByUserId: string | null; closedAtUtc: string | null; rowVersion: string
+}
+export type ExitInterviewInput = {
+  action: string; interviewDate: string | null; interviewer: string | null; reason: string | null
+  whatWentWell: string | null; whatCouldImprove: string | null; suggestions: string | null
+  overallRating: number | null; managementRating: number | null; workEnvironmentRating: number | null
+  comments: string | null; hrNotes: string | null; rowVersion: string | null
+}
 export type OffboardingCase = {
   id: string; employeeId: string; employeeName: string | null; reasonId: string; departmentId: string | null; coordinator: string | null
   lastWorkingDay: string; effectiveDate: string; targetDate: string; source: string; sourceId: string | null
   status: string; templateName: string; templateRevision: number; openOnboarding: boolean; rowVersion: string
   tasks: ClearanceTask[]; history: ClearanceHistory[]; totalTasks: number; completedTasks: number; waivedTasks: number; overdueTasks: number
+  exitInterview: ExitInterview | null
 }
 export type OffboardingInput = {
   employeeId: string; source: number; sourceId: string | null; reasonId: string; lastWorkingDay: string; effectiveDate: string
   targetDate: string; coordinatorId: string; templateId: string | null; authorization: string | null
 }
-export type TaskActionKind = "start" | "complete" | "reassign" | "waive" | "reopen"
+export type TaskActionKind = "start" | "complete" | "acknowledge" | "reassign" | "waive" | "reopen"
 export type TaskAction = {
   action: TaskActionKind; remarks: string | null; assignedEmployeeId: string | null
   responsibleDepartmentId: string | null; rowVersion: string
@@ -41,4 +56,6 @@ export const casesApi = {
     apiRequest<OffboardingCase>(root, { companyId, method: "POST", body }),
   taskAction: (companyId: string, id: string, taskId: string, body: TaskAction) =>
     apiRequest<OffboardingCase>(root + "/" + id + "/tasks/" + taskId, { companyId, method: "POST", body }),
+  exitInterview: (companyId: string, id: string, body: ExitInterviewInput) =>
+    apiRequest<OffboardingCase>(root + "/" + id + "/exit-interview", { companyId, method: "POST", body }),
 }

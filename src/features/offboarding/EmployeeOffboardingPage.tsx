@@ -11,6 +11,7 @@ import { DirectoryRows, DirectorySurface } from "@/components/directory/Director
 import { useAccount, usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import ClearanceChecklist from "./ClearanceChecklist"
+import ExitInterviewPanel from "./ExitInterviewPanel"
 import { casesApi as api, type OffboardingCase, type OffboardingInput } from "./case-api"
 
 const kinds = ["Manual authorization", "Authorized separation request", "Personnel contract", "Employee Relations action"]
@@ -108,6 +109,7 @@ function CaseDetails({ item, company, manage, canAct, employeeId, changed }: {
     </Alert>}
     <ClearanceChecklist record={item} company={company} manage={manage} canAct={canAct}
       employeeId={employeeId} changed={changed} />
+    <ExitInterviewPanel record={item} company={company} canEdit={manage} changed={changed} />
   </div>
 }
 
