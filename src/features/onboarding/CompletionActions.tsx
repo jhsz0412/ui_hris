@@ -36,7 +36,7 @@ export default function CompletionActions({ company, record, changed }: {
         <Input maxLength={2000} required={action !== "complete"} value={remarks} onChange={event => setRemarks(event.target.value)} />
       </label>
       <div className="flex flex-wrap gap-2">
-        <Button size="sm" disabled={mutation.isPending}>{action === "complete" ? "Confirm completion" : action === "reopen" ? "Confirm reopening" : "Confirm cancellation"}</Button>
+        <Button type="submit" size="sm" disabled={mutation.isPending}>{action === "complete" ? "Confirm completion" : action === "reopen" ? "Confirm reopening" : "Confirm cancellation"}</Button>
         <Button size="sm" type="button" variant="outline" onClick={() => setAction(null)}>Back</Button>
       </div>
     </form> : <div className="flex flex-wrap gap-2">

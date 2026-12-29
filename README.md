@@ -318,3 +318,5 @@ The employee onboarding checklist includes task actions, history, source readine
 Under **Employee Self-Service**, **My Onboarding** shows your progress and assigned actions. Document tasks link to the existing Employee Files self-service section when permitted.
 
 **Onboarding Overview** links company metrics to filtered employee records. Authorized HR staff can complete, reopen, or cancel onboarding from the details.
+
+Onboarding uses the shared responsive theme and shows progress, approved waivers, and source links in context. Full frontend verification covers build, lint, and 159 tests.

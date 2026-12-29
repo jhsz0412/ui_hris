@@ -54,7 +54,11 @@ export default function Checklist({ record, company, manage, canAct, employeeId,
 
   return <section className="space-y-3">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <p>{record.completedTasks} of {record.totalTasks} completed{record.waivedTasks > 0 && " · " + record.waivedTasks + " waived"}</p>
+      <div className="min-w-40 space-y-1">
+        <p>{record.completedTasks} of {record.totalTasks} completed{record.waivedTasks > 0 && " · " + record.waivedTasks + " waived"}</p>
+        <progress className="block h-2 w-full accent-primary" aria-label="Resolved onboarding tasks"
+          max={Math.max(record.totalTasks, 1)} value={record.completedTasks + record.waivedTasks} />
+      </div>
       <Select aria-label="Checklist filter" value={filter} onChange={event => setFilter(event.target.value)}>
         <option value="all">All tasks</option>{employeeId && <option value="mine">Assigned to me</option>}<option value="due">Due within 3 days</option><option value="overdue">Overdue</option>
       </Select>
@@ -79,7 +83,7 @@ export default function Checklist({ record, company, manage, canAct, employeeId,
           to="/personnel/contracts">Open Personnel Contracts</Link>}
         {task.remarks && <p className="whitespace-pre-wrap text-sm">{task.remarks}</p>}
         {open && <div className="flex flex-wrap gap-2">
-          {act && task.status === "Pending" && !task.sourceReady && task.verification !== "Acknowledgment" && <Button size="sm" variant="outline" onClick={() => edit(task, "start")}>Start</Button>}
+          {act && task.status === "Pending" && !task.resolvedAtUtc && !task.sourceReady && task.verification !== "Acknowledgment" && <Button size="sm" variant="outline" onClick={() => edit(task, "start")}>Start</Button>}
           {act && task.verification !== "Acknowledgment" && (!isSource(task) || task.sourceReady) &&
             <Button size="sm" onClick={() => edit(task, "complete")}>Complete</Button>}
           {act && self && task.verification === "Acknowledgment" && <Button size="sm" onClick={() => edit(task, "acknowledge")}>Acknowledge</Button>}
@@ -91,6 +95,7 @@ export default function Checklist({ record, company, manage, canAct, employeeId,
           {editing.action === "reassign" && <label className="grid gap-1">Assign to<Select required value={assigned} onChange={e => setAssigned(e.target.value)}>
             <option value="">Select employee</option>{options.data?.employees.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
           </Select></label>}
+          {task.resolvedAtUtc && editing.action === "waive" && isSource(task) && <p className="text-sm text-muted-foreground">The previously verified source no longer qualifies.</p>}
           {options.error && editing.action === "reassign" && <Alert variant="destructive">{options.error.message}</Alert>}
           <label className="grid gap-1">{editing.action === "waive" ? "Waiver reason" : "Remarks"}<Input
             required={editing.action === "waive"} maxLength={2000} value={remarks} onChange={e => setRemarks(e.target.value)} /></label>

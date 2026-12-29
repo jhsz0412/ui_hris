@@ -64,8 +64,8 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
     await client.invalidateQueries({ queryKey: ["onboarding", company] })
   }
   return <>
-    <DirectorySurface title={employee ? "Employee onboarding history" : "Onboarding records"} toolbar={<div className="flex flex-wrap gap-2">
-      <Input aria-label="Search employees" placeholder="Search employees" value={term} onChange={event => setTerm(event.target.value)} />
+    <DirectorySurface title={employee ? "Employee onboarding history" : "Onboarding records"} toolbar={<div className="flex flex-wrap items-center gap-2">
+      <Input className="w-full sm:w-52" aria-label="Search employees" placeholder="Search employees" value={term} onChange={event => setTerm(event.target.value)} />
       <Select aria-label="Filter onboarding records" value={status} onChange={event => setSearch(params => {
         params.set("status", event.target.value)
         return params
@@ -96,7 +96,7 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
             <div><dt className="text-sm text-muted-foreground">Checklist</dt><dd>{detail.data.templateName} · revision {detail.data.templateRevision}</dd></div>
             <div><dt className="text-sm text-muted-foreground">Coordinator</dt><dd>{detail.data.coordinatorName ?? "Unavailable"}</dd></div>
           </dl>
-          {detail.data.offerId && canReadOffers && <Link to="/recruitment/offers" className="text-sm underline">Open Recruitment job offers</Link>}
+          {detail.data.offerId && canReadOffers && <Link to={"/recruitment/offers?offer=" + detail.data.offerId} className="text-sm underline">View accepted offer</Link>}
           <Checklist key={detail.data.id} record={detail.data} company={company} manage={manage}
             employeeId={account.data?.employeeId} canAct={canAct && writeCompany === company}
             changed={changed} />
@@ -170,6 +170,6 @@ function InitializationForm({ company, onCreated }: { company: string; onCreated
       <option value="">Select coordinator</option>{options.data.employees.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </Select></label>
     <label className="grid gap-1">Target completion date<Input type="date" required min={employee?.startDate} value={targetDate} onChange={event => setTarget(event.target.value)} /></label>
-    <Button className="justify-self-end" disabled={!employee || !selection || mutation.isPending}>Initialize onboarding</Button>
+    <Button type="submit" className="justify-self-end" disabled={!employee || !selection || mutation.isPending}>Initialize onboarding</Button>
   </form>
 }

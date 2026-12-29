@@ -137,7 +137,7 @@ function TemplateEditor({ template, options, save }: {
     </fieldset>)}
     <div className="flex flex-wrap justify-between gap-2">
       <Button type="button" variant="outline" disabled={draft.tasks.length >= 100} onClick={() => update({ tasks: [...draft.tasks, newTask()] })}>Add task</Button>
-      <Button disabled={mutation.isPending}>Save template</Button>
+      <Button type="submit" disabled={mutation.isPending}>Save template</Button>
     </div>
   </form>
 }

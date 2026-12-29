@@ -1,7 +1,7 @@
 import { useId, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { FileSignature, Printer } from "lucide-react"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -30,14 +30,23 @@ export default function JobOffersPage() {
 
 function Workspace({ company, canManage }: { company: string; canManage: boolean }) {
   const client = useQueryClient()
+  const [params, setParams] = useSearchParams()
+  const offerReference = params.get("offer")
+  const linkedOffer = offerReference && /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(offerReference) ? offerReference : null
   const [applicationId, setApplicationId] = useState("")
   const [offer, setOffer] = useState<JobOffer | null>(null)
   const options = useQuery({ queryKey: ["recruitment-offers", company, "options"],
     queryFn: ({ signal }) => api.options(company, signal) })
   const list = useQuery({ queryKey: ["recruitment-offers", company, "list"],
     queryFn: ({ signal }) => api.list(company, signal) })
-  const detail = useQuery({ queryKey: ["recruitment-offers", company, "detail", offer?.id],
-    queryFn: ({ signal }) => api.get(company, offer!.id, signal), enabled: Boolean(offer) })
+  const detailId = offer?.id ?? linkedOffer
+  const detail = useQuery({ queryKey: ["recruitment-offers", company, "detail", detailId],
+    queryFn: ({ signal }) => api.get(company, detailId!, signal), enabled: Boolean(detailId) })
+  const selection = offer ?? detail.data?.offer
+  function close() {
+    setOffer(null)
+    if (linkedOffer) setParams(current => { current.delete("offer"); return current }, { replace: true })
+  }
   async function refresh() {
     await client.invalidateQueries({ queryKey: ["recruitment-offers", company] })
   }
@@ -84,9 +93,11 @@ function Workspace({ company, canManage }: { company: string; canManage: boolean
             </div>)}
           </div> : <EmptyState icon={<FileSignature />} title="No job offers yet" />}
     </section>
-    {offer && options.data && <OfferDialog key={`${offer.id}:${offer.rowVersion}`} company={company}
-      offer={offer} options={options.data} detail={offer.id ? detail.data ?? null : null}
-      canManage={canManage} onClose={() => setOffer(null)} onChanged={refresh} />}
+    {linkedOffer && detail.error && <Alert variant="destructive">{detail.error.message}</Alert>}
+    {linkedOffer && detail.isPending && <p role="status">Loading linked offer…</p>}
+    {selection && options.data && <OfferDialog key={`${selection.id}:${selection.rowVersion}`} company={company}
+      offer={selection} options={options.data} detail={selection.id ? detail.data ?? null : null}
+      canManage={canManage} onClose={close} onChanged={refresh} />}
   </>
 }
 
