@@ -7,9 +7,11 @@ import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
 import { PageHeader } from "@/components/ui/page-header"
+import { Pagination } from "@/components/ui/pagination"
 import { SearchInput } from "@/components/ui/search-input"
 import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
+import { identityPageSize } from "@/features/identity/directory"
 import DeletePermissionDialog from "@/features/identity/permissions/components/DeletePermissionDialog"
 import PermissionFormDialog from "@/features/identity/permissions/components/PermissionFormDialog"
 import { usePermissions } from "@/features/identity/permissions/hooks/use-permissions"
@@ -30,6 +32,7 @@ export default function PermissionsPage() {
   const [search, setSearch] = useState("")
   const [moduleFilter, setModuleFilter] = useState("all")
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all")
+  const [page, setPage] = useState(1)
   const [notice, setNotice] = useState("")
   const [formState, setFormState] = useState<FormState>(null)
   const [deleteTarget, setDeleteTarget] = useState<Permission | null>(null)
@@ -43,7 +46,7 @@ export default function PermissionsPage() {
   const activeModule = moduleFilter === "all" || modules.includes(moduleFilter) ? moduleFilter : "all"
 
   const term = search.trim().toLowerCase()
-  const rows = permissions
+  const matches = permissions
     .filter(permission => {
       if (statusFilter === "active" && !permission.isActive) return false
       if (statusFilter === "inactive" && permission.isActive) return false
@@ -54,13 +57,21 @@ export default function PermissionsPage() {
     })
     .sort((a, b) => a.module.localeCompare(b.module) || a.code.localeCompare(b.code))
 
+  const lastPage = Math.max(1, Math.ceil(matches.length / identityPageSize))
+  const currentPage = Math.min(page, lastPage)
+  if (page !== currentPage) setPage(currentPage)
+  const rows = matches.slice((currentPage - 1) * identityPageSize, currentPage * identityPageSize)
   const hasFilters = term !== "" || activeModule !== "all" || statusFilter !== "all"
-  const filteredCountLabel = `Showing ${rows.length} of ${total} ${total === 1 ? "permission" : "permissions"}`
+  const paginated = matches.length > identityPageSize
+  const filteredCountLabel = paginated
+    ? (hasFilters ? `${matches.length} of ${total} permissions match` : `${total} permissions`)
+    : `Showing ${matches.length} of ${total} ${total === 1 ? "permission" : "permissions"}`
 
   function clearFilters() {
     setSearch("")
     setModuleFilter("all")
     setStatusFilter("all")
+    setPage(1)
   }
 
   return <div className="space-y-6">
@@ -87,17 +98,19 @@ export default function PermissionsPage() {
         </Button>
       </div> :
       <DirectorySurface title="Permission directory" summary={filteredCountLabel}
+        footer={paginated && <Pagination page={currentPage} pageSize={identityPageSize}
+          total={matches.length} onChange={setPage} />}
         toolbar={<>
           <SearchInput id="permission-search" label="Search permissions" placeholder="Search permissions"
-            value={search} onChange={setSearch} inputClassName="h-9" className="w-full sm:w-64"/>
+            value={search} onChange={value => { setSearch(value); setPage(1) }} inputClassName="h-9" className="w-full sm:w-64"/>
           <SearchableSelect id="permission-module-filter" aria-label="Module" className="w-full sm:w-36" inputClassName="h-9"
-            value={activeModule} onValueChange={nextValue => setModuleFilter(nextValue || "all")}
+            value={activeModule} onValueChange={value => { setModuleFilter(value || "all"); setPage(1) }}
             options={[
               { value: "all", label: "All modules" },
               ...modules.map(module => ({ value: module, label: module })),
             ]} />
           <Select id="permission-status-filter" aria-label="Status" className="h-9 w-full sm:w-36"
-            value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
+            value={statusFilter} onChange={event => { setStatusFilter(event.target.value as StatusFilter); setPage(1) }}>
             {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </Select>
           {hasFilters && <Button type="button" variant="ghost" size="sm" onClick={clearFilters}>Clear filters</Button>}

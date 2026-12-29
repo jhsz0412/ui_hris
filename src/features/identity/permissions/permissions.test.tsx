@@ -193,6 +193,40 @@ it("renders permission statistics and filters the directory", async () => {
   expect(screen.getByText("reports.custom.read")).toBeTruthy()
 })
 
+it("paginates sorted permissions and returns to a valid page after searching or deleting", async () => {
+  store.dispatch(signedIn(session()))
+  const rows = Array.from({ length: 26 }, (_, index) => {
+    const number = String(26 - index).padStart(2, "0")
+    return { ...defaultPermissions[0], id: `permission-${number}`, name: `Permission ${number}`,
+      code: `custom.permission.${number}`, isSystem: false, isActive: index > 0 }
+  })
+  installBackend({ rows })
+  start()
+
+  expect(await screen.findByText("Showing 1–25 of 26")).toBeTruthy()
+  expect(screen.queryByText("Permission 26")).toBeNull()
+  const search = screen.getByRole("searchbox", { name: "Search permissions" })
+  fireEvent.change(search, { target: { value: "custom.permission.26" } })
+  expect(screen.getByText("Permission 26")).toBeTruthy()
+  expect(screen.queryByRole("navigation", { name: "Pagination" })).toBeNull()
+
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
+  fireEvent.click(screen.getByRole("button", { name: "Page 2" }))
+  expect(screen.getByText("Showing 26 of 26")).toBeTruthy()
+  expect(screen.queryByText("Permission 01")).toBeNull()
+  fireEvent.change(search, { target: { value: "custom.permission.01" } })
+  expect(screen.getByText("Permission 01")).toBeTruthy()
+
+  fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
+  fireEvent.click(screen.getByRole("button", { name: "Page 2" }))
+  fireEvent.click(await permissionAction("custom.permission.26", "Delete"))
+  const confirmation = within(screen.getByRole("dialog", { name: "Delete permission" }))
+  fireEvent.click(confirmation.getByRole("button", { name: "Delete permission" }))
+  expect(await screen.findByText("Permission deleted.")).toBeTruthy()
+  expect(screen.getByText("Permission 01")).toBeTruthy()
+  expect(screen.queryByRole("navigation", { name: "Pagination" })).toBeNull()
+})
+
 it("validates a new permission, shows duplicate errors, and refreshes after creation", async () => {
   store.dispatch(signedIn(session()))
   const { api } = installBackend({ rejectCreateCode: "reports.custom.read" })

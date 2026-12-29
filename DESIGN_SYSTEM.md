@@ -253,7 +253,9 @@ multiple pagers on the same screen.
 - Keep Previous and Next available at every width when there is another page.
   Show a compact page-number window on wider screens, mark the current page,
   and offer direct page entry when there are more than seven pages.
-- Use this component when the paginated API provides a total. For APIs that
+- Use this component when the paginated API provides a total or the page has
+  the complete collection, as in the Permissions directory. Filter and sort
+  complete collections before slicing the page. For APIs that
   provide only a continuation or `hasMore` flag, use Previous and Next based on
   the available page information.
 
@@ -474,9 +476,10 @@ Guidelines:
   middot-delimited sentence.
 - Render empty and no-match states inside the directory surface body with
   `EmptyState` and a recovery action when available.
-- Server-paginated directories place `Pagination` (and optional rows-per-page
-  selector) in `DirectorySurface` `footer`. Do not render `Pagination` for
-  client-filtered arrays.
+- Paginated directories place `Pagination` (and optional rows-per-page
+  selector) in the `DirectorySurface` footer. For the Permissions catalog,
+  paginate the fully loaded, filtered collection and reset to page one when a
+  filter changes.
 - Long values wrap or truncate inside `min-w-0`; never allow horizontal page
   overflow on small screens.
 - Metadata uses `text-xs`/`text-sm` with `text-muted-foreground`.
@@ -627,7 +630,7 @@ Current module notes:
   `DirectoryActions` overflow menus.
 - No new use of the legacy `DirectoryList`; use the shared directory
   components.
-- No client-side `Pagination` on data sources that are not paginated.
+- Client-side pagination requires the full collection and an accurate filtered total.
 - No business-logic changes in UI standardization work; preserve API shapes,
   permissions, and existing user-facing behavior.
 
@@ -681,7 +684,7 @@ Coverage expectations for design-system work:
    - `DirectorySurface` + `DirectoryRows` + `DirectoryState` for directories,
      with `SearchInput`/filters in the compact toolbar and `DirectoryActions`
      (eye view icon + overflow menu) for row actions
-   - `DirectorySurface` footer with `Pagination` only for server-paginated data
+   - `DirectorySurface` footer with `Pagination` for a directory with a known total
    - `EmptyState` inside the surface for empty and no-match states
    - `FormField`/`Label` + shared controls for forms
    - `Dialog` for modals
