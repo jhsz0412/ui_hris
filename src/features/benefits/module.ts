@@ -28,5 +28,13 @@ export default {
     detail: "Review employee benefit eligibility and statutory membership records.",
     icon: Users,
     page: lazy(() => import("./EmployeeBenefitsPage")),
+  }, {
+    path: "/benefits/requests",
+    permission: "benefits.requests.read",
+    title: "Benefit Requests",
+    label: "Benefit Requests",
+    detail: "Review employee benefit requests, claims and settlement.",
+    icon: FileText,
+    page: lazy(() => import("./BenefitRequestsPage")),
   }],
 } satisfies FeatureModule

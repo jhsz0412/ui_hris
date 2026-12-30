@@ -59,6 +59,7 @@ export type BenefitPlanDefinition = {
   policyReference: string | null
   notes: string | null
   eligibility?: BenefitEligibilityRules | null
+  requestRules?: BenefitRequestRules | null
 }
 export type BenefitPlan = {
   id: string
@@ -379,6 +380,55 @@ export type BenefitLedgerEntry = {
   reason: string | null
 }
 
+export type BenefitRequestRules = {
+  submissionDeadlineDays: number | null
+  requiresEvidence: boolean
+  requiresEntitlement: boolean
+  requiresCoverage: boolean
+}
+
+export type BenefitRequestInput = {
+  employeeId: string
+  planId: string
+  kind: number
+  occurrenceDate: string
+  enrollmentId: string | null
+  dependentId: string | null
+  entitlementId: string | null
+  amount: number | null
+  reason: string
+  remarks: string | null
+  receiptReference: string | null
+  documentId: string | null
+  documentVersionId: string | null
+  rowVersion?: string
+}
+
+export type BenefitRequest = Omit<BenefitRequestInput, "amount" | "reason" | "rowVersion"> & {
+  id: string
+  planName: string
+  status: number
+  utilizationStatus: number
+  settlementStatus: number
+  requestedAmount: number | null
+  approvedAmount: number | null
+  requiresApproval: boolean
+  approvalId: string | null
+  reason: string | null
+  decisionReason: string | null
+  settlementReference: string | null
+  createdAtUtc: string
+  submittedAtUtc: string | null
+  cancellationPending: boolean
+  rowVersion: string
+}
+
+export type BenefitEvidence = { documentId: string; versionId: string; fileName: string }
+export type BenefitRequestEvent = { action: string; status: number; occurredAtUtc: string }
+export const REQUEST_TYPES = ["", "Enrollment", "Dependent coverage", "Benefit application", "Reimbursement", "Financial assistance"]
+export const REQUEST_STATUSES = ["", "Draft", "Submitted", "Under approval", "Returned", "Approved", "Rejected", "Withdrawn", "Cancelled"]
+export const SETTLEMENT_STATUSES = ["Not applicable", "Pending settlement", "Confirmed"]
+
 const read = <T>(companyId: string, path: string, signal: AbortSignal) =>
   apiRequest<T>(root + path, { companyId, companyIds: [companyId], signal })
 
@@ -386,6 +436,17 @@ const save = <T>(companyId: string, path: string, id: string | undefined, body: 
   apiRequest<T>(root + path + (id ? "/" + id : ""), { companyId, method: id ? "PUT" : "POST", body })
 
 export const benefitsApi = {
+  requests: (companyId: string, signal: AbortSignal) => read<BenefitRequest[]>(companyId, "/requests", signal),
+  requestHistory: (companyId: string, id: string, signal: AbortSignal) =>
+    read<BenefitRequestEvent[]>(companyId, "/requests/" + id + "/history", signal),
+  requestEvidence: (companyId: string, employeeId: string, signal: AbortSignal) =>
+    read<BenefitEvidence[]>(companyId, "/requests/evidence/" + employeeId, signal),
+  saveRequest: (companyId: string, id: string, input: BenefitRequestInput, create: boolean) =>
+    apiRequest<BenefitRequest>(root + "/requests/" + id + (create ? "/draft" : ""), {
+      companyId, method: "PUT", body: input,
+    }),
+  changeRequest: (companyId: string, id: string, action: string, body: object) =>
+    save<BenefitRequest>(companyId, "/requests/" + id + "/" + action, undefined, body),
   entitlements: (companyId: string, signal: AbortSignal) =>
     read<BenefitEntitlement[]>(companyId, "/entitlements", signal),
   entitlementLedger: (companyId: string, id: string, signal: AbortSignal) =>

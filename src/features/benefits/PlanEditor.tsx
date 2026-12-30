@@ -166,6 +166,9 @@ export function PlanEditor({ plan, options, directory, save, readOnly }: {
   const mutation = useMutation({ mutationFn: () => save!(code, draft) })
   const update = (changes: Partial<BenefitPlanDefinition>) => setDraft(current => ({ ...current, ...changes }))
   const eligibility = draft.eligibility ?? emptyEligibility()
+  const rules = draft.requestRules ?? {
+    submissionDeadlineDays: null, requiresEvidence: false, requiresEntitlement: false, requiresCoverage: true,
+  }
   const updateEligibility = (changes: Partial<BenefitEligibilityRules>) =>
     update({ eligibility: { ...eligibility, ...changes } })
   const category = options.categories.find(item => item.id === draft.categoryId)
@@ -216,6 +219,19 @@ export function PlanEditor({ plan, options, directory, save, readOnly }: {
           onChange={e => update({ allowsDependents: e.target.checked, maxDependents: e.target.checked ? draft.maxDependents : null })} />Allow dependent coverage</label>
         <label className="flex items-center gap-2"><Checkbox checked={draft.requiresApproval}
           onChange={e => update({ requiresApproval: e.target.checked })} />Require Centralized Approvals</label>
+        <fieldset className="grid gap-2 rounded-lg border border-border p-3 sm:col-span-2">
+          <legend className="px-1 font-medium">Request and claim rules</legend>
+          <label className="grid gap-1">Submission deadline in days after occurrence
+            <Input type="number" min="0" max="3650" placeholder="No deadline" value={rules.submissionDeadlineDays ?? ""}
+              onChange={e => update({ requestRules: { ...rules, submissionDeadlineDays: e.target.value === "" ? null : Number(e.target.value) } })} />
+          </label>
+          <label className="flex items-center gap-2"><Checkbox checked={rules.requiresEvidence}
+            onChange={e => update({ requestRules: { ...rules, requiresEvidence: e.target.checked } })} />Require supporting evidence</label>
+          <label className="flex items-center gap-2"><Checkbox checked={rules.requiresEntitlement}
+            onChange={e => update({ requestRules: { ...rules, requiresEntitlement: e.target.checked } })} />Require an entitlement for claims</label>
+          <label className="flex items-center gap-2"><Checkbox checked={rules.requiresCoverage}
+            onChange={e => update({ requestRules: { ...rules, requiresCoverage: e.target.checked } })} />Require coverage for claims</label>
+        </fieldset>
       </div>
       <section className="space-y-3 rounded-xl border border-border p-4">
         <div>

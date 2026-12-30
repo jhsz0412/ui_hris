@@ -350,3 +350,5 @@ Phase 8 frontend regression verification passed the production build, lint, and 
 ## Benefits Management
 
 **Employee Benefits** includes company-administered entitlements alongside enrollments and statutory verification. Authorized staff can configure grant periods, daily proration and carryover, review balance and ledger history, and record signed adjustments with a reason.
+
+**Benefit Requests** supports drafts, evidence selection from Employee Files, and a review queue. The workspace shows approval, utilization, and settlement status. Staff with settlement access can record a confirmed reference.

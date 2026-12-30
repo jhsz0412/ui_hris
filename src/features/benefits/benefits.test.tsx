@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import EmployeeBenefitsPage from "./EmployeeBenefitsPage"
+import BenefitRequestsPage from "./BenefitRequestsPage"
 import { EntitlementsSection } from "./EntitlementsSection"
 import PlansPage from "./PlansPage"
 import ProvidersPage from "./ProvidersPage"
@@ -20,6 +21,7 @@ import {
   type BenefitPlan,
   type BenefitPlanOptions,
   type BenefitProvider,
+  type BenefitRequest,
   type BenefitStatutoryMembership,
   type BenefitType,
 } from "./benefits-api"
@@ -92,6 +94,36 @@ it("displays the entitlement ledger and submits an adjustment with its reason", 
   expect(adjustment).toHaveBeenCalledWith("company", entitlement.id, {
     amount: 50, reason: "Correction", idempotencyKey: expect.any(String),
   })
+})
+
+it("keeps claim approval and settlement distinct", async () => {
+  const row: BenefitRequest = {
+    id: "claim", employeeId: "employee", planId: "plan", planName: "Medical reimbursement",
+    enrollmentId: null, dependentId: null, entitlementId: null, kind: 4, occurrenceDate: "2026-01-01",
+    reason: "Expense reimbursement", remarks: null, receiptReference: "RCPT-1", documentId: null,
+    documentVersionId: null, status: 5, utilizationStatus: 2, settlementStatus: 1, requestedAmount: 500,
+    approvedAmount: 400, requiresApproval: true, approvalId: "approval", decisionReason: "Plan limit",
+    settlementReference: null, createdAtUtc: "2026-01-01T00:00:00Z", submittedAtUtc: null,
+    cancellationPending: false, rowVersion: version,
+  }
+  const requests = vi.spyOn(benefitsApi, "requests").mockResolvedValue([row])
+  vi.spyOn(benefitsApi, "eligibilityEmployees").mockResolvedValue([])
+  vi.spyOn(benefitsApi, "requestHistory").mockResolvedValue([])
+  const change = vi.spyOn(benefitsApi, "changeRequest").mockImplementation(async () => {
+    const settled = { ...row, settlementStatus: 2, settlementReference: "FIN-1" }
+    requests.mockResolvedValue([settled])
+    return settled
+  })
+  renderPage(<BenefitRequestsPage />)
+  fireEvent.click(await screen.findByRole("button", { name: "Open request" }))
+  const dialog = within(await screen.findByRole("dialog"))
+  expect(dialog.getByText("Approved", { exact: true })).toBeTruthy()
+  expect(dialog.getByText("Settlement Pending settlement")).toBeTruthy()
+  fireEvent.click(dialog.getByRole("button", { name: "Confirm settlement" }))
+  fireEvent.change(dialog.getByLabelText("Confirmed settlement reference"), { target: { value: "FIN-1" } })
+  fireEvent.click(dialog.getByRole("button", { name: /^Confirm settle$/ }))
+  expect(await dialog.findByText("Settlement Confirmed")).toBeTruthy()
+  expect(change).toHaveBeenCalledWith("company", "claim", "settle", { reference: "FIN-1", rowVersion: version })
 })
 
 it("loads plans, categories and types and publishes a draft plan", async () => {
