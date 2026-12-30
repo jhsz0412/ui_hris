@@ -370,3 +370,5 @@ The **Overtime Policies** workspace shows company-specific published revisions a
 **Overtime Requests** provides scoped filing, company-local date and time entry, work-date and schedule previews, server-calculated minutes, Employee Files references, and request history. Staff can filter the queue by work date and status, track Centralized Approvals, and use authorized return, cancellation, and partial-approval review actions.
 
 **Overtime Verification** compares the approved interval with actual work, lists authorized raw attendance and document evidence, and surfaces excess or unapproved work for independent review. Authorized reviewers can reopen a verification while retaining its history.
+
+The verification workspace also shows authorized compensation disposition and history. Staff can prepare a Payroll handoff or a configured CTO credit, export pending handoffs as versioned JSON, and record confirmed handoffs, settlement, reversals, or CTO reconciliation according to their permissions.

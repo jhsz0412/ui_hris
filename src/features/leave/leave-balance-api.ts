@@ -19,6 +19,7 @@ type BalanceOptions = {
 type Entry = {
   id: string; entryType: string; grantedDelta: number; adjustedDelta: number
   reservedDelta: number; consumedDelta: number; reason: string | null; createdAtUtc: string
+  overtimeSourceId?: string | null; expiresOn?: string | null
 }
 type BalanceChange = BalanceKey & { days: number; reason: string; idempotencyKey: string }
 

@@ -8,6 +8,7 @@ type Reference = Pick<EvidenceChoice, "documentId" | "versionId">
 type PunchReference = { source: string; instance: string; transactionId: string }
 type Punch = { reference: PunchReference; occurredAt: string; state: string }
 export type VerificationRevision = { record: VerificationRow; version: number; remarks: string; recordedAt: string;
+  allowsPayroll: boolean; allowsCto: boolean;
   snapshot: { timeZone: string; actual: { start: string; end: string } | null; breakMinutes: number; actualMinutes: number;
     documents: Reference[]; punches: PunchReference[]; reviewIssues: string[] } }
 export type VerificationDetail = { record: VerificationRow; plan: OvertimePlan | null; authorization: OvertimeRequest["authorization"];

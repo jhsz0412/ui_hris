@@ -112,7 +112,10 @@ function Ledger({ company, balance, close }: { company: string; balance: Balance
     <p className="mb-4">{balance.employeeName} · {balance.leaveTypeName} · {balance.leavePeriodName}</p>
     {history.isPending ? <p role="status">Loading ledger…</p> : history.error ? <Alert variant="destructive">{history.error.message}</Alert>
       : !history.data.length ? <p>No ledger entries.</p> : <DirectoryRows label="Recent ledger entries" rows={history.data} columns={[
-        { key: "entry", label: "Entry", primary: true, cell: row => row.entryType === "OpeningGrant" ? "Opening grant" : row.entryType },
+        { key: "entry", label: "Entry", primary: true, cell: row => <>
+          {row.overtimeSourceId ? row.entryType.replace(/^Overtime/, "CTO ") : row.entryType === "OpeningGrant" ? "Opening grant" : row.entryType}
+          {row.expiresOn && <div className="text-muted-foreground">CTO expiry {row.expiresOn}</div>}
+        </> },
         { key: "granted", label: "Granted", cell: row => row.grantedDelta },
         { key: "adjusted", label: "Adjusted", cell: row => row.adjustedDelta },
         { key: "reserved", label: "Reserved", cell: row => row.reservedDelta },

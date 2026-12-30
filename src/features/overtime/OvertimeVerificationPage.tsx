@@ -11,6 +11,7 @@ import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { verificationApi, verificationOutcomes, type VerificationDetail, type VerificationInput } from "./verification-api"
+import { OvertimeCompensationPanel, PayrollHandoffExport } from "./OvertimeCompensationPanel"
 
 const status = (outcome: number | null) => outcome === null ? "Awaiting verification" : verificationOutcomes[outcome]
 const time = (value: string) => value.slice(0, 16).replace("T", " ")
@@ -55,6 +56,7 @@ function VerificationWorkspace({ company, manage, review }: { company: string; m
       <label>From<Input type="date" value={from} onChange={e => { setFrom(e.target.value); setOffset(0) }} /></label>
       <label>To<Input type="date" value={to} onChange={e => { setTo(e.target.value); setOffset(0) }} /></label>
       {manage && <Button onClick={() => { setSelection(null); setEditing("record") }}>Record unapproved actual work</Button>}
+      <PayrollHandoffExport company={company} />
     </div>}>
       {list.error ? <Alert variant="destructive">{list.error.message}</Alert> : list.isPending ? <p className="p-4" role="status">Loading verification queue…</p>
         : list.data.length ? <DirectoryRows label="Overtime verification queue" rows={list.data} columns={[
@@ -118,6 +120,7 @@ function VerificationHistory({ company, detail, manage, review, edit, updated }:
       <label className="grid gap-1">Reopening reason<Input name="remarks" required maxLength={1000} /></label>
       <Button variant="outline" type="submit" disabled={reopen.isPending}>Reopen verification</Button>
     </form>}
+    {latest && <OvertimeCompensationPanel company={company} verification={latest} />}
   </div>
 }
 
