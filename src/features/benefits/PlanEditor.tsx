@@ -163,7 +163,10 @@ export function PlanEditor({ plan, options, directory, save, readOnly }: {
     const source = plan?.definition ?? emptyPlanDefinition()
     return { ...source, eligibility: source.eligibility ?? emptyEligibility() }
   })
-  const mutation = useMutation({ mutationFn: () => save!(code, draft) })
+  const mutation = useMutation({ mutationFn: () => save!(code, {
+    ...draft, allowedDependentRelationships: draft.allowsDependents
+      ? draft.allowedDependentRelationships?.map(value => value.trim()).filter(Boolean) : null,
+  }) })
   const update = (changes: Partial<BenefitPlanDefinition>) => setDraft(current => ({ ...current, ...changes }))
   const eligibility = draft.eligibility ?? emptyEligibility()
   const rules = draft.requestRules ?? {
@@ -219,6 +222,10 @@ export function PlanEditor({ plan, options, directory, save, readOnly }: {
         <label className="grid gap-1">Maximum dependents<Input type="number" min="1" max="20" step="1"
           disabled={!draft.allowsDependents} value={draft.maxDependents ?? ""}
           onChange={e => update({ maxDependents: e.target.value === "" ? null : Number(e.target.value) })} /></label>
+        {draft.allowsDependents && <label className="grid gap-1">Allowed dependent relationships
+          <Input placeholder="Spouse, Child" value={draft.allowedDependentRelationships?.join(",") ?? ""}
+            onChange={e => update({ allowedDependentRelationships: e.target.value.split(",") })} />
+        </label>}
         <label className="grid gap-1 sm:col-span-2">Description<Input maxLength={2000} value={draft.description ?? ""}
           onChange={e => update({ description: e.target.value })} /></label>
         <label className="grid gap-1 sm:col-span-2">Notes<Input maxLength={2000} value={draft.notes ?? ""}
@@ -233,6 +240,8 @@ export function PlanEditor({ plan, options, directory, save, readOnly }: {
           onChange={e => update({ allowsContinuation: e.target.checked })} />Allow coverage continuation after separation</label>
         <label className="flex items-center gap-2"><Checkbox checked={draft.allowsPerformanceReference ?? false}
           onChange={e => update({ allowsPerformanceReference: e.target.checked })} />Allow finalized performance references in reviews</label>
+        <label className="flex items-center gap-2"><Checkbox checked={draft.allowsConcurrentCoverage ?? false}
+          onChange={e => update({ allowsConcurrentCoverage: e.target.checked })} />Allow overlapping plans in this category</label>
         <fieldset className="grid gap-2 rounded-lg border border-border p-3 sm:col-span-2">
           <legend className="px-1 font-medium">Request and claim rules</legend>
           <label className="grid gap-1">Submission deadline in days after occurrence

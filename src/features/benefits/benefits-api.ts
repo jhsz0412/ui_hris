@@ -64,6 +64,8 @@ export type BenefitPlanDefinition = {
   renewalFrequency?: number
   allowsContinuation?: boolean
   allowsPerformanceReference?: boolean
+  allowsConcurrentCoverage?: boolean
+  allowedDependentRelationships?: string[] | null
 }
 export type BenefitPlan = {
   id: string
@@ -308,6 +310,8 @@ export const ADMINISTRATION_METHODS: Record<number, string> = {
   3: "Government statutory",
   4: "Reimbursement",
   5: "Cash allowance",
+  6: "Non-monetary benefit",
+  7: "Membership tracking",
 }
 export const PROVIDER_KINDS: Record<number, string> = {
   1: "HMO",
@@ -320,6 +324,7 @@ export const CONTRIBUTION_TYPES: Record<number, string> = {
   0: "None",
   1: "Fixed amount",
   2: "Percentage of basic salary",
+  3: "Percentage of premium",
 }
 export const EXCEPTION_TYPES: Record<number, string> = {
   1: "Allow",
@@ -575,6 +580,8 @@ export const benefitsApi = {
   memberships: (companyId: string, employeeId: string | undefined, signal: AbortSignal) =>
     read<BenefitStatutoryMembership[]>(companyId,
       "/memberships" + (employeeId ? "?employeeId=" + employeeId : ""), signal),
+  revealMembership: (companyId: string, membershipId: string) =>
+    save<{ number: string }>(companyId, "/memberships/" + membershipId + "/reveal", undefined, {}),
   createMembership: (companyId: string, employeeId: string, program: number) =>
     apiRequest<BenefitStatutoryMembership>(root + "/memberships", {
       companyId, method: "POST", body: { employeeId, program },

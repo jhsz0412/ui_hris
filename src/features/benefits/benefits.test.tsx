@@ -338,6 +338,8 @@ it("shows employee eligibility, masks government IDs and maintains statutory mem
     },
   }])
   const createMembership = vi.spyOn(benefitsApi, "createMembership").mockResolvedValue(membership)
+  const revealMembership = vi.spyOn(benefitsApi, "revealMembership")
+    .mockResolvedValue({ number: "1234567890" })
   const updateMembership = vi.spyOn(benefitsApi, "updateMembership").mockResolvedValue({
     ...membership, verificationStatus: 3, verifiedAtUtc: "2026-03-01T00:00:00Z",
   })
@@ -350,7 +352,8 @@ it("shows employee eligibility, masks government IDs and maintains statutory mem
   expect(screen.queryByText("1234567890")).toBeNull()
 
   fireEvent.click(screen.getByRole("button", { name: "Reveal government ID for System Administrator" }))
-  expect(screen.getByText("1234567890")).toBeTruthy()
+  expect(await screen.findByText("1234567890")).toBeTruthy()
+  expect(revealMembership).toHaveBeenCalledWith("company", "membership-1")
   fireEvent.click(screen.getByRole("button", { name: "Hide government ID for System Administrator" }))
   expect(screen.queryByText("1234567890")).toBeNull()
 
