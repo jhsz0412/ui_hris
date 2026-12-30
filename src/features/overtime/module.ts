@@ -1,6 +1,6 @@
 import type { FeatureModule } from "@/types/module"
 import { lazy } from "react"
-import { FileText, Settings } from "lucide-react"
+import { ClipboardCheck, FileText, Settings } from "lucide-react"
 
 export default {
   name: "Overtime",
@@ -12,6 +12,14 @@ export default {
     detail: "File and track overtime requests.",
     icon: FileText,
     page: lazy(() => import("./OvertimeRequestsPage")),
+  }, {
+    path: "/overtime/verification",
+    permission: "overtime.verification.read",
+    title: "Overtime Verification",
+    label: "Overtime Verification",
+    detail: "Verify actual work and review authorized attendance evidence.",
+    icon: ClipboardCheck,
+    page: lazy(() => import("./OvertimeVerificationPage")),
   }, {
     path: "/overtime/policies",
     permission: "overtime.policies.read",
