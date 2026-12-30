@@ -73,8 +73,11 @@ export type OvertimeRequestRow = { id: string; employeeId: string; employeeName:
   workDate: string; state: number; requestedMinutes: number }
 export type OvertimeRequest = { id: string; workDate: string; state: number; version: number; plan: OvertimePlan;
   reason: string | null; exceptionReason: string | null; exceptions: string[]; evidence: EvidenceRef[];
-  history: { version: number; action: string; state: number; occurredAt: string }[] }
+  history: { version: number; action: string; state: number; occurredAt: string }[];
+  approvalRequestId: string | null; reviewTarget: number | null; reviewReason: string | null; allowsPartialApproval: boolean;
+  authorization: { window: { start: string; end: string }; unpaidBreakMinutes: number; minutes: number } | null }
 export type OvertimeOperation = { operationId: string; version: number }
+export type OvertimeReviewAction = OvertimeOperation & { reason: string; start?: string; end?: string; unpaidBreakMinutes?: number }
 
 export const overtimeApi = {
   policies: (companyId: string, signal?: AbortSignal) => apiRequest<OvertimePolicy[]>(path, { companyId, signal }),
@@ -94,5 +97,7 @@ export const overtimeApi = {
   saveDraft: (companyId: string, id: string, body: OvertimeOperation & { draft: OvertimeDraft }) =>
     apiRequest<OvertimeRequest>(`${requests}/${id}`, { companyId, body, method: "PUT" }),
   changeState: (companyId: string, id: string, action: "submit" | "withdraw", body: OvertimeOperation) =>
+    apiRequest<OvertimeRequest>(`${requests}/${id}/${action}`, { companyId, body, method: "POST" }),
+  review: (companyId: string, id: string, action: "return" | "cancel" | "partial", body: OvertimeReviewAction) =>
     apiRequest<OvertimeRequest>(`${requests}/${id}/${action}`, { companyId, body, method: "POST" }),
 }

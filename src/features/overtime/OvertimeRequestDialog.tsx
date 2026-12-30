@@ -125,9 +125,10 @@ export function RequestEditor({ company, request, onSaved }: {
   </form>
 }
 
-export function RequestDetails({ company, request, manage, onEdit, onChanged }: {
-  company: string; request: OvertimeRequest; manage: boolean; onEdit: () => void; onChanged: (id: string) => Promise<void>
+export function RequestDetails({ company, request, manage, review = false, onEdit, onChanged }: {
+  company: string; request: OvertimeRequest; manage: boolean; review?: boolean; onEdit: () => void; onChanged: (id: string) => Promise<void>
 }) {
+  const [reviewAction, setReviewAction] = useState<"return" | "cancel" | "partial">()
   const operationId = useOperationId()
   const change = useMutation({ mutationFn: async (action: "submit" | "withdraw") => {
     await overtimeApi.changeState(company, request.id, action, {
@@ -136,6 +137,7 @@ export function RequestDetails({ company, request, manage, onEdit, onChanged }: 
     await onChanged(request.id)
   } })
   const draft = request.state === 0 || request.state === 3
+  const pending = request.state === 1 || request.state === 2
   return <div className="space-y-4 text-sm">
     <div>
       <p className="font-medium">{request.plan.employment.name} · {request.plan.employment.employeeNumber}</p>
@@ -144,6 +146,10 @@ export function RequestDetails({ company, request, manage, onEdit, onChanged }: 
     </div>
     {request.reason && <p className="whitespace-pre-wrap">{request.reason}</p>}
     {request.plan.preferCto && <p>CTO requested</p>}
+    {request.approvalRequestId && <p>Centralized approval reference {request.approvalRequestId}</p>}
+    {request.reviewTarget !== null && <p>Pending review action · {requestStates[request.reviewTarget]}</p>}
+    {request.authorization && <p>{request.state === 4 || request.state === 7 ? "Authorized" : "Proposed authorization"} · {request.authorization.minutes} minutes · {showTime(request.authorization.window.start)} to {showTime(request.authorization.window.end)}</p>}
+    {request.reviewReason && <p className="whitespace-pre-wrap">{request.reviewReason}</p>}
     {request.evidence.length > 0 && <p>{request.evidence.length} Employee Files attachment reference{request.evidence.length === 1 ? "" : "s"}</p>}
     <ScheduleSummary plan={request.plan} />
     {request.exceptions.length > 0 && <Alert><p>Authorized exceptions</p><ul className="list-disc pl-5">
@@ -162,8 +168,48 @@ export function RequestDetails({ company, request, manage, onEdit, onChanged }: 
         <Button variant="outline" disabled={change.isPending} onClick={onEdit}>Edit draft</Button>
         <Button disabled={change.isPending} onClick={() => change.mutate("submit")}>Submit request</Button>
       </>}
-      {(draft || request.state === 1) && <Button variant="outline" disabled={change.isPending}
+      {(draft || pending && request.reviewTarget === null) && <Button variant="outline" disabled={change.isPending}
         onClick={() => change.mutate("withdraw")}>Withdraw request</Button>}
     </div>}
+    {review && request.reviewTarget === null && (pending || request.state === 4) && <div className="space-y-3">
+      <div className="flex flex-wrap gap-2">
+        {pending && <Button variant="outline" onClick={() => setReviewAction("return")}>Return for correction</Button>}
+        {pending && request.allowsPartialApproval && <Button variant="outline" onClick={() => setReviewAction("partial")}>Propose partial approval</Button>}
+        <Button variant="outline" onClick={() => setReviewAction("cancel")}>Cancel request</Button>
+      </div>
+      {reviewAction && <ReviewForm key={reviewAction} company={company} request={request} action={reviewAction}
+        onDone={async () => { setReviewAction(undefined); await onChanged(request.id) }} />}
+    </div>}
   </div>
+}
+
+function ReviewForm({ company, request, action, onDone }: {
+  company: string; request: OvertimeRequest; action: "return" | "cancel" | "partial"; onDone: () => Promise<void>
+}) {
+  const operationId = useOperationId()
+  const save = useMutation({ mutationFn: async (form: FormData) => {
+    const reason = String(form.get("reason") ?? "").trim()
+    const partial = action === "partial" ? {
+      start: String(form.get("start")), end: String(form.get("end")), unpaidBreakMinutes: Number(form.get("break")),
+    } : {}
+    const operation = operationId(JSON.stringify({ version: request.version, action, reason, ...partial }))
+    await overtimeApi.review(company, request.id, action, { version: request.version, operationId: operation, reason, ...partial })
+    await onDone()
+  } })
+  return <form className="space-y-2 rounded-lg border p-3" onSubmit={event => {
+    event.preventDefault()
+    save.mutate(new FormData(event.currentTarget))
+  }}>
+    {save.error && <Alert variant="destructive">{save.error.message}</Alert>}
+    {action === "partial" && <div className="grid gap-2 sm:grid-cols-2">
+      <label>Approved from<Input name="start" type="datetime-local" required defaultValue={request.plan.window.start.slice(0, 16)} /></label>
+      <label>Approved to<Input name="end" type="datetime-local" required defaultValue={request.plan.window.end.slice(0, 16)} /></label>
+      <label>Approved break minutes<Input name="break" type="number" required min={0} max={request.plan.unpaidBreakMinutes}
+        defaultValue={request.plan.unpaidBreakMinutes} /></label>
+    </div>}
+    <label className="grid gap-1">{action === "return" ? "Correction needed" : "Review reason"}
+      <textarea className="rounded-md border border-border bg-background p-2" name="reason" required maxLength={1000} />
+    </label>
+    <Button type="submit" disabled={save.isPending}>Confirm review action</Button>
+  </form>
 }

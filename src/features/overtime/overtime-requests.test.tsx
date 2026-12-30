@@ -22,6 +22,7 @@ it("previews dated segments and sends the employee, local interval, break, and a
   const save = vi.spyOn(overtimeApi, "saveDraft").mockResolvedValue({
     id: "request", workDate: "2027-02-01", state: 0, version: 1, plan, reason: "Work order",
     exceptionReason: null, exceptions: [], evidence: [{ documentId: "doc", versionId: "revision" }], history: [],
+    reviewTarget: null, reviewReason: null, approvalRequestId: null, authorization: null, allowsPartialApproval: false,
   })
   const saved = vi.fn(async () => {})
   render(<QueryClientProvider client={new QueryClient()}><RequestEditor company="company" onSaved={saved} /></QueryClientProvider>)

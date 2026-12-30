@@ -367,4 +367,4 @@ Phase 8 frontend regression verification passed the production build, lint, and 
 
 The **Overtime Policies** workspace shows company-specific published revisions and lets authorized policy managers publish a new effective-dated revision. Configure eligibility, filing windows, limits, breaks, rounding, approval and verification evidence, paid overtime eligibility, and authorized CTO rules in the policy editor. Select a single writable company to publish revisions.
 
-**Overtime Requests** provides scoped filing, company-local date and time entry, work-date and schedule previews, server-calculated minutes, Employee Files references, and draft and submission history. Staff can filter the queue by work date and status.
+**Overtime Requests** provides scoped filing, company-local date and time entry, work-date and schedule previews, server-calculated minutes, Employee Files references, and request history. Staff can filter the queue by work date and status, track Centralized Approvals, and use authorized return, cancellation, and partial-approval review actions.

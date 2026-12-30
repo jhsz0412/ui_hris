@@ -18,14 +18,16 @@ export default function OvertimeRequestsPage() {
   const writable = useWriteCompanyId()
   const generation = useCompanyGeneration()
   const manage = usePermission("overtime.requests.manage")
+  const review = usePermission("overtime.requests.review")
   return <div className="space-y-5">
     <PageHeader title="Overtime Requests" description="File overtime, review schedule context, and track requests." />
-    {company ? <RequestsWorkspace key={`${company}:${generation}`} company={company} manage={manage && writable === company} />
+    {company ? <RequestsWorkspace key={`${company}:${generation}`} company={company} manage={manage && writable === company}
+      review={review && writable === company} />
       : <Alert>Select one company to view its overtime requests.</Alert>}
   </div>
 }
 
-export function RequestsWorkspace({ company, manage }: { company: string; manage: boolean }) {
+export function RequestsWorkspace({ company, manage, review = false }: { company: string; manage: boolean; review?: boolean }) {
   const client = useQueryClient()
   const key = ["overtime", company, "requests"]
   const [from, setFrom] = useState("")
@@ -40,7 +42,8 @@ export function RequestsWorkspace({ company, manage }: { company: string; manage
   if (state) filters.set("state", state)
   const list = useQuery({ queryKey: [...key, filters.toString()], queryFn: ({ signal }) => overtimeApi.requests(company, filters, signal) })
   const detail = useQuery({ queryKey: ["overtime", company, "request", selected], enabled: !!selected,
-    queryFn: ({ signal }) => overtimeApi.request(company, selected!, signal) })
+    queryFn: ({ signal }) => overtimeApi.request(company, selected!, signal),
+    refetchInterval: query => !editing && (query.state.data?.state === 1 || query.state.data?.state === 2) ? 5000 : false })
 
   async function refresh(id: string) {
     await Promise.all([
@@ -80,7 +83,7 @@ export function RequestsWorkspace({ company, manage }: { company: string; manage
       {selected && detail.error ? <Alert variant="destructive">{detail.error.message}</Alert>
         : selected && detail.isPending ? <p role="status">Loading request…</p>
           : editing ? <RequestEditor company={company} request={selected ? detail.data : undefined} onSaved={refresh} />
-            : detail.data && <RequestDetails company={company} request={detail.data} manage={manage}
+            : detail.data && <RequestDetails company={company} request={detail.data} manage={manage} review={review}
               onEdit={() => setEditing(true)} onChanged={refresh} />}
     </Dialog>}
   </>
