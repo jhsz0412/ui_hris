@@ -374,3 +374,5 @@ The **Overtime Policies** workspace shows company-specific published revisions a
 The verification workspace also shows authorized compensation disposition and history. Staff can prepare a Payroll handoff or a configured CTO credit, export pending handoffs as versioned JSON, and record confirmed handoffs, settlement, reversals, or CTO reconciliation according to their permissions.
 
 **My Overtime** uses the signed-in employment to show shift and policy context, file and track requests, select authorized Employee Files evidence, and view recent verification and compensation history.
+
+The Overtime **Overview** groups scoped minutes by department, employment, month, and work classification. Employee 201 shows authorized Overtime history, and Offboarding surfaces pending Overtime actions for staff review.

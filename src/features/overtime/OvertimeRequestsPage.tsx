@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useSearchParams } from "react-router-dom"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -34,16 +35,19 @@ export function RequestsWorkspace({ company, manage, review = false, self = fals
   const service = self ? myOvertimeApi : overtimeApi
   const key = ["overtime", company, self ? "mine" : "requests"]
   const detailKey = ["overtime", company, self ? "my-request" : "request"]
-  const [from, setFrom] = useState("")
-  const [to, setTo] = useState("")
-  const [state, setState] = useState("")
+  const [params] = useSearchParams()
+  const [employee, setEmployee] = useState(self ? "" : params.get("employee") ?? "")
+  const [from, setFrom] = useState(params.get("from") ?? "")
+  const [to, setTo] = useState(params.get("to") ?? "")
+  const [state, setState] = useState(params.get("state") ?? "")
   const [offset, setOffset] = useState(0)
-  const [selected, setSelected] = useState<string | null>()
+  const [selected, setSelected] = useState<string | null | undefined>(params.get("record") ?? undefined)
   const [editing, setEditing] = useState(false)
   const filters = new URLSearchParams({ offset: String(offset) })
   if (from) filters.set("from", from)
   if (to) filters.set("to", to)
   if (state) filters.set("state", state)
+  if (employee) filters.set("employee", employee)
   const list = useQuery({ queryKey: [...key, filters.toString()], queryFn: ({ signal }) => service.requests(company, filters, signal),
     refetchInterval: query => query.state.data?.some(x => x.state === 1 || x.state === 2) ? 15000 : false })
   const detail = useQuery({ queryKey: [...detailKey, selected], enabled: !!selected,
@@ -66,6 +70,7 @@ export function RequestsWorkspace({ company, manage, review = false, self = fals
       <label>Status<Select value={state} onChange={e => { setState(e.target.value); setOffset(0) }}>
         <option value="">All statuses</option>{requestStates.map((label, value) => <option key={label} value={value}>{label}</option>)}
       </Select></label>
+      {employee && <Button variant="outline" onClick={() => { setEmployee(""); setOffset(0) }}>Clear employment filter</Button>}
       {manage && <Button onClick={() => { setSelected(null); setEditing(true) }}>New request</Button>}
     </div>}>
       {list.error ? <Alert variant="destructive">{list.error.message}</Alert>

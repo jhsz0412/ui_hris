@@ -1,10 +1,18 @@
 import type { FeatureModule } from "@/types/module"
 import { lazy } from "react"
-import { ClipboardCheck, FileText, Settings } from "lucide-react"
+import { ChartColumn, ClipboardCheck, FileText, Settings } from "lucide-react"
 
 export default {
   name: "Overtime",
   routes: [{
+    path: "/overtime/overview",
+    permission: "overtime.overview.read",
+    title: "Overtime Overview",
+    label: "Overview",
+    detail: "Review overtime volume, verification, and compensation.",
+    icon: ChartColumn,
+    page: lazy(() => import("./OvertimeOverviewPage")),
+  }, {
     path: "/overtime/requests",
     permission: "overtime.requests.read",
     title: "Overtime Requests",

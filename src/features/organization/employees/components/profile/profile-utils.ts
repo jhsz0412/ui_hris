@@ -27,6 +27,7 @@ export type ProfileTab =
   | "relations"
   | "performance"
   | "benefits"
+  | "overtime"
 
 export type ProfileEditor =
   | { kind: "personal"; record?: EmployeePersonalInformation }

@@ -483,9 +483,52 @@ it("hides private 201 tabs and blocks private requests when employees.private is
   expect(within(tablist).queryByRole("tab", { name: "Family" })).toBeNull()
   expect(within(tablist).queryByRole("tab", { name: "Qualifications" })).toBeNull()
   expect(within(tablist).queryByRole("tab", { name: "Documents" })).toBeNull()
+  expect(within(tablist).queryByRole("tab", { name: "Overtime" })).toBeNull()
 
   // Falls back to Overview and never fires forbidden /profile or /documents requests.
   expect(await screen.findByText(/require employees\.private/i)).toBeTruthy()
   expect(calls.some(u => u.includes("/profile"))).toBe(false)
   expect(calls.some(u => u.includes("/documents"))).toBe(false)
+})
+
+it("shows authorized Overtime history in Employee 201 without exposing other source tabs", async () => {
+  const companyId = "50000000-0000-0000-0000-000000000010"
+  const calls: string[] = []
+  companyContext.select(companyId, true)
+  const perms = ["employees.read", "employees.documents.read", "overtime.history.read",
+    "overtime.requests.read", "overtime.verification.read"]
+  vi.stubGlobal("fetch", withCompanyFetch(vi.fn(async (input: RequestInfo | URL) => {
+    const url = String(input)
+    calls.push(url)
+    if (url.endsWith("/api/users/me")) return jsonResponse(makeAccount(perms))
+    if (url.endsWith("/api/navigation/tree")) return jsonResponse([])
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}`)) return jsonResponse(makeEmployee())
+    if (url.endsWith(`/api/organization/employees/${EMP_ID}/completeness`)) return jsonResponse(makeCompleteness())
+    if (url.endsWith(`/api/overtime/employees/${EMP_ID}/history`)) return jsonResponse({
+      open: { pendingSubmission: 1, underApproval: 2, awaitingVerification: 3, needsVerificationReview: 4,
+        pendingPayroll: 5, ctoCredits: 6, ctoReconciliation: 7, policyExceptions: 8, outstandingCompensation: 9 },
+      requests: [{ id: "req-1", employeeId: EMP_ID, employeeName: "Juan Dela Cruz", employeeNumber: "EMP-2026-0001",
+        workDate: "2027-02-01", state: 1, requestedMinutes: 90 }],
+      actualWork: [{ verificationId: "ver-1", requestId: "req-1", workDate: "2027-02-01", approvedMinutes: 90,
+        actualMinutes: 100, verifiedMinutes: 80, outcome: 0,
+        compensation: [{ kind: 0, status: 0, leaveDays: null, expiresOn: null }] }],
+    })
+    return jsonResponse({}, 404)
+  })))
+  signInWithPermissions()
+  render(
+    <MemoryRouter initialEntries={[`/organization/employees/${EMP_ID}?tab=overtime`]}>
+      <AppProviders><AppRouter/></AppProviders>
+    </MemoryRouter>,
+  )
+
+  expect(await screen.findByRole("heading", { name: "Juan Dela Cruz" }, { timeout: 3000 })).toBeTruthy()
+  const tablist = screen.getByRole("tablist", { name: "Employee 201 sections" })
+  expect(within(tablist).getByRole("tab", { name: "Overtime" })).toBeTruthy()
+  const history = await screen.findByRole("region", { name: "Employee overtime history" })
+  expect(within(history).getByText(/100 actual minutes/)).toBeTruthy()
+  expect(within(history).getByRole("link", { name: "Open Employee Files" }).getAttribute("href"))
+    .toBe(`/organization/employees/${EMP_ID}?tab=documents`)
+  expect(calls.some(url => url.endsWith(`/api/overtime/employees/${EMP_ID}/history`))).toBe(true)
+  companyContext.select(null, true)
 })

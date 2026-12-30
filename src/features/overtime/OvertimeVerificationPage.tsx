@@ -1,5 +1,6 @@
 import { useRef, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useSearchParams } from "react-router-dom"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -32,15 +33,20 @@ export default function OvertimeVerificationPage() {
 
 function VerificationWorkspace({ company, manage, review }: { company: string; manage: boolean; review: boolean }) {
   const client = useQueryClient()
+  const [params] = useSearchParams()
   const key = ["overtime", company, "verification"]
-  const [selection, setSelection] = useState<string | null>()
+  const [selection, setSelection] = useState<string | null | undefined>(params.get("record") ?? undefined)
   const [editing, setEditing] = useState<"record" | "resolve">()
-  const [from, setFrom] = useState("")
-  const [to, setTo] = useState("")
+  const [employee, setEmployee] = useState(params.get("employee") ?? "")
+  const [view, setView] = useState(params.get("view") ?? "")
+  const [from, setFrom] = useState(params.get("from") ?? "")
+  const [to, setTo] = useState(params.get("to") ?? "")
   const [offset, setOffset] = useState(0)
   const filters = new URLSearchParams({ offset: String(offset) })
   if (from) filters.set("from", from)
   if (to) filters.set("to", to)
+  if (employee) filters.set("employee", employee)
+  if (view) filters.set("view", view)
   const list = useQuery({ queryKey: [...key, "queue", filters.toString()], queryFn: ({ signal }) => verificationApi.queue(company, filters, signal) })
   const detail = useQuery({ queryKey: [...key, "record", selection], enabled: !!selection,
     queryFn: ({ signal }) => verificationApi.detail(company, selection!, signal) })
@@ -55,6 +61,11 @@ function VerificationWorkspace({ company, manage, review }: { company: string; m
     <DirectorySurface title="Verification queue" toolbar={<div className="flex flex-wrap items-end gap-2">
       <label>From<Input type="date" value={from} onChange={e => { setFrom(e.target.value); setOffset(0) }} /></label>
       <label>To<Input type="date" value={to} onChange={e => { setTo(e.target.value); setOffset(0) }} /></label>
+      <label>Status<Select value={view} onChange={e => { setView(e.target.value); setOffset(0) }}>
+        <option value="">All statuses</option><option value="pending">Awaiting verification</option><option value="review">Requires review</option>
+        <option value="payroll">Pending Payroll handoff</option><option value="reconciliation">CTO reconciliation</option>
+      </Select></label>
+      {employee && <Button variant="outline" onClick={() => { setEmployee(""); setOffset(0) }}>Clear employment filter</Button>}
       {manage && <Button onClick={() => { setSelection(null); setEditing("record") }}>Record unapproved actual work</Button>}
       <PayrollHandoffExport company={company} />
     </div>}>

@@ -3,14 +3,20 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import ClearanceChecklist from "./ClearanceChecklist"
+import EmployeeOffboardingPage from "./EmployeeOffboardingPage"
 import ExitInterviewPanel from "./ExitInterviewPanel"
 import OffboardingLifecycle from "./OffboardingLifecycle"
 import { casesApi, type ExitInterview, type OffboardingCase } from "./case-api"
 import { myOffboardingApi } from "./my-offboarding-api"
+import { reportingApi } from "@/features/overtime/overtime-reporting-api"
 
 const access = vi.hoisted(() => ({ permissions: new Set<string>() }))
 vi.mock("@/features/auth/hooks/use-account", () => ({
   usePermission: (permission: string) => access.permissions.has(permission),
+  useAccount: () => ({ data: { employeeId: null } }),
+}))
+vi.mock("@/services/company-context", () => ({
+  useCompanyIds: () => ["company"], useWriteCompanyId: () => "company", useCompanyGeneration: () => 0,
 }))
 beforeEach(() => access.permissions.clear())
 afterEach(() => vi.restoreAllMocks())
@@ -95,6 +101,45 @@ it("limits self-service clearance tasks and posts actions to the self endpoint",
     action: "complete", remarks: null, assignedEmployeeId: null, responsibleDepartmentId: null, rowVersion: "case-version",
   }))
   expect(cases).not.toHaveBeenCalled()
+})
+
+it("surfaces read-only overtime history in offboarding only with history permission", async () => {
+  const history = {
+    open: { pendingSubmission: 1, underApproval: 2, awaitingVerification: 3, needsVerificationReview: 4,
+      pendingPayroll: 5, ctoCredits: 6, ctoReconciliation: 7, policyExceptions: 8, outstandingCompensation: 9 },
+    requests: [{ id: "req-1", employeeId: "employee", employeeName: "Employee", employeeNumber: "E-01",
+      workDate: "2027-02-01", state: 1, requestedMinutes: 90 }],
+    actualWork: [],
+  }
+  vi.spyOn(casesApi, "list").mockResolvedValue([record])
+  vi.spyOn(casesApi, "detail").mockResolvedValue(record)
+  const overtime = vi.spyOn(reportingApi, "employee").mockResolvedValue(history)
+  const first = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={["/offboarding/employees?record=case"]}>
+      <EmployeeOffboardingPage />
+    </MemoryRouter>
+  </QueryClientProvider>)
+  expect(await screen.findByRole("heading", { name: "Employee Offboarding" })).toBeTruthy()
+  await screen.findByText("Employee", { selector: "button" })
+  fireEvent.click(screen.getByRole("button", { name: "Employee" }))
+  await waitFor(() => expect(casesApi.detail).toHaveBeenCalledWith("company", "case", expect.any(AbortSignal)))
+  expect(overtime).not.toHaveBeenCalled()
+  expect(screen.queryByText("Overtime review")).toBeNull()
+  first.unmount()
+
+  access.permissions.add("overtime.history.read")
+  access.permissions.add("overtime.requests.read")
+  const second = render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
+    <MemoryRouter initialEntries={["/offboarding/employees?record=case"]}>
+      <EmployeeOffboardingPage />
+    </MemoryRouter>
+  </QueryClientProvider>)
+  expect(await screen.findByText("Overtime review")).toBeTruthy()
+  await waitFor(() => expect(overtime).toHaveBeenCalledWith("company", "employee", expect.any(AbortSignal)))
+  expect(screen.getByRole("link", { name: "Open overtime requests" }).getAttribute("href"))
+    .toBe("/overtime/requests?employee=employee")
+  expect(screen.queryByText("Overtime request history")).toBeNull()
+  second.unmount()
 })
 
 it("lets an employee draft and submit exit feedback without exposing HR notes", async () => {
