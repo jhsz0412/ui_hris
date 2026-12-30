@@ -216,6 +216,9 @@ export type BenefitEnrollmentDependent = {
   notes: string | null
   verifiedAtUtc: string | null
   verifiedByUserId: string | null
+  coverageStartDate?: string | null
+  coverageEndDate?: string | null
+  coverageLimit?: number | null
   rowVersion: string
 }
 export type BenefitEnrollment = {
@@ -242,6 +245,7 @@ export type BenefitEnrollment = {
   employerPremiumAmount: number
   renewalDue?: string | null
   dependents: BenefitEnrollmentDependent[]
+  dependentDetailsAvailable?: boolean
   createdAtUtc: string
   updatedAtUtc: string | null
   rowVersion: string
@@ -260,6 +264,9 @@ export type BenefitEnrollmentDependentSelection = {
   dependentId: string
   additionalPremiumAmount: number
   documentReference: string | null
+  coverageStartDate?: string | null
+  coverageEndDate?: string | null
+  coverageLimit?: number | null
 }
 export type BenefitEnrollmentInput = {
   employeeId: string
@@ -610,13 +617,15 @@ export const benefitsApi = {
       companyId, method: "POST", body: input,
     }),
   addEnrollmentDependent: (companyId: string, id: string,
-    input: { dependentId: string; additionalPremiumAmount: number; documentReference: string | null }) =>
+    input: { dependentId: string; additionalPremiumAmount: number; documentReference: string | null;
+      coverageStartDate?: string | null; coverageEndDate?: string | null; coverageLimit?: number | null }) =>
     apiRequest<BenefitEnrollmentDependent>(root + "/enrollments/" + id + "/dependents", {
       companyId, method: "POST", body: input,
     }),
   updateEnrollmentDependent: (companyId: string, id: string, dependentId: string,
     input: { additionalPremiumAmount: number; documentReference: string | null; verificationStatus: number;
-      notes: string | null; rowVersion: string }) =>
+      notes: string | null; rowVersion: string; updateCoverage?: boolean; coverageStartDate?: string | null;
+      coverageEndDate?: string | null; coverageLimit?: number | null }) =>
     apiRequest<BenefitEnrollmentDependent>(root + "/enrollments/" + id + "/dependents/" + dependentId, {
       companyId, method: "PUT", body: input,
     }),

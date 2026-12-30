@@ -28,16 +28,21 @@ import {
   type BenefitType,
 } from "./benefits-api"
 
+const permissionState = vi.hoisted(() => ({ denied: new Set<string>() }))
 vi.mock("@/features/auth/hooks/use-account", () => ({
-  usePermission: () => true,
+  usePermission: (permission: string) => !permissionState.denied.has(permission),
 }))
 vi.mock("@/services/company-context", () => ({
   useCompanyIds: () => ["company"],
   useWriteCompanyId: () => "company",
   useCompanyGeneration: () => 0,
 }))
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => {
+  vi.restoreAllMocks()
+  permissionState.denied.clear()
+})
 beforeEach(() => {
+  permissionState.denied.clear()
   vi.spyOn(benefitsApi, "entitlements").mockResolvedValue([])
   vi.spyOn(benefitsApi, "coverageReview").mockResolvedValue({ asOf: "2026-01-01", coverage: [], enrollmentCandidates: [] })
 })
@@ -386,7 +391,8 @@ const dependentOptionTwo: BenefitDependent = {
 const enrolledDependent: BenefitEnrollmentDependent = {
   id: "enrolled-dependent-1", organizationDependentId: "dep-1", fullName: "Jane Doe", relationship: "Spouse",
   dateOfBirth: "1990-01-01", sexCode: "F", additionalPremiumAmount: 250, verificationStatus: 1,
-  documentReference: "DOC-1", notes: null, verifiedAtUtc: null, verifiedByUserId: null, rowVersion: version,
+  documentReference: "DOC-1", notes: null, verifiedAtUtc: null, verifiedByUserId: null,
+  coverageStartDate: "2026-06-01", coverageEndDate: "2026-12-31", coverageLimit: 5000, rowVersion: version,
 }
 const enrollment: BenefitEnrollment = {
   id: "enrollment-1", employeeId: "employee-1", employeeName: "System Administrator",
@@ -394,13 +400,17 @@ const enrollment: BenefitEnrollment = {
   planRevisionId: "revision-1", planRevisionNumber: 1, categoryName: "Health & Medical", benefitTypeName: "HMO",
   administrationMethod: 2, providerName: "Sample HMO Provider", status: 1, coverageStartDate: "2026-06-01",
   coverageEndDate: null, providerReference: "PROV-1", premiumArrangement: 2, employeePremiumAmount: 500,
-  employerPremiumAmount: 1500, dependents: [enrolledDependent], createdAtUtc: "2026-06-01T00:00:00Z",
-  updatedAtUtc: null, rowVersion: version,
+  employerPremiumAmount: 1500, dependents: [enrolledDependent], dependentDetailsAvailable: true,
+  createdAtUtc: "2026-06-01T00:00:00Z", updatedAtUtc: null, rowVersion: version,
 }
 const enrollmentHistory: BenefitEnrollmentHistory[] = [{
   id: "history-1", action: "Enrolled", fromStatus: null, toStatus: 1, reason: null,
   details: "Enrolled in Starter HMO revision 1 effective 2026-06-01.", actorUserId: "user-1",
   occurredAtUtc: "2026-06-01T00:00:00Z",
+}, {
+  id: "history-2", action: "DependentAdded", fromStatus: 1, toStatus: 1, reason: null,
+  details: "Dependent Jane Doe added to coverage (coverage 2026-06-01 to 2026-12-31, limit 5000).",
+  actorUserId: "user-1", occurredAtUtc: "2026-06-01T01:00:00Z",
 }]
 
 it("creates, bulk enrolls, updates and transitions benefit enrollments with dependent coverage", async () => {
@@ -435,24 +445,34 @@ it("creates, bulk enrolls, updates and transitions benefit enrollments with depe
   fireEvent.click(screen.getByRole("button", { name: "Open enrollment" }))
   expect(await screen.findByText("Enrollment history")).toBeTruthy()
   expect(await screen.findByText("Enrolled in Starter HMO revision 1 effective 2026-06-01.")).toBeTruthy()
+  expect(await screen.findByText("Dependent Jane Doe added to coverage (coverage 2026-06-01 to 2026-12-31, limit 5000).")).toBeTruthy()
   expect(screen.getByText("Jane Doe (Spouse)")).toBeTruthy()
+  expect(screen.getByText(/Dependent coverage 2026-06-01 to 2026-12-31 · Limit 5000.00/)).toBeTruthy()
 
   fireEvent.click(screen.getByRole("button", { name: "Edit dependent" }))
   fireEvent.change(screen.getByLabelText("Verification status"), { target: { value: "3" } })
   fireEvent.change(screen.getByLabelText("Document reference"), { target: { value: "DOC-1" } })
   fireEvent.change(screen.getByLabelText("Additional premium"), { target: { value: "300" } })
+  fireEvent.change(screen.getByLabelText("Dependent coverage limit for Jane Doe"), { target: { value: "4000" } })
   fireEvent.click(screen.getByRole("button", { name: "Save dependent" }))
   await waitFor(() => expect(updateDependent).toHaveBeenCalledWith("company", "enrollment-1", "enrolled-dependent-1",
     expect.objectContaining({
       additionalPremiumAmount: 300, documentReference: "DOC-1", verificationStatus: 3, rowVersion: version,
+      updateCoverage: true, coverageStartDate: "2026-06-01", coverageEndDate: "2026-12-31", coverageLimit: 4000,
     })))
 
   fireEvent.change(screen.getByLabelText("Organization dependent"), { target: { value: "dep-2" } })
   fireEvent.change(screen.getByLabelText("Dependent additional premium"), { target: { value: "150" } })
   fireEvent.change(screen.getByLabelText("Dependent document reference"), { target: { value: "DOC-2" } })
+  fireEvent.change(screen.getByLabelText("New dependent coverage start"), { target: { value: "2026-07-01" } })
+  fireEvent.change(screen.getByLabelText("New dependent coverage end"), { target: { value: "2026-11-30" } })
+  fireEvent.change(screen.getByLabelText("New dependent coverage limit"), { target: { value: "2500" } })
   fireEvent.click(screen.getByRole("button", { name: "Add dependent" }))
   await waitFor(() => expect(addDependent).toHaveBeenCalledWith("company", "enrollment-1",
-    expect.objectContaining({ dependentId: "dep-2", additionalPremiumAmount: 150, documentReference: "DOC-2" })))
+    expect.objectContaining({
+      dependentId: "dep-2", additionalPremiumAmount: 150, documentReference: "DOC-2",
+      coverageStartDate: "2026-07-01", coverageEndDate: "2026-11-30", coverageLimit: 2500,
+    })))
 
   fireEvent.change(screen.getByLabelText("Action"), { target: { value: "activate" } })
   fireEvent.click(screen.getByRole("button", { name: "Apply status change" }))
@@ -466,13 +486,20 @@ it("creates, bulk enrolls, updates and transitions benefit enrollments with depe
   fireEvent.change(await screen.findByLabelText("Employee"), { target: { value: "employee-1" } })
   await waitFor(() => expect(enrollmentDependents).toHaveBeenCalledWith("company", "employee-1", expect.any(AbortSignal)))
   expect(screen.getByLabelText("Published plan")).toBeTruthy()
+  fireEvent.change(screen.getByLabelText("Coverage start"), { target: { value: "2026-06-01" } })
   fireEvent.click(await screen.findByLabelText("Jane Doe (Spouse)"))
   fireEvent.change(screen.getByLabelText("Additional premium for Jane Doe"), { target: { value: "200" } })
   fireEvent.change(screen.getByLabelText("Document reference for Jane Doe"), { target: { value: "DOC-NEW" } })
+  fireEvent.change(screen.getByLabelText("Coverage start for Jane Doe"), { target: { value: "2026-06-15" } })
+  fireEvent.change(screen.getByLabelText("Coverage end for Jane Doe"), { target: { value: "2026-12-31" } })
+  fireEvent.change(screen.getByLabelText("Coverage limit for Jane Doe"), { target: { value: "3000" } })
   fireEvent.click(screen.getByRole("button", { name: "Create enrollment" }))
   await waitFor(() => expect(createEnrollment).toHaveBeenCalledWith("company", expect.objectContaining({
     employeeId: "employee-1", planId: "plan", premiumArrangement: 1, employeePremiumAmount: 0, employerPremiumAmount: 0,
-    dependents: [{ dependentId: "dep-1", additionalPremiumAmount: 200, documentReference: "DOC-NEW" }],
+    dependents: [{
+      dependentId: "dep-1", additionalPremiumAmount: 200, documentReference: "DOC-NEW",
+      coverageStartDate: "2026-06-15", coverageEndDate: "2026-12-31", coverageLimit: 3000,
+    }],
   })))
 
   fireEvent.click(screen.getByRole("button", { name: "Bulk enrollment" }))
@@ -483,4 +510,64 @@ it("creates, bulk enrolls, updates and transitions benefit enrollments with depe
   })))
   expect(await screen.findByText("Enrolled: 1 employee(s). Failures: 1.")).toBeTruthy()
   expect(screen.getByText("Second Employee: Already enrolled")).toBeTruthy()
+})
+
+it("filters ineligible dependent relationships and validates dependent coverage before submission", async () => {
+  const restrictedPlan: BenefitPlan = {
+    ...plan,
+    definition: { ...plan.definition, allowedDependentRelationships: ["Child"], maxDependents: 1 },
+  }
+  vi.spyOn(benefitsApi, "eligibilityEmployees").mockResolvedValue([employment])
+  vi.spyOn(benefitsApi, "memberships").mockResolvedValue([])
+  vi.spyOn(benefitsApi, "plans").mockResolvedValue([restrictedPlan])
+  vi.spyOn(benefitsApi, "enrollments").mockResolvedValue([])
+  const loadDependents = vi.spyOn(benefitsApi, "enrollmentDependents")
+    .mockResolvedValue([dependentOption, dependentOptionTwo])
+  const createEnrollment = vi.spyOn(benefitsApi, "createEnrollment").mockResolvedValue(enrollment)
+
+  renderPage(<EmployeeBenefitsPage />)
+  fireEvent.click(await screen.findByRole("button", { name: "New enrollment" }))
+  fireEvent.change(await screen.findByLabelText("Employee"), { target: { value: "employee-1" } })
+  await waitFor(() => expect(loadDependents).toHaveBeenCalledWith("company", "employee-1", expect.any(AbortSignal)))
+  expect(await screen.findByText("Junior Doe (Child)")).toBeTruthy()
+  expect(screen.queryByText("Jane Doe (Spouse)")).toBeNull()
+  fireEvent.click(screen.getByLabelText("Junior Doe (Child)"))
+  fireEvent.change(screen.getByLabelText("Coverage start"), { target: { value: "2026-06-01" } })
+  fireEvent.change(screen.getByLabelText("Coverage end"), { target: { value: "2026-06-30" } })
+  fireEvent.change(screen.getByLabelText("Coverage limit for Junior Doe"), { target: { value: "150000" } })
+  fireEvent.click(screen.getByRole("button", { name: "Create enrollment" }))
+  expect(await screen.findByText("The dependent coverage limit cannot exceed the plan coverage limit of 100000.00.")).toBeTruthy()
+  expect(createEnrollment).not.toHaveBeenCalled()
+
+  fireEvent.change(screen.getByLabelText("Coverage limit for Junior Doe"), { target: { value: "5000" } })
+  fireEvent.change(screen.getByLabelText("Coverage start for Junior Doe"), { target: { value: "2026-07-01" } })
+  fireEvent.click(screen.getByRole("button", { name: "Create enrollment" }))
+  expect(await screen.findByText("Dependent coverage start cannot be after the enrollment coverage end.")).toBeTruthy()
+  expect(createEnrollment).not.toHaveBeenCalled()
+})
+
+it("hides dependent details and dependent management without sensitive access", async () => {
+  permissionState.denied.add("benefits.sensitive.read")
+  const redactedEnrollment = { ...enrollment, dependents: [], dependentDetailsAvailable: false }
+  vi.spyOn(benefitsApi, "eligibilityEmployees").mockResolvedValue([employment])
+  vi.spyOn(benefitsApi, "memberships").mockResolvedValue([])
+  vi.spyOn(benefitsApi, "plans").mockResolvedValue([plan])
+  vi.spyOn(benefitsApi, "enrollments").mockResolvedValue([redactedEnrollment])
+  vi.spyOn(benefitsApi, "enrollmentHistory").mockResolvedValue(enrollmentHistory)
+  const loadDependents = vi.spyOn(benefitsApi, "enrollmentDependents")
+
+  renderPage(<EmployeeBenefitsPage />)
+  fireEvent.click(await screen.findByRole("button", { name: "Open enrollment" }))
+  expect(await screen.findByText("Dependent coverage details require sensitive Benefits access.")).toBeTruthy()
+  expect(screen.queryByText("Jane Doe (Spouse)")).toBeNull()
+  expect(screen.queryByRole("button", { name: "Edit dependent" })).toBeNull()
+  expect(screen.queryByRole("button", { name: "Add dependent" })).toBeNull()
+  expect(loadDependents).not.toHaveBeenCalled()
+  expect(screen.getByRole("button", { name: "Apply status change" })).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "Close" }))
+
+  fireEvent.click(screen.getByRole("button", { name: "New enrollment" }))
+  fireEvent.change(await screen.findByLabelText("Employee"), { target: { value: "employee-1" } })
+  expect(screen.getByText("Dependent coverage requires sensitive Benefits access.")).toBeTruthy()
+  expect(loadDependents).not.toHaveBeenCalled()
 })

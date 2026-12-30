@@ -134,11 +134,16 @@ function CoverageDetails({ company, row, close }: { company: string; row: Benefi
       {row.dependents.length > 0 && <DirectoryRows label="Dependent coverage" rows={row.dependents} columns={[
         { key: "name", label: "Dependent", primary: true, cell: item => item.fullName },
         { key: "relationship", label: "Relationship", cell: item => item.relationship },
+        { key: "coverage", label: "Coverage", cell: item =>
+          (item.coverageStartDate ?? row.coverageStartDate) + " to " + ((item.coverageEndDate ?? row.coverageEndDate) ?? "open") },
+        { key: "limit", label: "Coverage limit", cell: item =>
+          item.coverageLimit != null ? number.format(item.coverageLimit) : "Plan limit" },
         { key: "verification", label: "Verification", cell: item => VERIFICATION_STATUSES[item.verificationStatus] },
       ]} />}
       {history.error && <Alert variant="destructive">{history.error.message}</Alert>}
       {!!history.data?.length && <ol aria-label="Your coverage history" className="space-y-1">
-        {history.data.map(item => <li key={item.id}>{item.action} · {new Date(item.occurredAtUtc).toLocaleDateString()}</li>)}
+        {history.data.map(item => <li key={item.id}>{item.action} · {new Date(item.occurredAtUtc).toLocaleDateString()}
+          {item.details ? " · " + item.details : ""}</li>)}
       </ol>}
     </div>
   </Dialog>

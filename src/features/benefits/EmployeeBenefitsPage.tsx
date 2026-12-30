@@ -34,6 +34,7 @@ export default function EmployeeBenefitsPage() {
   const manageMemberships = usePermission("benefits.memberships.manage")
   const readEnrollments = usePermission("benefits.enrollments.read")
   const manageEnrollments = usePermission("benefits.enrollments.manage")
+  const readSensitive = usePermission("benefits.sensitive.read")
   const readPlans = usePermission("benefits.plans.read")
   const readEmployees = usePermission("benefits.employees.read")
   const readEntitlements = usePermission("benefits.entitlements.read")
@@ -45,19 +46,21 @@ export default function EmployeeBenefitsPage() {
     {company ? <Workspace key={company + ":" + generation} company={company}
       readMemberships={readMemberships} manageMemberships={manageMemberships && company === writable}
       readEnrollments={readEnrollments} manageEnrollments={manageEnrollments && company === writable}
+      sensitive={readSensitive}
       readPlans={readPlans} readEmployees={readEmployees} readEntitlements={readEntitlements}
       manageEntitlements={manageEntitlements && company === writable} />
       : <Alert>Select one company to view employee benefits.</Alert>}
   </div>
 }
 
-function Workspace({ company, readMemberships, manageMemberships, readEnrollments, manageEnrollments, readPlans,
-  readEmployees, readEntitlements, manageEntitlements }: {
+function Workspace({ company, readMemberships, manageMemberships, readEnrollments, manageEnrollments, sensitive,
+  readPlans, readEmployees, readEntitlements, manageEntitlements }: {
   company: string
   readMemberships: boolean
   manageMemberships: boolean
   readEnrollments: boolean
   manageEnrollments: boolean
+  sensitive: boolean
   readPlans: boolean
   readEmployees: boolean
   readEntitlements: boolean
@@ -179,12 +182,14 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
           saved={async () => { setMembershipEditor(undefined); await refreshMemberships() }} />}
     </Dialog>}
     {newEnrollment && <NewEnrollmentDialog company={company} employees={employees.data ?? []}
-      plans={publishedPlans} renewal={renewal}
+      plans={publishedPlans} renewal={renewal} sensitive={sensitive}
       onClose={() => { setNewEnrollment(false); setRenewal(undefined) }} />}
     {bulkEnrollment && <BulkEnrollmentDialog company={company} employees={employees.data ?? []}
       plans={publishedPlans} onClose={() => setBulkEnrollment(false)} />}
     {detailEnrollment && <EnrollmentDetailDialog key={detailEnrollment.id} company={company}
-      enrollment={detailEnrollment} manage={manageEnrollments} onClose={() => setDetailEnrollment(null)} />}
+      enrollment={detailEnrollment} manage={manageEnrollments} sensitive={sensitive}
+      plan={plans.data?.find(plan => plan.id === detailEnrollment.planId)}
+      onClose={() => setDetailEnrollment(null)} />}
   </>
 }
 

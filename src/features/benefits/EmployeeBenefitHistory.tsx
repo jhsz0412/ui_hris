@@ -17,6 +17,7 @@ export function EmployeeBenefitHistory({ company, employee, canReadDocuments }: 
   canReadDocuments: boolean
 }) {
   const readEnrollments = usePermission("benefits.enrollments.read")
+  const readSensitive = usePermission("benefits.sensitive.read")
   const readEntitlements = usePermission("benefits.entitlements.read")
   const readMemberships = usePermission("benefits.memberships.read")
   const readRequests = usePermission("benefits.requests.read")
@@ -90,7 +91,8 @@ export function EmployeeBenefitHistory({ company, employee, canReadDocuments }: 
           <Button variant="outline" onClick={() => setRequest(row)}>Open request history</Button> },
       ]} />}
     </DirectorySurface>}
-    {enrollment && <EnrollmentDetailDialog company={company} enrollment={enrollment} manage={false} onClose={() => setEnrollment(undefined)} />}
+    {enrollment && <EnrollmentDetailDialog company={company} enrollment={enrollment} manage={false}
+      sensitive={readSensitive} onClose={() => setEnrollment(undefined)} />}
     {request && <RequestDetail company={company} row={request} manage={false} settle={false}
       close={() => setRequest(undefined)} refresh={async () => { await requests.refetch() }} />}
   </div>
