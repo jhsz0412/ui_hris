@@ -80,8 +80,8 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         <div className={cn("flex min-w-0 flex-1 items-center justify-between gap-2", collapsed && "md:gap-0.5 md:group-hover/sidebar:gap-2")}>
           <div className={cn("flex min-w-0 items-center gap-2", collapsed && "md:gap-0.5 md:group-hover/sidebar:gap-2")}>
             {company?.logoUrl
-              ? <CompanyLogo logoUrl={company.logoUrl} name={company.displayName} className={cn("shrink-0 rounded-lg bg-card object-contain", sidebarLogoSize)} />
-              : <img src="/AgapayLogo.png" alt="AgapayHR" className={cn("w-auto shrink-0 object-contain", collapsed ? "h-7 md:h-6 md:group-hover/sidebar:h-7" : "h-8")} />}
+              ? <CompanyLogo logoUrl={company.logoUrl} name={company.displayName} className={cn("shrink-0 rounded-[10px] bg-card object-contain", sidebarLogoSize)} />
+              : <img src="/AgapayLogo.png" alt="AgapayHR" className={cn("w-auto shrink-0 rounded-[10px] object-contain", collapsed ? "h-7 md:h-6 md:group-hover/sidebar:h-7" : "h-8")} />}
             <strong className={cn("min-w-0 truncate text-lg font-bold text-primary", collapsed && "md:hidden md:group-hover/sidebar:inline")}>{company?.displayName ?? "AgapayHR"}</strong>
           </div>
           <CompanySwitcher compact={collapsed} />
