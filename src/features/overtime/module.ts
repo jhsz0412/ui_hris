@@ -28,5 +28,13 @@ export default {
     detail: "Review and publish company overtime policies.",
     icon: Settings,
     page: lazy(() => import("./OvertimePoliciesPage")),
+  }, {
+    path: "/overtime/mine",
+    permission: "overtime.self.own",
+    title: "My Overtime",
+    label: "My Overtime",
+    detail: "File and track your own overtime.",
+    icon: FileText,
+    page: lazy(() => import("./MyOvertimePage")),
   }],
 } satisfies FeatureModule

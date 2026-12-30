@@ -75,7 +75,12 @@ export type OvertimeRequest = { id: string; workDate: string; state: number; ver
   reason: string | null; exceptionReason: string | null; exceptions: string[]; evidence: EvidenceRef[];
   history: { version: number; action: string; state: number; occurredAt: string }[];
   approvalRequestId: string | null; reviewTarget: number | null; reviewReason: string | null; allowsPartialApproval: boolean;
-  authorization: { window: { start: string; end: string }; unpaidBreakMinutes: number; minutes: number } | null }
+  authorization: { window: { start: string; end: string }; unpaidBreakMinutes: number; minutes: number } | null;
+  progress?: MyOvertimeActivityRow | null }
+export type MyOvertimeActivityRow = { verificationId: string; requestId: string | null; workDate: string; approvedMinutes: number;
+  actualMinutes: number; verifiedMinutes: number; outcome: number;
+  compensation: { kind: number; status: number; leaveDays: number | null; expiresOn: string | null }[] }
+type MyOvertimeContext = { workDate: string; timeZone: string; policyName: string | null; allowsCto: boolean; schedule: OvertimePlan["schedule"] }
 export type OvertimeOperation = { operationId: string; version: number }
 export type OvertimeReviewAction = OvertimeOperation & { reason: string; start?: string; end?: string; unpaidBreakMinutes?: number }
 
@@ -84,6 +89,13 @@ export const overtimeApi = {
   policyOptions: (companyId: string, signal?: AbortSignal) => apiRequest<PolicyOptions>(`${path}/options`, { companyId, signal }),
   publishPolicy: (companyId: string, body: Omit<OvertimePolicy, "id"> & { operationId: string }) =>
     apiRequest<OvertimePolicy>(path, { method: "POST", companyId, body }),
+  ...requestApi(requests),
+  review: (companyId: string, id: string, action: "return" | "cancel" | "partial", body: OvertimeReviewAction) =>
+    apiRequest<OvertimeRequest>(`${requests}/${id}/${action}`, { companyId, body, method: "POST" }),
+}
+
+function requestApi(requests: string) {
+  return {
   requests: (companyId: string, filters: URLSearchParams, signal?: AbortSignal) =>
     apiRequest<OvertimeRequestRow[]>(`${requests}?${filters}`, { companyId, signal }),
   request: (companyId: string, id: string, signal?: AbortSignal) =>
@@ -98,6 +110,13 @@ export const overtimeApi = {
     apiRequest<OvertimeRequest>(`${requests}/${id}`, { companyId, body, method: "PUT" }),
   changeState: (companyId: string, id: string, action: "submit" | "withdraw", body: OvertimeOperation) =>
     apiRequest<OvertimeRequest>(`${requests}/${id}/${action}`, { companyId, body, method: "POST" }),
-  review: (companyId: string, id: string, action: "return" | "cancel" | "partial", body: OvertimeReviewAction) =>
-    apiRequest<OvertimeRequest>(`${requests}/${id}/${action}`, { companyId, body, method: "POST" }),
+  }
+}
+
+const mine = "/api/overtime/mine"
+export const myOvertimeApi = {
+  ...requestApi(mine),
+  context: (companyId: string, workDate: string, signal?: AbortSignal) =>
+    apiRequest<MyOvertimeContext>(`${mine}/context?workDate=${workDate}`, { companyId, signal }),
+  activity: (companyId: string, signal?: AbortSignal) => apiRequest<MyOvertimeActivityRow[]>(`${mine}/activity`, { companyId, signal }),
 }

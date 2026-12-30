@@ -372,3 +372,5 @@ The **Overtime Policies** workspace shows company-specific published revisions a
 **Overtime Verification** compares the approved interval with actual work, lists authorized raw attendance and document evidence, and surfaces excess or unapproved work for independent review. Authorized reviewers can reopen a verification while retaining its history.
 
 The verification workspace also shows authorized compensation disposition and history. Staff can prepare a Payroll handoff or a configured CTO credit, export pending handoffs as versioned JSON, and record confirmed handoffs, settlement, reversals, or CTO reconciliation according to their permissions.
+
+**My Overtime** uses the signed-in employment to show shift and policy context, file and track requests, select authorized Employee Files evidence, and view recent verification and compensation history.

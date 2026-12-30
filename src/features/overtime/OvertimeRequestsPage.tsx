@@ -9,7 +9,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
-import { overtimeApi, requestStates } from "./overtime-api"
+import { myOvertimeApi, overtimeApi, requestStates } from "./overtime-api"
 import { RequestDetails, RequestEditor } from "./OvertimeRequestDialog"
 
 export default function OvertimeRequestsPage() {
@@ -27,9 +27,13 @@ export default function OvertimeRequestsPage() {
   </div>
 }
 
-export function RequestsWorkspace({ company, manage, review = false }: { company: string; manage: boolean; review?: boolean }) {
+export function RequestsWorkspace({ company, manage, review = false, self = false }: {
+  company: string; manage: boolean; review?: boolean; self?: boolean
+}) {
   const client = useQueryClient()
-  const key = ["overtime", company, "requests"]
+  const service = self ? myOvertimeApi : overtimeApi
+  const key = ["overtime", company, self ? "mine" : "requests"]
+  const detailKey = ["overtime", company, self ? "my-request" : "request"]
   const [from, setFrom] = useState("")
   const [to, setTo] = useState("")
   const [state, setState] = useState("")
@@ -40,15 +44,16 @@ export function RequestsWorkspace({ company, manage, review = false }: { company
   if (from) filters.set("from", from)
   if (to) filters.set("to", to)
   if (state) filters.set("state", state)
-  const list = useQuery({ queryKey: [...key, filters.toString()], queryFn: ({ signal }) => overtimeApi.requests(company, filters, signal) })
-  const detail = useQuery({ queryKey: ["overtime", company, "request", selected], enabled: !!selected,
-    queryFn: ({ signal }) => overtimeApi.request(company, selected!, signal),
+  const list = useQuery({ queryKey: [...key, filters.toString()], queryFn: ({ signal }) => service.requests(company, filters, signal),
+    refetchInterval: query => query.state.data?.some(x => x.state === 1 || x.state === 2) ? 15000 : false })
+  const detail = useQuery({ queryKey: [...detailKey, selected], enabled: !!selected,
+    queryFn: ({ signal }) => service.request(company, selected!, signal),
     refetchInterval: query => !editing && (query.state.data?.state === 1 || query.state.data?.state === 2) ? 5000 : false })
 
   async function refresh(id: string) {
     await Promise.all([
       client.invalidateQueries({ queryKey: key }),
-      client.invalidateQueries({ queryKey: ["overtime", company, "request", id] }),
+      client.invalidateQueries({ queryKey: [...detailKey, id] }),
     ])
     setSelected(id)
     setEditing(false)
@@ -82,9 +87,9 @@ export function RequestsWorkspace({ company, manage, review = false }: { company
       onClose={() => { setSelected(undefined); setEditing(false) }}>
       {selected && detail.error ? <Alert variant="destructive">{detail.error.message}</Alert>
         : selected && detail.isPending ? <p role="status">Loading request…</p>
-          : editing ? <RequestEditor company={company} request={selected ? detail.data : undefined} onSaved={refresh} />
+          : editing ? <RequestEditor company={company} request={selected ? detail.data : undefined} onSaved={refresh} self={self} />
             : detail.data && <RequestDetails company={company} request={detail.data} manage={manage} review={review}
-              onEdit={() => setEditing(true)} onChanged={refresh} />}
+              onEdit={() => setEditing(true)} onChanged={refresh} self={self} />}
     </Dialog>}
   </>
 }

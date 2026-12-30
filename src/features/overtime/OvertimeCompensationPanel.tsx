@@ -7,10 +7,9 @@ import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { apiRequest } from "@/services/api-client"
 import { useWriteCompanyId } from "@/services/company-context"
-import type { VerificationRevision } from "./verification-api"
+import { compensationStatuses, type VerificationRevision } from "./verification-api"
 
 const path = "/api/overtime/compensation"
-const statuses = ["Pending", "Handed off", "Settled", "Reversed", "CTO credited", "Reversal pending", "Expired", "Requires reconciliation", "Reconciled"]
 const kinds = ["Payroll", "CTO"]
 const actions = ["Record handoff", "Confirm settlement", "Reverse disposition", "Reconcile CTO"]
 
@@ -102,7 +101,7 @@ export function OvertimeCompensationPanel({ company, verification }: { company: 
     {(history.error || save.error) && <Alert variant="destructive">{(history.error ?? save.error)?.message}</Alert>}
     {history.isPending && <p role="status">Loading compensation history…</p>}
     {history.data?.length ? <ol className="space-y-2">{history.data.map(entry => <li key={`${entry.id}:${entry.version}`}>
-      <p>{kinds[entry.kind]} · {statuses[entry.status]} · {entry.source.eligibleMinutes} eligible minutes
+      <p>{kinds[entry.kind]} · {compensationStatuses[entry.status]} · {entry.source.eligibleMinutes} eligible minutes
         {entry.source.ctoDays !== null && ` · ${entry.source.ctoDays} Leave days`}{entry.expiresOn && ` · Expires ${entry.expiresOn}`}</p>
       <p className="text-muted-foreground">{entry.remarks}{entry.reference && ` · ${entry.reference}`}</p>
     </li>)}</ol> : history.isSuccess && <p>No compensation disposition.</p>}

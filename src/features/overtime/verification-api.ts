@@ -2,6 +2,7 @@ import { apiRequest } from "@/services/api-client"
 import type { EvidenceChoice, OvertimeEmployeeChoice, OvertimePlan, OvertimeRequest } from "./overtime-api"
 
 export const verificationOutcomes = ["Verified", "Partially verified", "Not performed", "Requires review"]
+export const compensationStatuses = ["Pending", "Handed off", "Settled", "Reversed", "CTO credited", "Reversal pending", "Expired", "Requires reconciliation", "Reconciled"]
 export type VerificationRow = { id: string; employeeId: string; employeeName: string; workDate: string; requestId: string | null;
   approvedMinutes: number; verifiedMinutes: number; outcome: number | null }
 type Reference = Pick<EvidenceChoice, "documentId" | "versionId">

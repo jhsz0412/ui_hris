@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, expect, it, vi } from "vitest"
 import { RequestEditor } from "./OvertimeRequestDialog"
-import { overtimeApi, type OvertimePlan } from "./overtime-api"
+import { myOvertimeApi, overtimeApi, type OvertimePlan } from "./overtime-api"
 
 afterEach(() => vi.restoreAllMocks())
 
@@ -43,4 +43,20 @@ it("previews dated segments and sends the employee, local interval, break, and a
       end: "2027-02-02T01:00", unpaidBreakMinutes: 10, evidence: [{ documentId: "doc", versionId: "revision" }] }),
   })))
   expect(preview).toHaveBeenCalledTimes(1)
+})
+
+it("uses only the signed-in employment and self-service context when filing from My Overtime", async () => {
+  const options = vi.spyOn(myOvertimeApi, "employeeOptions").mockResolvedValue([{ id: "own", name: "My Employment", number: "OWN-1" }])
+  const context = vi.spyOn(myOvertimeApi, "context").mockResolvedValue({ workDate: "2027-02-01", timeZone: "Asia/Manila",
+    policyName: "Company policy", allowsCto: false, schedule: [],
+  })
+  const evidence = vi.spyOn(myOvertimeApi, "evidence").mockResolvedValue([])
+  render(<QueryClientProvider client={new QueryClient()}><RequestEditor company="company" self onSaved={async () => {}} /></QueryClientProvider>)
+  expect(await screen.findByText("My Employment")).toBeTruthy()
+  expect(screen.queryByRole("combobox", { name: "Employment" })).toBeNull()
+  fireEvent.change(screen.getByLabelText("Target work date"), { target: { value: "2027-02-01" } })
+  expect(await screen.findByText("Company policy · Asia/Manila")).toBeTruthy()
+  expect(options).toHaveBeenCalledWith("company", expect.any(AbortSignal))
+  expect(context).toHaveBeenCalledWith("company", "2027-02-01", expect.any(AbortSignal))
+  expect(evidence).toHaveBeenCalledWith("company", "own", expect.any(AbortSignal))
 })

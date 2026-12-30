@@ -5,7 +5,8 @@ import { Button } from "@/components/ui/button"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
-import { overtimeApi, requestStates, workClasses, type OvertimeDraft, type OvertimePlan, type OvertimeRequest } from "./overtime-api"
+import { myOvertimeApi, overtimeApi, requestStates, workClasses, type OvertimeDraft, type OvertimePlan, type OvertimeRequest } from "./overtime-api"
+import { MyOvertimeProgress } from "./MyOvertimeProgress"
 
 function showTime(value: string | null) {
   return value?.slice(0, 16).replace("T", " ") ?? "—"
@@ -41,20 +42,26 @@ function useOperationId() {
   }
 }
 
-export function RequestEditor({ company, request, onSaved }: {
-  company: string; request?: OvertimeRequest; onSaved: (id: string) => Promise<void>
+export function RequestEditor({ company, request, onSaved, self = false }: {
+  company: string; request?: OvertimeRequest; onSaved: (id: string) => Promise<void>; self?: boolean
 }) {
   const [id] = useState(() => request?.id ?? crypto.randomUUID())
   const [employee, setEmployee] = useState(request?.plan.employment.employeeId ?? "")
+  const [workDate, setWorkDate] = useState(request?.workDate ?? "")
+  const service = self ? myOvertimeApi : overtimeApi
   const form = useRef<HTMLFormElement>(null)
   const operationId = useOperationId()
-  const employeeOptions = useQuery({ queryKey: ["overtime", company, "employee-options"], enabled: !request,
-    queryFn: ({ signal }) => overtimeApi.employeeOptions(company, signal) })
-  const evidence = useQuery({ queryKey: ["overtime", company, "evidence", employee], enabled: !!employee, retry: false,
-    queryFn: ({ signal }) => overtimeApi.evidence(company, employee, signal) })
-  const preview = useMutation({ mutationFn: (draft: OvertimeDraft) => overtimeApi.preview(company, request?.id ?? null, draft) })
+  const scope = self ? "mine" : "requests"
+  const employeeOptions = useQuery({ queryKey: ["overtime", company, scope, "employee-options"], enabled: !request,
+    queryFn: ({ signal }) => service.employeeOptions(company, signal) })
+  const target = employee || (self ? employeeOptions.data?.[0]?.id : undefined) || ""
+  const context = useQuery({ queryKey: ["overtime", company, scope, "context", workDate], enabled: self && !!workDate,
+    queryFn: ({ signal }) => myOvertimeApi.context(company, workDate, signal) })
+  const evidence = useQuery({ queryKey: ["overtime", company, scope, "evidence", target], enabled: !!target, retry: false,
+    queryFn: ({ signal }) => service.evidence(company, target, signal) })
+  const preview = useMutation({ mutationFn: (draft: OvertimeDraft) => service.preview(company, request?.id ?? null, draft) })
   const save = useMutation({ mutationFn: async (draft: OvertimeDraft) => {
-    const result = await overtimeApi.saveDraft(company, id, { draft, version: request?.version ?? 0, operationId: operationId(JSON.stringify(draft)) })
+    const result = await service.saveDraft(company, id, { draft, version: request?.version ?? 0, operationId: operationId(JSON.stringify(draft)) })
     await onSaved(result.id)
   } })
   const busy = preview.isPending || save.isPending
@@ -63,7 +70,7 @@ export function RequestEditor({ company, request, onSaved }: {
     const data = new FormData(form.current!)
     const value = (key: string) => String(data.get(key) ?? "").trim()
     return {
-      employeeId: employee, workDate: value("workDate"), start: value("start"), end: value("end"),
+      employeeId: target, workDate: value("workDate"), start: value("start"), end: value("end"),
       unpaidBreakMinutes: Number(value("break")), preferCto: data.has("preferCto"), reason: value("reason") || null,
       exceptionReason: value("exceptionReason") || request?.exceptionReason || null,
       evidence: evidence.data ? evidence.data.filter(x => data.getAll("evidence").includes(x.versionId))
@@ -81,12 +88,14 @@ export function RequestEditor({ company, request, onSaved }: {
     {(save.error || preview.error) && <Alert variant="destructive">{(save.error ?? preview.error)?.message}</Alert>}
     <fieldset className="space-y-4" disabled={busy}>
       {request ? <p>{request.plan.employment.name} · {request.plan.employment.employeeNumber}</p>
+        : self ? <p>{employeeOptions.data?.[0]?.name ?? "Loading employment…"}</p>
         : <label className="grid gap-1">Employment<Select required value={employee} onChange={e => setEmployee(e.target.value)}>
           <option value="">Choose an employment</option>
           {employeeOptions.data?.map(x => <option value={x.id} key={x.id}>{x.name} · {x.number}</option>)}
         </Select></label>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Target work date<Input name="workDate" type="date" required defaultValue={request?.workDate} /></label>
+        <label className="grid gap-1">Target work date<Input name="workDate" type="date" required value={workDate}
+          onChange={e => setWorkDate(e.target.value)} /></label>
         <label className="grid gap-1">Unpaid break (minutes)<Input name="break" type="number" min={0} max={1439} required
           defaultValue={request?.plan.unpaidBreakMinutes ?? 0} /></label>
         <label className="grid gap-1">From (company local time)<Input name="start" type="datetime-local" required
@@ -94,6 +103,11 @@ export function RequestEditor({ company, request, onSaved }: {
         <label className="grid gap-1">To (company local time)<Input name="end" type="datetime-local" required
           defaultValue={request?.plan.window.end.slice(0, 16)} /></label>
       </div>
+      {context.data && <div className="rounded-lg border p-3">
+        <p>{context.data.policyName ?? "No published policy"} · {context.data.timeZone}</p>
+        <ul>{context.data.schedule.map(day => <li key={day.date}>{day.date} · {day.shift ?? workClasses[day.classification]}
+          {day.startsAt && ` · ${showTime(day.startsAt)} to ${showTime(day.endsAt)}`}</li>)}</ul>
+      </div>}
       <label className="flex items-center gap-2"><Checkbox name="preferCto" defaultChecked={request?.plan.preferCto} /> Request CTO</label>
       <label className="grid gap-1">Reason<textarea className="rounded-md border border-border bg-background p-2"
         name="reason" maxLength={2000} defaultValue={request?.reason ?? ""} /></label>
@@ -106,7 +120,7 @@ export function RequestEditor({ company, request, onSaved }: {
         {evidence.data.map(x => <label key={x.versionId} className="flex items-center gap-2">
           <Checkbox name="evidence" value={x.versionId} defaultChecked={request?.evidence.some(y => y.versionId === x.versionId)} />{x.name}
         </label>)}
-      </fieldset> : employee && !evidence.isPending && <p className="text-muted-foreground">No authorized Employee Files attachments are available.</p>}
+      </fieldset> : target && !evidence.isPending && <p className="text-muted-foreground">No authorized Employee Files attachments are available.</p>}
     </fieldset>
     {preview.data && <>
       <ScheduleSummary plan={preview.data.plan} />
@@ -117,21 +131,22 @@ export function RequestEditor({ company, request, onSaved }: {
       </ul></Alert>}
     </>}
     <div className="flex flex-wrap gap-2">
-      <Button type="button" variant="outline" disabled={busy} onClick={() => {
+      <Button type="button" variant="outline" disabled={busy || !target} onClick={() => {
         if (form.current?.reportValidity()) preview.mutate(draft())
       }}>Preview overtime</Button>
-      <Button type="submit" disabled={busy}>{save.isPending ? "Saving…" : "Save draft"}</Button>
+      <Button type="submit" disabled={busy || !target}>{save.isPending ? "Saving…" : "Save draft"}</Button>
     </div>
   </form>
 }
 
-export function RequestDetails({ company, request, manage, review = false, onEdit, onChanged }: {
-  company: string; request: OvertimeRequest; manage: boolean; review?: boolean; onEdit: () => void; onChanged: (id: string) => Promise<void>
+export function RequestDetails({ company, request, manage, review = false, self = false, onEdit, onChanged }: {
+  company: string; request: OvertimeRequest; manage: boolean; review?: boolean; self?: boolean;
+  onEdit: () => void; onChanged: (id: string) => Promise<void>
 }) {
   const [reviewAction, setReviewAction] = useState<"return" | "cancel" | "partial">()
   const operationId = useOperationId()
   const change = useMutation({ mutationFn: async (action: "submit" | "withdraw") => {
-    await overtimeApi.changeState(company, request.id, action, {
+    await (self ? myOvertimeApi : overtimeApi).changeState(company, request.id, action, {
       operationId: operationId(`${request.version}:${action}`), version: request.version,
     })
     await onChanged(request.id)
@@ -146,12 +161,13 @@ export function RequestDetails({ company, request, manage, review = false, onEdi
     </div>
     {request.reason && <p className="whitespace-pre-wrap">{request.reason}</p>}
     {request.plan.preferCto && <p>CTO requested</p>}
-    {request.approvalRequestId && <p>Centralized approval reference {request.approvalRequestId}</p>}
+    {!self && request.approvalRequestId && <p>Centralized approval reference {request.approvalRequestId}</p>}
     {request.reviewTarget !== null && <p>Pending review action · {requestStates[request.reviewTarget]}</p>}
     {request.authorization && <p>{request.state === 4 || request.state === 7 ? "Authorized" : "Proposed authorization"} · {request.authorization.minutes} minutes · {showTime(request.authorization.window.start)} to {showTime(request.authorization.window.end)}</p>}
     {request.reviewReason && <p className="whitespace-pre-wrap">{request.reviewReason}</p>}
     {request.evidence.length > 0 && <p>{request.evidence.length} Employee Files attachment reference{request.evidence.length === 1 ? "" : "s"}</p>}
     <ScheduleSummary plan={request.plan} />
+    {request.progress && <MyOvertimeProgress entry={request.progress} />}
     {request.exceptions.length > 0 && <Alert><p>Authorized exceptions</p><ul className="list-disc pl-5">
       {request.exceptions.map(message => <li key={message}>{message}</li>)}
     </ul>{request.exceptionReason && <p>{request.exceptionReason}</p>}</Alert>}
