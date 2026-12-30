@@ -1,4 +1,4 @@
-import { useState } from "react"
+import { useEffect, useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { ArrowRight, LockKeyhole } from "lucide-react"
@@ -13,19 +13,34 @@ import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { accounts } from "@/features/auth/api/accounts"
 import { PasswordField } from "@/features/auth/components/PasswordField"
+import { cn } from "@/lib/utils"
+
+const logoSeenKey = "hris.login.logoSeen"
+function isFirstLogoVisit() {
+  try { return window.localStorage.getItem(logoSeenKey) !== "true" } catch { return true }
+}
 
 export default function LoginPage() {
   const { challenge } = useAuth()
+  const [animateLogo] = useState(isFirstLogoVisit)
+  useEffect(() => {
+    if (!animateLogo) return
+    try { window.localStorage.setItem(logoSeenKey, "true") } catch { /* Animation may replay next visit. */ }
+  }, [animateLogo])
   return <main className="grid min-h-dvh lg:grid-cols-[44%_1fr]">
-    <aside className="brand relative flex flex-col justify-between overflow-hidden p-8 lg:p-16">
-      <div className="flex items-center gap-3 text-2xl font-semibold tracking-tight"><span className="mark"/>HRIS</div>
-      <div className="relative z-10 mt-8 lg:mb-10">
-        <p className="mb-4 text-xs font-semibold tracking-[.24em] text-brand-accent">STAFF PORTAL</p>
+    <aside className="brand relative flex flex-col justify-end overflow-hidden p-8 lg:p-16">
+      <div className="relative z-10 mb-8 lg:mb-10">
+        <p className="mb-4 text-xs font-semibold tracking-[.24em] text-brand-secondary">STAFF PORTAL</p>
         <p className="max-w-md text-3xl font-medium leading-tight tracking-tight lg:text-6xl">Human Resource Information System</p>
       </div>
     </aside>
-    <section className="flex items-center justify-center bg-card px-7 py-12">
-      {challenge ? <MfaChallenge challenge={challenge}/> : <LoginForm/>}
+    <section className="flex flex-col items-center justify-center gap-6 bg-card px-7 py-10">
+      <span className={cn("inline-flex items-center rounded-2xl bg-white px-5 py-4 shadow-lg", animateLogo && "animate-logo-fade")}>
+        <img src="/AgapayLogo.png" alt="AgapayHR" className="h-16 w-auto object-contain" />
+      </span>
+      <div className="flex w-full justify-center">
+        {challenge ? <MfaChallenge challenge={challenge}/> : <LoginForm/>}
+      </div>
     </section>
   </main>
 }

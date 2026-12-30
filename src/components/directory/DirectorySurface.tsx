@@ -65,7 +65,7 @@ export function DirectoryState({ active, activeLabel = "Active", inactiveLabel =
   activeLabel?: string
   inactiveLabel?: string
 }) {
-  return <Badge variant="muted" className={active ? "w-fit bg-success-subtle text-success-subtle-foreground" : "w-fit"}>
+  return <Badge variant={active ? "active" : "muted"} className="w-fit">
     {active ? activeLabel : inactiveLabel}
   </Badge>
 }

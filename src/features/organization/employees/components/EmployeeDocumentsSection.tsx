@@ -1156,7 +1156,7 @@ export default function EmployeeDocumentsSection({
                         ? <Badge variant="destructive">Expired</Badge>
                         : doc.isExpiringSoon
                           ? <Badge variant="warning">Expiring soon</Badge>
-                          : <Badge variant="success">Active</Badge>}
+                          : <Badge variant="active">Active</Badge>}
                     </div>
                     <p className="text-xs text-muted-foreground">
                       {`Uploaded ${formatDate(doc.uploadedAtUtc)} · ${formatFileSize(doc.fileSize)} · ${doc.contentType} · ${doc.issueDate ? `Issued ${doc.issueDate}` : "Issue date not recorded"} · ${doc.expirationDate ? `Expires ${doc.expirationDate}` : "No expiration"} · Version ${doc.versionCount}`}

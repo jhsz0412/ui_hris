@@ -4,9 +4,9 @@
 
 @theme {
   /* Colors */
-  --color-primary: #08675f;
+  --color-primary: #0145a4;
   --color-primary-foreground: #ffffff;
-  --color-primary-hover: #075350;
+  --color-primary-hover: #013a8c;
 
   --color-background: #ffffff;
   --color-foreground: #0f172a;
@@ -15,50 +15,55 @@
 
   --color-border: #e5e5e5;
   --color-input: #d4d4d4;
-  --color-ring: #08675f;
+  --color-ring: #0145a4;
 
-  --color-destructive: #dc2626;
+  --color-destructive: #f0022a;
   --color-destructive-foreground: #ffffff;
-  --color-destructive-hover: #b91c1c;
+  --color-destructive-hover: #c70022;
 
   --color-success: #15803d;
   --color-success-foreground: #ffffff;
-  --color-warning: #d97706;
-  --color-warning-foreground: #ffffff;
-  --color-info: #0ea5e9;
+  --color-active: #15803d;
+  --color-active-foreground: #ffffff;
+  --color-warning: #fec305;
+  --color-warning-foreground: #1f2937;
+  --color-info: #0145a4;
   --color-info-foreground: #ffffff;
 
+  /* Brand palette: primary blue #0145a4, secondary yellow #fec305, alert red #f0022a */
+  --color-brand-secondary: #fec305;
+  --color-brand-secondary-foreground: #0f172a;
+
   /* Semantic state surfaces */
-  --color-destructive-subtle: #fff1f2;
-  --color-destructive-border: #fecdd3;
-  --color-destructive-subtle-foreground: #9f1239;
-  --color-success-subtle: #f0fdfa;
-  --color-success-border: #99f6e4;
-  --color-success-subtle-foreground: #115e59;
+  --color-destructive-subtle: #fff1f3;
+  --color-destructive-border: #ffc9d2;
+  --color-destructive-subtle-foreground: #a3001f;
+  --color-success-subtle: #ecfdf3;
+  --color-success-border: #a7f3c5;
+  --color-success-subtle-foreground: #05603a;
   --color-warning-subtle: #fffbeb;
   --color-warning-border: #fde68a;
-  --color-warning-subtle-foreground: #92400e;
-  --color-info-subtle: #f0f9ff;
-  --color-info-border: #bae6fd;
-  --color-info-subtle-foreground: #075985;
-  --color-brand-accent: #99f6e4;
+  --color-warning-subtle-foreground: #7a4a00;
+  --color-info-subtle: #eaf2fd;
+  --color-info-border: #bfd5f7;
+  --color-info-subtle-foreground: #013a8c;
 
   /* Semantic surface colors */
   --color-card: #ffffff;
   --color-card-foreground: #0f172a;
-  --color-canvas: #f8fafc;
+  --color-canvas: #f7f9fc;
   --color-popover: #ffffff;
   --color-popover-foreground: #0f172a;
   --color-surface: #ffffff;
-  --color-surface-hover: #f8fafc;
-  --color-surface-active: #f1f5f9;
+  --color-surface-hover: #f2f6fc;
+  --color-surface-active: #e8eefa;
   --color-overlay: rgb(2 6 23 / 0.6);
 
   /* Supporting action colors */
   --color-secondary: #f1f5f9;
   --color-secondary-foreground: #0f172a;
-  --color-accent: #e6f4f2;
-  --color-accent-foreground: #08675f;
+  --color-accent: #eaf2fd;
+  --color-accent-foreground: #0145a4;
 
   /* Typography */
   --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif;
@@ -140,6 +145,15 @@
   transition-timing-function: cubic-bezier(0.2, 0.7, 0.2, 1);
 }
 
+@keyframes logo-fade-in {
+  from { opacity: 0; transform: translateY(6px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+.animate-logo-fade {
+  animation: logo-fade-in 700ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
 @keyframes theme-icon-switch {
   from { opacity: 0; transform: rotate(-70deg) scale(0.7); }
   to { opacity: 1; transform: rotate(0) scale(1); }
@@ -153,9 +167,9 @@
 .dark {
   color-scheme: dark;
 
-  --color-primary: #2dd4bf;
-  --color-primary-foreground: #042f2e;
-  --color-primary-hover: #5eead4;
+  --color-primary: #6aa5ff;
+  --color-primary-foreground: #04214d;
+  --color-primary-hover: #93c0ff;
 
   --color-background: #0b1220;
   --color-foreground: #e2e8f0;
@@ -164,32 +178,36 @@
 
   --color-border: #263449;
   --color-input: #3b4b63;
-  --color-ring: #2dd4bf;
+  --color-ring: #6aa5ff;
 
-  --color-destructive: #f87171;
-  --color-destructive-foreground: #450a0a;
-  --color-destructive-hover: #fca5a5;
+  --color-destructive: #ff4d67;
+  --color-destructive-foreground: #2a0007;
+  --color-destructive-hover: #ff7a8f;
 
   --color-success: #4ade80;
   --color-success-foreground: #052e16;
-  --color-warning: #fbbf24;
-  --color-warning-foreground: #451a03;
-  --color-info: #38bdf8;
-  --color-info-foreground: #082f49;
+  --color-active: #15803d;
+  --color-active-foreground: #ffffff;
+  --color-warning: #fec305;
+  --color-warning-foreground: #1f2937;
+  --color-info: #6aa5ff;
+  --color-info-foreground: #04214d;
 
-  --color-destructive-subtle: #2a1218;
+  --color-brand-secondary: #fec305;
+  --color-brand-secondary-foreground: #0f172a;
+
+  --color-destructive-subtle: #2b1016;
   --color-destructive-border: #7f1d2d;
-  --color-destructive-subtle-foreground: #fecdd3;
-  --color-success-subtle: #0c2c28;
-  --color-success-border: #115e59;
-  --color-success-subtle-foreground: #99f6e4;
+  --color-destructive-subtle-foreground: #ffc9d2;
+  --color-success-subtle: #0c2a1c;
+  --color-success-border: #14532d;
+  --color-success-subtle-foreground: #a7f3d0;
   --color-warning-subtle: #2c2109;
-  --color-warning-border: #78350f;
+  --color-warning-border: #8a6500;
   --color-warning-subtle-foreground: #fde68a;
-  --color-info-subtle: #0c2436;
-  --color-info-border: #075985;
-  --color-info-subtle-foreground: #bae6fd;
-  --color-brand-accent: #99f6e4;
+  --color-info-subtle: #0f2547;
+  --color-info-border: #1e4f9c;
+  --color-info-subtle-foreground: #bfd8ff;
 
   --color-card: #111a2c;
   --color-card-foreground: #f1f5f9;
@@ -203,8 +221,8 @@
 
   --color-secondary: #1a273b;
   --color-secondary-foreground: #e2e8f0;
-  --color-accent: #0f3d3a;
-  --color-accent-foreground: #99f6e4;
+  --color-accent: #102a52;
+  --color-accent-foreground: #bfd8ff;
 }
 
 @layer base {
@@ -254,8 +272,8 @@
 }
 
 .brand {
-  color: white;
-  background: radial-gradient(ellipse at 95% 15%, #17897f, transparent 63%), #082c36;
+  color: #ffffff;
+  background: radial-gradient(ellipse at 95% 15%, #2a6fd1, transparent 62%), #0145a4;
 }
 .brand::before {
   content: "";
@@ -265,14 +283,16 @@
   top: -25%;
   left: 22%;
   transform: rotate(-32deg) scaleY(.68);
-  background: repeating-radial-gradient(circle, transparent 0 16px, #9df6de38 17px, transparent 18px);
+  background: repeating-radial-gradient(circle, transparent 0 16px, rgb(254 195 5 / 0.16) 17px, transparent 18px);
 }
-.mark {
-  width: 2rem;
-  height: 2rem;
-  border-radius: 50% 50% 4px 4px;
-  background: linear-gradient(90deg, #a0f6de 40%, transparent 40% 60%, #a0f6de 60%);
-  transform: skew(-12deg);
+.brand::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  bottom: 0;
+  width: 100%;
+  height: 6px;
+  background: #fec305;
 }
 @media print {
   body.performance-printing > :not([data-performance-print]) {

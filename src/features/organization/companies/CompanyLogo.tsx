@@ -21,5 +21,5 @@ export default function CompanyLogo({ logoUrl, name, className }: { logoUrl: str
 
   return blob
     ? <img ref={imageRef} alt={`${name} logo`} className={cn("object-contain", className)} onError={() => setFailedLogo(blob)} />
-    : <span aria-label={`${name} logo fallback`} role="img" className={cn("flex items-center justify-center rounded-lg bg-primary/10 text-primary", className)}><Building2 aria-hidden="true" /></span>
+    : <span aria-label={`${name} logo fallback`} role="img" className={cn("flex aspect-square items-center justify-center rounded-lg bg-primary/10 text-primary", className)}><Building2 aria-hidden="true" /></span>
 }

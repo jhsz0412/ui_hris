@@ -14,9 +14,10 @@ properties. Components consume semantic tokens instead of raw palette classes.
 
 | Token | Usage |
 | --- | --- |
-| `--color-primary` (`#08675f`) | Primary actions, active navigation, focus ring |
+| `--color-primary` (`#0145a4`) | AgapayHR blue: primary actions, active navigation, focus ring |
 | `--color-primary-foreground` (`#ffffff`) | Text/icons on primary |
-| `--color-primary-hover` (`#075350`) | Primary hover state |
+| `--color-primary-hover` (`#013a8c`) | Primary hover state |
+| `--color-brand-secondary` (`#fec305`) / `--color-brand-secondary-foreground` (`#0f172a`) | AgapayHR yellow: highlights and on-brand accents. Use sparingly |
 | `--color-background` (`#ffffff`) | Base background |
 | `--color-canvas` (`#f8fafc`) | Page canvas behind cards and shell |
 | `--color-foreground` (`#0f172a`) | Primary text |
@@ -26,15 +27,22 @@ properties. Components consume semantic tokens instead of raw palette classes.
 | `--color-muted-foreground` (`#64748b`) | Secondary text, helper text, icons |
 | `--color-surface` / `--color-surface-hover` / `--color-surface-active` | Neutral interactive surfaces |
 | `--color-secondary` / `--color-secondary-foreground` | Secondary button/action surface |
-| `--color-accent` / `--color-accent-foreground` | Brand-tinted highlights, active nav, selected items |
+| `--color-accent` (`#eaf2fd`) / `--color-accent-foreground` (`#0145a4`) | Brand-tinted highlights, active nav, selected items |
 | `--color-border` (`#e5e5e5`) | Borders and dividers |
 | `--color-input` (`#d4d4d4`) | Input/select/checkbox borders |
-| `--color-ring` (`#08675f`) | Focus rings |
+| `--color-ring` (`#0145a4`) | Focus rings |
 | `--color-overlay` | Modal and mobile-drawer backdrop |
-| `--color-destructive` / `--color-destructive-foreground` / `--color-destructive-hover` | Errors, destructive actions |
+| `--color-destructive` (`#f0022a`) / `--color-destructive-foreground` / `--color-destructive-hover` | AgapayHR red: errors, destructive actions |
 | `--color-success` | Success feedback |
-| `--color-warning` | Warning feedback |
-| `--color-info` | Informational feedback |
+| `--color-active` (`#15803d`) / `--color-active-foreground` (`#ffffff`) | Active status badges. Same solid green with white text in light and dark mode |
+| `--color-warning` (`#fec305`) / `--color-warning-foreground` (`#1f2937`) | Warning feedback. Yellow always pairs with the dark foreground for contrast |
+| `--color-info` (`#0145a4`) | Informational feedback |
+
+### AgapayHR branding
+
+- The product name is **AgapayHR**. Use it in page titles, the shell, and auth pages instead of "HRIS".
+- `public/AgapayLogo.png` is the primary logo: the login brand panel, the mobile header, and the sidebar header (when the selected company has no uploaded logo) and sidebar footer. `public/AgapayIcon.ico` is the favicon in `index.html`.
+- Brand palette: primary blue `#0145a4` anchors the interface, yellow `#fec305` is reserved for highlights and warnings, and red `#f0022a` is reserved for errors and destructive actions. Backgrounds stay neutral white and light gray.
 
 Use semantic utilities: `bg-card`, `bg-accent`, `text-muted-foreground`,
 `border-border`, `text-destructive`, `ring-ring`, and so on.
@@ -199,10 +207,11 @@ validation errors into one alert).
 ### Badge (`badge.tsx`)
 
 Variants: `default`, `secondary`, `destructive`, `outline`, `success`,
-`warning`, `info`, `muted`. Use for statuses such as Active/Inactive, System,
-Hidden, counts, and searchable state. Directory row state should use
-`DirectoryState`, which renders quiet muted/success-subtle badges instead of
-loud per-row status colors.
+`active`, `warning`, `info`, `muted`. Use `active` for Active status badges
+(solid `#15803d` with white text). Use for statuses such as Active/Inactive,
+System, Hidden, counts, and searchable state. Directory row state should use
+`DirectoryState`, which renders a solid `active` badge for active rows and a
+quiet `muted` badge for inactive rows.
 
 ### Card (`card.tsx`)
 
@@ -351,7 +360,10 @@ existing `role="status"` loading messages for data queries and tests.
 - Provides a "Skip to main content" link targeting `#main-content`.
 - Desktop: collapsible sidebar (`w-64` expanded, `w-[68px]` collapsed) with
   hover expansion while collapsed; state persisted in
-  `localStorage["hris.sidebar.collapsed"]`.
+  `localStorage["hris.sidebar.collapsed"]`. The hamburger toggle sits at the
+  left of the desktop page header (`Collapse sidebar` / `Expand sidebar`), not
+  in the sidebar. The sidebar top has only the brand/company block, so it lines
+  up with the page header.
 - Mobile: top header with hamburger `aria-controls`/`aria-expanded`, backdrop,
   slide-in drawer, close button, Escape close, body scroll lock, and focus
   management (focus moves into the drawer on open and returns to the menu button

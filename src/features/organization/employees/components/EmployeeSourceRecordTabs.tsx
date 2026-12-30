@@ -98,7 +98,7 @@ function ContractsTab({ employeeId, companyId }: { employeeId: string; companyId
                 {contract.startDate} to {contract.endDate ?? "open"}{contract.jobTitle ? ` · ${contract.jobTitle}` : ""}
               </p>
             </div>
-            <Badge variant={contract.status === "Active" ? "success" : "outline"}>{contract.status}</Badge>
+            <Badge variant={contract.status === "Active" ? "active" : "outline"}>{contract.status}</Badge>
             <div className="w-full">
               <ContractAttachments companyId={companyId} contractId={contract.id}/>
             </div>

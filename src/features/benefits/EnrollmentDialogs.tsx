@@ -73,8 +73,7 @@ function validateDependentCoverage(plan: BenefitPlan | undefined, relationship: 
 }
 
 export function EnrollmentStatusBadge({ status }: { status: number }) {
-  return <Badge variant="muted" className={status === 2
-    ? "w-fit bg-success-subtle text-success-subtle-foreground" : "w-fit"}>
+  return <Badge variant={status === 2 ? "active" : "muted"} className="w-fit">
     {ENROLLMENT_STATUSES[status] ?? "Unknown"}
   </Badge>
 }

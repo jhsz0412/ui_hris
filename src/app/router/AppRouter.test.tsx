@@ -252,8 +252,8 @@ it("confirms a 204 logo upload and shows the new logo through sidebar toggles", 
   const headerLogo = sidebar.getAllByRole("img", { name: "Default Company logo" })[0]
   const source = headerLogo.getAttribute("src")
   expect(source).toMatch(/^blob:/)
-  fireEvent.click(sidebar.getByRole("button", { name: "Collapse sidebar" }))
-  fireEvent.click(sidebar.getByRole("button", { name: "Expand sidebar" }))
+  fireEvent.click(screen.getByRole("button", { name: "Collapse sidebar" }))
+  fireEvent.click(screen.getByRole("button", { name: "Expand sidebar" }))
   expect(sidebar.getAllByRole("img", { name: "Default Company logo" })[0]).toBe(headerLogo)
   expect(headerLogo.getAttribute("src")).toBe(source)
 
