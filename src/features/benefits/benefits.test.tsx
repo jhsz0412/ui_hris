@@ -36,7 +36,10 @@ vi.mock("@/services/company-context", () => ({
   useCompanyGeneration: () => 0,
 }))
 afterEach(() => vi.restoreAllMocks())
-beforeEach(() => vi.spyOn(benefitsApi, "entitlements").mockResolvedValue([]))
+beforeEach(() => {
+  vi.spyOn(benefitsApi, "entitlements").mockResolvedValue([])
+  vi.spyOn(benefitsApi, "coverageReview").mockResolvedValue({ asOf: "2026-01-01", coverage: [], enrollmentCandidates: [] })
+})
 
 const version = "AAAAAAAAAAAAAAAAAAAAAA=="
 const category: BenefitCategory = {
@@ -434,7 +437,7 @@ it("creates, bulk enrolls, updates and transitions benefit enrollments with depe
   fireEvent.change(screen.getByLabelText("Action"), { target: { value: "activate" } })
   fireEvent.click(screen.getByRole("button", { name: "Apply status change" }))
   await waitFor(() => expect(action).toHaveBeenCalledWith("company", "enrollment-1", "activate", {
-    rowVersion: version, reason: null, effectiveDate: null,
+    rowVersion: version, reason: null, effectiveDate: null, operationId: expect.any(String),
   }))
   expect((await screen.findAllByText("Active")).length).toBeGreaterThan(0)
   fireEvent.click(screen.getByRole("button", { name: "Close" }))

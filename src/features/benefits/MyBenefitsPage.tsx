@@ -46,10 +46,13 @@ function Workspace({ company }: { company: string }) {
   const eligible = mine.plans.filter(row => row.eligibility.eligible)
   const expiring = mine.enrollments.filter(row => row.status === 2 && daysUntil(mine.today, row.coverageEndDate) >= 0 &&
     daysUntil(mine.today, row.coverageEndDate) <= 30)
+  const renewals = mine.enrollments.filter(row => row.status === 2 && row.renewalDue &&
+    row.renewalDue !== row.coverageEndDate && daysUntil(mine.today, row.renewalDue) <= 30)
   const pending = mine.requests.filter(row => row.status === 2 || row.status === 3)
   const returned = mine.requests.filter(row => row.status === 4)
   return <>
     {expiring.length > 0 && <Alert>{expiring.length} active benefit {expiring.length === 1 ? "coverage ends" : "coverages end"} in the next 30 days.</Alert>}
+    {renewals.length > 0 && <Alert>{renewals.length} benefit {renewals.length === 1 ? "renewal is" : "renewals are"} due by the end of the next 30 days.</Alert>}
     {returned.length > 0 && <Alert>{returned.length} {returned.length === 1 ? "request needs" : "requests need"} your attention.</Alert>}
     <DirectorySurface title="Your coverage">
       {mine.enrollments.length ? <DirectoryRows label="Your benefit coverage" rows={mine.enrollments} columns={[
@@ -123,6 +126,7 @@ function CoverageDetails({ company, row, close }: { company: string; row: Benefi
   return <Dialog title={row.planName} size="lg" onClose={close}>
     <div className="space-y-3">
       <p>{row.coverageStartDate} to {row.coverageEndDate ?? "open"}</p>
+      {row.renewalDue && <p>Renewal due {row.renewalDue}</p>}
       <p>{PREMIUM_ARRANGEMENTS[row.premiumArrangement]} · Employee {number.format(row.employeePremiumAmount)}
         {" · "}Employer {number.format(row.employerPremiumAmount)}</p>
       {row.providerName && <p>Provider {row.providerName}</p>}

@@ -27,17 +27,19 @@ export function EnrollmentStatusBadge({ status }: { status: number }) {
   </Badge>
 }
 
-export function NewEnrollmentDialog({ company, employees, plans, onClose }: {
+export function NewEnrollmentDialog({ company, employees, plans, onClose, renewal }: {
   company: string
   employees: BenefitEmployment[]
   plans: BenefitPlan[]
   onClose: () => void
+  renewal?: BenefitEnrollment
 }) {
   const client = useQueryClient()
   const published = plans.filter(plan => plan.status === 2)
-  const [employeeId, setEmployeeId] = useState("")
-  const [planId, setPlanId] = useState(published[0]?.id ?? "")
-  const [coverageStartDate, setCoverageStartDate] = useState(today())
+  const [employeeId, setEmployeeId] = useState(renewal?.employeeId ?? "")
+  const [planId, setPlanId] = useState(renewal?.planId ?? published[0]?.id ?? "")
+  const [coverageStartDate, setCoverageStartDate] = useState(() => renewal?.coverageEndDate
+    ? new Date(Date.parse(renewal.coverageEndDate) + 86_400_000).toISOString().slice(0, 10) : today())
   const [coverageEndDate, setCoverageEndDate] = useState("")
   const [providerReference, setProviderReference] = useState("")
   const [premiumArrangement, setPremiumArrangement] = useState(1)
@@ -286,6 +288,7 @@ export function EnrollmentDetailDialog({ company, enrollment, manage, onClose }:
   const client = useQueryClient()
   const [current, setCurrent] = useState(enrollment)
   const [action, setAction] = useState("")
+  const [operationId, setOperationId] = useState(() => crypto.randomUUID())
   const [reason, setReason] = useState("")
   const [effectiveDate, setEffectiveDate] = useState("")
   const history = useQuery({
@@ -305,10 +308,12 @@ export function EnrollmentDetailDialog({ company, enrollment, manage, onClose }:
       rowVersion: current.rowVersion,
       reason: reason || null,
       effectiveDate: effectiveDate || null,
+      operationId,
     }),
     onSuccess: async updated => {
       setCurrent(updated)
       setAction("")
+      setOperationId(crypto.randomUUID())
       setReason("")
       setEffectiveDate("")
       await refresh()

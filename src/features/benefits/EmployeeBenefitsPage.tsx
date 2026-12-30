@@ -13,6 +13,7 @@ import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/servic
 import { EligibilityBadge, EligibilityReasons } from "./EligibilityDialogs"
 import { BulkEnrollmentDialog, EnrollmentDetailDialog, EnrollmentStatusBadge, NewEnrollmentDialog } from "./EnrollmentDialogs"
 import { EntitlementsSection } from "./EntitlementsSection"
+import { CoverageReviewSection } from "./CoverageReviewSection"
 import {
   PREMIUM_ARRANGEMENTS,
   STATUTORY_PROGRAMS,
@@ -65,6 +66,7 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
   const [eligibilityEmployee, setEligibilityEmployee] = useState<BenefitEmployment | null>(null)
   const [membershipEditor, setMembershipEditor] = useState<BenefitStatutoryMembership | null | undefined>(undefined)
   const [newEnrollment, setNewEnrollment] = useState(false)
+  const [renewal, setRenewal] = useState<BenefitEnrollment>()
   const [bulkEnrollment, setBulkEnrollment] = useState(false)
   const [detailEnrollment, setDetailEnrollment] = useState<BenefitEnrollment | null>(null)
   const employeesKey = ["benefits", company, "eligibility-employees"]
@@ -119,6 +121,10 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
     </DirectorySurface>}
     {readEntitlements && <EntitlementsSection company={company} enrollments={enrollments.data ?? []}
       manage={manageEntitlements} />}
+    {readEnrollments && <CoverageReviewSection company={company} enrollments={enrollments.data ?? []}
+      manage={manageEnrollments} openEnrollment={setDetailEnrollment}
+      renew={canEnroll ? value => { setRenewal(value); setNewEnrollment(true) } : undefined}
+      renewablePlanIds={publishedPlans.map(plan => plan.id)} />}
     {readEmployees && <DirectorySurface title="Employees and benefit eligibility" summary="Review active employments and discover eligible published plans.">
       {employees.isPending ? <p role="status" className="p-4">Loading employees…</p>
         : employees.data?.length ? <DirectoryRows label="Employee benefits directory" rows={employees.data.map(employee => ({
@@ -163,7 +169,8 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
           saved={async () => { setMembershipEditor(undefined); await refreshMemberships() }} />}
     </Dialog>}
     {newEnrollment && <NewEnrollmentDialog company={company} employees={employees.data ?? []}
-      plans={publishedPlans} onClose={() => setNewEnrollment(false)} />}
+      plans={publishedPlans} renewal={renewal}
+      onClose={() => { setNewEnrollment(false); setRenewal(undefined) }} />}
     {bulkEnrollment && <BulkEnrollmentDialog company={company} employees={employees.data ?? []}
       plans={publishedPlans} onClose={() => setBulkEnrollment(false)} />}
     {detailEnrollment && <EnrollmentDetailDialog key={detailEnrollment.id} company={company}

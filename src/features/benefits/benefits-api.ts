@@ -60,6 +60,10 @@ export type BenefitPlanDefinition = {
   notes: string | null
   eligibility?: BenefitEligibilityRules | null
   requestRules?: BenefitRequestRules | null
+  currency?: string
+  renewalFrequency?: number
+  allowsContinuation?: boolean
+  allowsPerformanceReference?: boolean
 }
 export type BenefitPlan = {
   id: string
@@ -231,8 +235,10 @@ export type BenefitEnrollment = {
   coverageEndDate: string | null
   providerReference: string | null
   premiumArrangement: number
+  currency?: string
   employeePremiumAmount: number
   employerPremiumAmount: number
+  renewalDue?: string | null
   dependents: BenefitEnrollmentDependent[]
   createdAtUtc: string
   updatedAtUtc: string | null
@@ -425,6 +431,14 @@ export type BenefitRequest = Omit<BenefitRequestInput, "amount" | "reason" | "ro
 
 export type BenefitEvidence = { documentId: string; versionId: string; fileName: string }
 export type BenefitRequestEvent = { action: string; status: number; occurredAtUtc: string }
+export type BenefitCoverageReview = {
+  asOf: string
+  coverage: { enrollmentId: string; employeeId: string; employeeName: string; planName: string; coverageEnd: string | null;
+    renewalDue: string | null; status: number; reasons: string[]; outstandingRequests: number }[]
+  enrollmentCandidates: { employeeId: string; employeeName: string; employmentStart: string;
+    eligiblePlans: string[]; statutoryVerificationDue: boolean }[]
+}
+export type BenefitLifecycleReference = { kind: string; id: string; label: string; effectiveDate: string | null }
 export const REQUEST_TYPES = ["", "Enrollment", "Dependent coverage", "Benefit application", "Reimbursement", "Financial assistance"]
 export const REQUEST_STATUSES = ["", "Draft", "Submitted", "Under approval", "Returned", "Approved", "Rejected", "Withdrawn", "Cancelled"]
 export const SETTLEMENT_STATUSES = ["Not applicable", "Pending settlement", "Confirmed"]
@@ -448,6 +462,14 @@ const save = <T>(companyId: string, path: string, id: string | undefined, body: 
   apiRequest<T>(root + path + (id ? "/" + id : ""), { companyId, method: id ? "PUT" : "POST", body })
 
 export const benefitsApi = {
+  coverageReview: (companyId: string, days: number, signal: AbortSignal) =>
+    read<BenefitCoverageReview>(companyId, "/coverage-review?withinDays=" + days, signal),
+  lifecycleReferences: (companyId: string, employee: string, enrollmentId: string | undefined, signal: AbortSignal) =>
+    read<BenefitLifecycleReference[]>(companyId, "/coverage-review/employees/" + employee + "/references" +
+      (enrollmentId ? "?enrollmentId=" + enrollmentId : ""), signal),
+  recordCoverageReview: (companyId: string, id: string,
+    body: { operationId: string; rowVersion: string; reason: string; performanceResultId: string | null }) =>
+    save<BenefitEnrollmentHistory>(companyId, "/coverage-review/" + id + "/review", undefined, body),
   mine: (companyId: string, signal: AbortSignal) => read<MyBenefits>(companyId, "/mine", signal),
   myEvidence: (companyId: string, signal: AbortSignal) => read<BenefitEvidence[]>(companyId, "/mine/evidence", signal),
   myEnrollmentHistory: (companyId: string, id: string, signal: AbortSignal) =>
@@ -534,7 +556,7 @@ export const benefitsApi = {
   updateEnrollment: (companyId: string, id: string, input: BenefitEnrollmentUpdateInput) =>
     apiRequest<BenefitEnrollment>(root + "/enrollments/" + id, { companyId, method: "PUT", body: input }),
   enrollmentAction: (companyId: string, id: string, action: string,
-    input: { rowVersion: string; reason?: string | null; effectiveDate?: string | null }) =>
+    input: { rowVersion: string; reason?: string | null; effectiveDate?: string | null; operationId?: string }) =>
     apiRequest<BenefitEnrollment>(root + "/enrollments/" + id + "/" + action, {
       companyId, method: "POST", body: input,
     }),

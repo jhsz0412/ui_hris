@@ -198,6 +198,16 @@ export function PlanEditor({ plan, options, directory, save, readOnly }: {
           onChange={e => update({ effectiveFrom: e.target.value })} /></label>
         <label className="grid gap-1">Effective to<Input type="date" value={draft.effectiveTo ?? ""}
           onChange={e => update({ effectiveTo: e.target.value || null })} /></label>
+        <label className="grid gap-1">Currency
+          <Input required pattern="[A-Z]{3}" maxLength={3} value={draft.currency ?? "PHP"}
+            onChange={e => update({ currency: e.target.value.toUpperCase() })} />
+        </label>
+        <label className="grid gap-1">Renewal frequency
+          <Select value={draft.renewalFrequency ?? 0} onChange={e => update({ renewalFrequency: Number(e.target.value) })}>
+            <option value="0">None</option><option value="1">Monthly</option><option value="2">Quarterly</option>
+            <option value="3">Semiannual</option><option value="4">Annual</option>
+          </Select>
+        </label>
         <label className="grid gap-1">Coverage amount<Input required type="number" min="0" step="0.01"
           value={draft.coverageAmount} onChange={e => update({ coverageAmount: Number(e.target.value) })} /></label>
         <label className="grid gap-1">Coverage percentage (optional)<Input type="number" min="0.01" max="100" step="0.01"
@@ -219,6 +229,10 @@ export function PlanEditor({ plan, options, directory, save, readOnly }: {
           onChange={e => update({ allowsDependents: e.target.checked, maxDependents: e.target.checked ? draft.maxDependents : null })} />Allow dependent coverage</label>
         <label className="flex items-center gap-2"><Checkbox checked={draft.requiresApproval}
           onChange={e => update({ requiresApproval: e.target.checked })} />Require Centralized Approvals</label>
+        <label className="flex items-center gap-2"><Checkbox checked={draft.allowsContinuation ?? false}
+          onChange={e => update({ allowsContinuation: e.target.checked })} />Allow coverage continuation after separation</label>
+        <label className="flex items-center gap-2"><Checkbox checked={draft.allowsPerformanceReference ?? false}
+          onChange={e => update({ allowsPerformanceReference: e.target.checked })} />Allow finalized performance references in reviews</label>
         <fieldset className="grid gap-2 rounded-lg border border-border p-3 sm:col-span-2">
           <legend className="px-1 font-medium">Request and claim rules</legend>
           <label className="grid gap-1">Submission deadline in days after occurrence
