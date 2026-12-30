@@ -35,7 +35,7 @@ export function EntitlementsSection({ company, enrollments, manage }: {
     {!!query.data?.length && <DirectoryRows label="Benefit entitlements" rows={query.data} columns={[
       { key: "employee", label: "Employee", primary: true, cell: row => row.employeeName },
       { key: "plan", label: "Entitlement", cell: row => <>{row.name}<div className="text-muted-foreground">
-        {row.planName} · {row.unit === 1 ? "Currency" : "Quantity"}{!row.isActive && " · Inactive"}</div></> },
+        {row.planName} · {row.unit === 1 ? row.currency ?? "PHP" : "Quantity"}{!row.isActive && " · Inactive"}</div></> },
       { key: "available", label: "Available", cell: row => amount.format(row.totalAvailable) },
       { key: "reserved", label: "Reserved", cell: row => amount.format(row.totalReserved) },
       { key: "utilized", label: "Utilized", cell: row => amount.format(row.totalUtilized) },

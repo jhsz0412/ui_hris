@@ -1,10 +1,18 @@
 import { lazy } from "react"
-import { Building2, FileText, HeartHandshake, Users } from "lucide-react"
+import { Building2, ChartColumn, FileText, HeartHandshake, Users } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
   name: "Benefits",
   routes: [{
+    path: "/benefits/overview",
+    permission: "benefits.overview.read",
+    title: "Benefits Overview",
+    label: "Overview",
+    detail: "Review company coverage, utilization and handoffs.",
+    icon: ChartColumn,
+    page: lazy(() => import("./BenefitsOverviewPage")),
+  }, {
     path: "/benefits/plans",
     permission: "benefits.plans.read",
     title: "Benefit Plans",

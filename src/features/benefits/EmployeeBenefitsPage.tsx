@@ -1,5 +1,6 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { useSearchParams } from "react-router-dom"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -63,6 +64,8 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
   manageEntitlements: boolean
 }) {
   const client = useQueryClient()
+  const [params, setParams] = useSearchParams()
+  const coverageFilter = params.get("coverage") ?? ""
   const [eligibilityEmployee, setEligibilityEmployee] = useState<BenefitEmployment | null>(null)
   const [membershipEditor, setMembershipEditor] = useState<BenefitStatutoryMembership | null | undefined>(undefined)
   const [newEnrollment, setNewEnrollment] = useState(false)
@@ -95,16 +98,23 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
   const error = employees.error || memberships.error || enrollments.error || plans.error
   const publishedPlans = (plans.data ?? []).filter(plan => plan.status === 2)
   const canEnroll = manageEnrollments && !!employees.data?.length && publishedPlans.length > 0
+  const filteredEnrollments = (enrollments.data ?? []).filter(row => coverageFilter !== "active" || row.status === 2)
   return <>
     {error && <Alert variant="destructive">{error.message}</Alert>}
-    {readEnrollments && <DirectorySurface title="Benefit enrollments"
+    {readEnrollments && <div className="flex justify-end"><Select aria-label="Coverage workspace"
+      value={coverageFilter} onChange={e => setParams(e.target.value ? { coverage: e.target.value } : {})}>
+      <option value="">All employee benefits</option>
+      <option value="active">Active enrollments</option>
+      <option value="review">Coverage review</option>
+    </Select></div>}
+    {readEnrollments && coverageFilter !== "review" && <DirectorySurface title="Benefit enrollments"
       summary="Enroll employees in published plan revisions, record coverage and manage dependent coverage."
       toolbar={canEnroll ? <div className="flex flex-wrap gap-2">
         <Button onClick={() => setNewEnrollment(true)}>New enrollment</Button>
         <Button variant="outline" onClick={() => setBulkEnrollment(true)}>Bulk enrollment</Button>
       </div> : undefined}>
       {enrollments.isPending ? <p role="status" className="p-4">Loading enrollments…</p>
-        : enrollments.data?.length ? <DirectoryRows label="Benefit enrollments" rows={enrollments.data} columns={[
+        : filteredEnrollments.length ? <DirectoryRows label="Benefit enrollments" rows={filteredEnrollments} columns={[
           { key: "employee", label: "Employee", primary: true, cell: row => <>
             {row.employeeName}<div className="text-muted-foreground">{row.employeeNumber}</div></> },
           { key: "plan", label: "Plan", cell: row => <>
@@ -119,13 +129,13 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
             onClick={() => setDetailEnrollment(row)}>Open enrollment</Button> },
         ]} /> : !enrollments.error && <p className="p-4">No benefit enrollments recorded.</p>}
     </DirectorySurface>}
-    {readEntitlements && <EntitlementsSection company={company} enrollments={enrollments.data ?? []}
+    {readEntitlements && !coverageFilter && <EntitlementsSection company={company} enrollments={enrollments.data ?? []}
       manage={manageEntitlements} />}
-    {readEnrollments && <CoverageReviewSection company={company} enrollments={enrollments.data ?? []}
+    {readEnrollments && coverageFilter !== "active" && <CoverageReviewSection company={company} enrollments={enrollments.data ?? []}
       manage={manageEnrollments} openEnrollment={setDetailEnrollment}
       renew={canEnroll ? value => { setRenewal(value); setNewEnrollment(true) } : undefined}
       renewablePlanIds={publishedPlans.map(plan => plan.id)} />}
-    {readEmployees && <DirectorySurface title="Employees and benefit eligibility" summary="Review active employments and discover eligible published plans.">
+    {readEmployees && !coverageFilter && <DirectorySurface title="Employees and benefit eligibility" summary="Review active employments and discover eligible published plans.">
       {employees.isPending ? <p role="status" className="p-4">Loading employees…</p>
         : employees.data?.length ? <DirectoryRows label="Employee benefits directory" rows={employees.data.map(employee => ({
           ...employee, id: employee.employeeId,
@@ -140,7 +150,7 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
             onClick={() => setEligibilityEmployee(row)}>Check eligibility</Button> },
         ]} /> : !employees.error && <p className="p-4">No employees in this company.</p>}
     </DirectorySurface>}
-    {readMemberships && <DirectorySurface title="Statutory memberships"
+    {readMemberships && !coverageFilter && <DirectorySurface title="Statutory memberships"
       summary="Metadata-only tracking linked to Organization government IDs. No contribution amounts or rates are calculated."
       toolbar={manageMemberships && employees.data?.length ? <Button onClick={() => setMembershipEditor(null)}>New membership</Button> : undefined}>
       {memberships.isPending ? <p role="status" className="p-4">Loading statutory memberships…</p>

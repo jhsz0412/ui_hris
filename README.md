@@ -356,3 +356,5 @@ Phase 8 frontend regression verification passed the production build, lint, and 
 **My Benefits** shows the selected employment's eligible plans, past and current coverage, dependent coverage, statutory verification, entitlement balances, and benefit requests. Employees can submit or withdraw their own requests and use their Employee Files workspace for supporting evidence.
 
 **Employee Benefits** includes a coverage review queue with renewal and separation filters, enrollment candidates, authorized source references, and a reasoned review action. Renewal starts a prefilled enrollment for HR review.
+
+**Benefits Overview** shows company counts, configured premium commitments, confirmed settlements, and utilization filtered by department and period. Authorized staff can prepare and export pending Finance handoffs there. The Benefits tab in Employee 201 opens source-owned coverage, entitlement, membership and request history and links to Employee Files.

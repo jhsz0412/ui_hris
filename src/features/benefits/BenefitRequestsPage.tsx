@@ -1,6 +1,6 @@
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -35,7 +35,8 @@ function Workspace({ company }: { company: string }) {
   const canReadEmployees = usePermission("benefits.employees.read")
   const canReadPlans = usePermission("benefits.plans.read")
   const client = useQueryClient()
-  const [status, setStatus] = useState("")
+  const [params, setParams] = useSearchParams()
+  const status = params.get("status") ?? ""
   const [selected, setSelected] = useState<string>()
   const [editing, setEditing] = useState<string>()
   const requests = useQuery({
@@ -48,12 +49,15 @@ function Workspace({ company }: { company: string }) {
     enabled: canReadEmployees,
   })
   const refresh = () => client.invalidateQueries({ queryKey: ["benefits", company] })
-  const rows = (requests.data ?? []).filter(row => !status || row.status === Number(status))
+  const rows = (requests.data ?? []).filter(row => !status || (status === "pending"
+    ? row.status === 2 || row.status === 3
+    : status === "unsettled" ? row.settlementStatus === 1 : row.status === Number(status)))
   const request = requests.data?.find(row => row.id === selected)
   return <>
     <DirectorySurface title="Requests and claims" toolbar={<div className="flex flex-wrap gap-2">
-      <Select aria-label="Request status" value={status} onChange={e => setStatus(e.target.value)}>
-        <option value="">All statuses</option>{options(REQUEST_STATUSES)}
+      <Select aria-label="Request status" value={status} onChange={e => setParams(e.target.value ? { status: e.target.value } : {})}>
+        <option value="">All statuses</option><option value="pending">Pending approval</option>
+        <option value="unsettled">Approved and unsettled</option>{options(REQUEST_STATUSES)}
       </Select>
       {manage && canReadEmployees && canReadPlans &&
         <Button onClick={() => setEditing(crypto.randomUUID())}>New request</Button>}

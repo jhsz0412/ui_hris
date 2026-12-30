@@ -4,6 +4,7 @@ import { MemoryRouter } from "react-router-dom"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import EmployeeBenefitsPage from "./EmployeeBenefitsPage"
 import BenefitRequestsPage from "./BenefitRequestsPage"
+import BenefitsOverviewPage from "./BenefitsOverviewPage"
 import { EntitlementsSection } from "./EntitlementsSection"
 import PlansPage from "./PlansPage"
 import MyBenefitsPage from "./MyBenefitsPage"
@@ -146,6 +147,22 @@ it("shows own benefits and sources requests from the self-service API", async ()
   expect(dialog.getByRole("option", { name: "Starter HMO" })).toBeTruthy()
   expect(dialog.queryByLabelText("Employee", { exact: true })).toBeNull()
   expect(useAdminDirectory).not.toHaveBeenCalled()
+})
+
+it("links overview metrics to their filtered workspaces", async () => {
+  vi.spyOn(benefitsApi, "overview").mockResolvedValue({
+    asOf: "2026-01-01", from: "2025-10-03", to: "2026-01-01",
+    activePlans: 1, activeEnrollments: 2, eligibleAwaitingEnrollment: 3,
+    pendingRequests: 4, approvedUnsettled: 5, expiringCoverage: 6,
+    departments: [], utilization: [], confirmedSettlements: [],
+    configuredPremiums: [{ currency: "PHP", employeeCommitment: 200, employerCommitment: 400 }],
+  })
+  vi.spyOn(benefitsApi, "handoffs").mockResolvedValue([])
+  renderPage(<BenefitsOverviewPage />)
+  expect((await screen.findByRole("link", { name: "Approved and unsettled" })).getAttribute("href"))
+    .toBe("/benefits/requests?status=unsettled")
+  expect(screen.getByRole("heading", { name: "Configured premium commitments" })).toBeTruthy()
+  expect(screen.getByText("PHP")).toBeTruthy()
 })
 
 it("loads plans, categories and types and publishes a draft plan", async () => {

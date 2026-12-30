@@ -75,7 +75,7 @@ function Workspace({ company }: { company: string }) {
     <DirectorySurface title="Your entitlements">
       {mine.entitlements.length ? <DirectoryRows label="Your benefit balances" rows={mine.entitlements} columns={[
         { key: "name", label: "Entitlement", primary: true, cell: row => <>{row.name}
-          <div className="text-muted-foreground">{row.planName} · {row.unit === 1 ? "Currency" : "Quantity"}</div></> },
+          <div className="text-muted-foreground">{row.planName} · {row.unit === 1 ? row.currency ?? "PHP" : "Quantity"}</div></> },
         { key: "available", label: "Available", cell: row => number.format(row.totalAvailable) },
         { key: "reserved", label: "Reserved", cell: row => number.format(row.totalReserved) },
         { key: "utilized", label: "Utilized", cell: row => number.format(row.totalUtilized) },
