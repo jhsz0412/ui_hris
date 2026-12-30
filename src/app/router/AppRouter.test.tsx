@@ -6,6 +6,8 @@ import { MemoryRouter } from "react-router-dom"
 import AppRouter from "@/app/router/AppRouter"
 import { challenged, signedIn, signedOut, store } from "@/app/store/store"
 import { companyContext } from "@/services/company-context"
+// Load the route module before assertions start timing the mocked page interaction.
+import "@/features/organization/companies/CompaniesPage"
 
 const defaultCompany = { id: "11111111-1111-1111-1111-111111111111", code: "DEFAULT", displayName: "Default Company" }
 let unsubscribe: () => void
