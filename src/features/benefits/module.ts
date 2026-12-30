@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { Building2, FileText, Users } from "lucide-react"
+import { Building2, FileText, HeartHandshake, Users } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -36,5 +36,13 @@ export default {
     detail: "Review employee benefit requests, claims and settlement.",
     icon: FileText,
     page: lazy(() => import("./BenefitRequestsPage")),
+  }, {
+    path: "/benefits/mine",
+    permission: "benefits.self.own",
+    title: "My Benefits",
+    label: "My Benefits",
+    detail: "View and request benefits for your employment.",
+    icon: HeartHandshake,
+    page: lazy(() => import("./MyBenefitsPage")),
   }],
 } satisfies FeatureModule

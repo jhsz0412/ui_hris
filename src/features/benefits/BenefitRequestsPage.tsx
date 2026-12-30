@@ -12,7 +12,7 @@ import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { benefitsApi as api, REQUEST_STATUSES, REQUEST_TYPES, SETTLEMENT_STATUSES,
-  type BenefitRequest } from "./benefits-api"
+  type BenefitRequest, type MyBenefits } from "./benefits-api"
 
 const utilization = ["None", "Reserved", "Utilized", "Released", "Reversed"]
 const options = (labels: string[]) => labels.slice(1).map((label, i) =>
@@ -81,15 +81,16 @@ function Workspace({ company }: { company: string }) {
   </>
 }
 
-function RequestEditor({ company, id, row, employees, close, saved }: {
+export function RequestEditor({ company, id, row, employees, close, saved, mine }: {
   company: string
   id: string
   row?: BenefitRequest
   employees: { employeeId: string; fullName: string; employeeNumber: string }[]
   close: () => void
   saved: () => Promise<void>
+  mine?: MyBenefits
 }) {
-  const [employee, setEmployee] = useState(row?.employeeId ?? "")
+  const [employee, setEmployee] = useState(mine?.employeeId ?? row?.employeeId ?? "")
   const [plan, setPlan] = useState(row?.planId ?? "")
   const [kind, setKind] = useState(row?.kind ?? 1)
   const [enrollment, setEnrollment] = useState(row?.enrollmentId ?? "")
@@ -97,29 +98,39 @@ function RequestEditor({ company, id, row, employees, close, saved }: {
   const readEnrollments = usePermission("benefits.enrollments.read")
   const readEntitlements = usePermission("benefits.entitlements.read")
   const sensitive = usePermission("benefits.sensitive.read")
-  const canOpenFiles = usePermission("organization.employees.read")
+  const canOpenFiles = usePermission("employees.documents.read")
+  const canOpenOwnFiles = usePermission("employees.documents.self.read")
   const claim = kind === 4 || kind === 5
-  const plans = useQuery({ queryKey: ["benefits", company, "plans"], queryFn: ({ signal }) => api.plans(company, signal) })
+  const plans = useQuery({ queryKey: ["benefits", company, "plans"], queryFn: ({ signal }) => api.plans(company, signal),
+    enabled: !mine })
   const enrollments = useQuery({
     queryKey: ["benefits", company, "enrollments"],
     queryFn: ({ signal }) => api.enrollments(company, signal),
-    enabled: readEnrollments && !!employee && kind !== 1,
+    enabled: !mine && readEnrollments && !!employee && kind !== 1,
   })
   const dependents = useQuery({
     queryKey: ["benefits", company, "enrollment-dependents", employee],
     queryFn: ({ signal }) => api.enrollmentDependents(company, employee, signal),
-    enabled: sensitive && readEnrollments && !!employee && kind === 2,
+    enabled: !mine && sensitive && readEnrollments && !!employee && kind === 2,
   })
   const entitlements = useQuery({
     queryKey: ["benefits", company, "entitlements"],
     queryFn: ({ signal }) => api.entitlements(company, signal),
-    enabled: readEntitlements && !!enrollment && claim,
+    enabled: !mine && readEntitlements && !!enrollment && claim,
   })
   const evidence = useQuery({
-    queryKey: ["benefits", company, "request-evidence", employee],
-    queryFn: ({ signal }) => api.requestEvidence(company, employee, signal),
-    enabled: sensitive && !!employee,
+    queryKey: ["benefits", company, "request-evidence", mine ? "own" : employee],
+    queryFn: ({ signal }) => mine ? api.myEvidence(company, signal) : api.requestEvidence(company, employee, signal),
+    enabled: mine ? canOpenOwnFiles : sensitive && !!employee,
   })
+  const coverageChoices = mine?.enrollments ?? enrollments.data ?? []
+  const planChoices = new Map((mine
+    ? mine.plans.filter(item => item.eligibility.eligible).map(item => [item.plan.id, item.plan.definition.name] as const)
+    : (plans.data ?? []).filter(item => item.status === 2).map(item => [item.id, item.definition.name] as const)))
+  if (kind !== 1) {
+    for (const coverage of coverageChoices)
+      if (coverage.employeeId === employee) planChoices.set(coverage.planId, coverage.planName)
+  }
   const mutation = useMutation({
     mutationFn: (form: FormData) => {
       const file = evidence.data?.find(item => item.versionId === document)
@@ -132,7 +143,7 @@ function RequestEditor({ company, id, row, employees, close, saved }: {
         receiptReference: String(form.get("receipt") || "") || null,
         documentId: file?.documentId ?? (document ? row?.documentId ?? null : null),
         documentVersionId: document || null, rowVersion: row?.rowVersion,
-      }, !row)
+      }, !row, !!mine)
     },
     onSuccess: saved,
   })
@@ -141,55 +152,54 @@ function RequestEditor({ company, id, row, employees, close, saved }: {
     {error && <Alert variant="destructive">{error.message}</Alert>}
     <form onSubmit={event => { event.preventDefault(); mutation.mutate(new FormData(event.currentTarget)) }}>
       <fieldset className="grid gap-3 sm:grid-cols-2" disabled={mutation.isPending}>
-        <label className="grid gap-1">Employee
+        {!mine && <label className="grid gap-1">Employee
           <Select required value={employee} disabled={!!row} onChange={e => { setEmployee(e.target.value); setEnrollment(""); setDocument("") }}>
             <option value="">Select an employee</option>{employees.map(item =>
               <option key={item.employeeId} value={item.employeeId}>{item.fullName} ({item.employeeNumber})</option>)}
           </Select>
-        </label>
+        </label>}
         <label className="grid gap-1">Request type
           <Select value={kind} onChange={e => { setKind(Number(e.target.value)); setEnrollment("") }}>
-            {sensitive ? options(REQUEST_TYPES) : <><option value={1}>Enrollment</option><option value={3}>Benefit application</option></>}
+            {mine || sensitive ? options(REQUEST_TYPES) : <><option value={1}>Enrollment</option><option value={3}>Benefit application</option></>}
           </Select>
         </label>
         <label className="grid gap-1">Benefit plan
           <Select required value={plan} onChange={e => { setPlan(e.target.value); setEnrollment("") }}>
-            <option value="">Select a plan</option>{plans.data?.filter(item => item.status === 2 ||
-              enrollments.data?.some(coverage => coverage.employeeId === employee && coverage.planId === item.id))
-              .map(item => <option key={item.id} value={item.id}>{item.definition.name}</option>)}
+            <option value="">Select a plan</option>{Array.from(planChoices, ([id, title]) =>
+              <option key={id} value={id}>{title}</option>)}
           </Select>
         </label>
         <label className="grid gap-1">Occurrence date<Input type="date" name="occurrence" required defaultValue={row?.occurrenceDate} /></label>
-        {kind !== 1 && readEnrollments && <label className="grid gap-1">Enrollment
+        {kind !== 1 && (mine || readEnrollments) && <label className="grid gap-1">Enrollment
           <Select value={enrollment} onChange={e => setEnrollment(e.target.value)}>
-            <option value="">Select coverage if applicable</option>{enrollments.data?.filter(item => item.employeeId === employee &&
+            <option value="">Select coverage if applicable</option>{coverageChoices.filter(item => item.employeeId === employee &&
               item.planId === plan).map(item => <option key={item.id} value={item.id}>{item.coverageStartDate} to {item.coverageEndDate ?? "open"}</option>)}
           </Select>
         </label>}
         {kind === 2 && <label className="grid gap-1">Dependent
           <Select name="dependent" required defaultValue={row?.dependentId ?? ""}><option value="">Select a dependent</option>
-            {dependents.data?.filter(item => item.isDependent).map(item => <option key={item.id} value={item.id}>{item.fullName}</option>)}
+            {(mine?.dependents ?? dependents.data)?.filter(item => item.isDependent).map(item => <option key={item.id} value={item.id}>{item.fullName}</option>)}
           </Select>
         </label>}
         {claim && <label className="grid gap-1">Amount or quantity
           <Input name="amount" type="number" min="0.01" step="0.01" required defaultValue={row?.requestedAmount ?? ""} />
         </label>}
-        {claim && readEntitlements && !!enrollment && <label className="grid gap-1">Entitlement
+        {claim && (mine || readEntitlements) && !!enrollment && <label className="grid gap-1">Entitlement
           <Select key={enrollment} name="entitlement" defaultValue={row?.entitlementId ?? ""}>
-            <option value="">No entitlement selected</option>{entitlements.data?.filter(item => item.enrollmentId === enrollment)
+            <option value="">No entitlement selected</option>{(mine?.entitlements ?? entitlements.data)?.filter(item => item.enrollmentId === enrollment)
               .map(item => <option key={item.id} value={item.id}>{item.name} ({item.totalAvailable} available)</option>)}
           </Select>
         </label>}
         {claim && <label className="grid gap-1">Receipt reference
           <Input name="receipt" required={kind === 4} maxLength={100} defaultValue={row?.receiptReference ?? ""} />
         </label>}
-        {sensitive && !!employee && <label className="grid gap-1">Employee Files evidence
+        {(mine ? canOpenOwnFiles : sensitive) && !!employee && <label className="grid gap-1">Employee Files evidence
           <Select value={document} onChange={e => setDocument(e.target.value)} required={kind === 4}>
             <option value="">Choose an authorized document version</option>
             {evidence.data?.map(file => <option key={file.versionId} value={file.versionId}>{file.fileName}</option>)}
           </Select>
-          {canOpenFiles && <Link className="text-sm underline"
-            to={"/organization/employees/" + employee + "?tab=documents"}>Open Employee Files</Link>}
+          {(mine || canOpenFiles) && <Link className="text-sm underline"
+            to={mine ? "/account#employee-files" : "/organization/employees/" + employee + "?tab=documents"}>Open Employee Files</Link>}
           {evidence.error && <span className="text-sm text-muted-foreground">{evidence.error.message}</span>}
         </label>}
         <label className="grid gap-1 sm:col-span-2">Reason
@@ -205,7 +215,7 @@ function RequestEditor({ company, id, row, employees, close, saved }: {
   </Dialog>
 }
 
-function RequestDetail({ company, row, manage, settle, edit, close, refresh }: {
+export function RequestDetail({ company, row, manage, settle, edit, close, refresh, self = false }: {
   company: string
   row: BenefitRequest
   manage: boolean
@@ -213,16 +223,19 @@ function RequestDetail({ company, row, manage, settle, edit, close, refresh }: {
   edit?: () => void
   close: () => void
   refresh: () => Promise<void>
+  self?: boolean
 }) {
   const [action, setAction] = useState("")
   const [submissionKey] = useState(() => crypto.randomUUID())
   const history = useQuery({
-    queryKey: ["benefits", company, "requests", row.id, "history"],
-    queryFn: ({ signal }) => api.requestHistory(company, row.id, signal),
+    queryKey: ["benefits", company, self ? "mine" : "requests", row.id, "history"],
+    queryFn: ({ signal }) => api.requestHistory(company, row.id, signal, self),
   })
   const mutation = useMutation({
     mutationFn: (form: FormData) => {
-      if (action === "submit") return api.changeRequest(company, row.id, "submit", { submissionKey, rowVersion: row.rowVersion })
+      if (action === "submit") return api.changeRequest(company, row.id, "submit", { submissionKey, rowVersion: row.rowVersion }, self)
+      if (action === "withdraw") return api.changeRequest(company, row.id, "withdraw",
+        { reason: form.get("reason"), rowVersion: row.rowVersion }, true)
       if (action === "settle") return api.changeRequest(company, row.id, "settle",
         { reference: form.get("reference"), rowVersion: row.rowVersion })
       return api.changeRequest(company, row.id, action === "reverse" ? "reverse" : "decision", {
@@ -233,7 +246,7 @@ function RequestDetail({ company, row, manage, settle, edit, close, refresh }: {
     onSuccess: async () => { setAction(""); await refresh() },
   })
   const editable = row.status === 1 || row.status === 4
-  const reviewing = row.status === 2 && !row.requiresApproval
+  const reviewing = !self && row.status === 2 && !row.requiresApproval
   const canManage = manage && row.reason !== null
   return <Dialog title={row.planName} size="lg" onClose={close}>
     <div className="space-y-4">
@@ -263,11 +276,13 @@ function RequestDetail({ company, row, manage, settle, edit, close, refresh }: {
               <Button type="button" onClick={() => setAction("5")}>Approve</Button>
               <Button type="button" variant="outline" onClick={() => setAction("6")}>Reject</Button>
             </>}
-            {canManage && (row.status === 2 || row.status === 3) && !row.cancellationPending &&
+            {!self && canManage && (row.status === 2 || row.status === 3) && !row.cancellationPending &&
               <Button type="button" variant="outline" onClick={() => setAction("4")}>Return</Button>}
-            {canManage && row.status <= 4 && !row.cancellationPending &&
-              <Button type="button" variant="outline" onClick={() => setAction("8")}>Cancel request</Button>}
-            {canManage && row.utilizationStatus === 2 && row.settlementStatus !== 2 &&
+            {(self ? manage : canManage) && row.status <= 4 && !row.cancellationPending &&
+              <Button type="button" variant="outline" onClick={() => setAction(self ? "withdraw" : "8")}>
+                {self ? "Withdraw request" : "Cancel request"}
+              </Button>}
+            {!self && canManage && row.utilizationStatus === 2 && row.settlementStatus !== 2 &&
               <Button type="button" variant="outline" onClick={() => setAction("reverse")}>Reverse utilization</Button>}
             {settle && row.settlementStatus === 1 &&
               <Button type="button" variant="outline" onClick={() => setAction("settle")}>Confirm settlement</Button>}

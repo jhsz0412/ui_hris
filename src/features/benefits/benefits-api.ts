@@ -429,6 +429,18 @@ export const REQUEST_TYPES = ["", "Enrollment", "Dependent coverage", "Benefit a
 export const REQUEST_STATUSES = ["", "Draft", "Submitted", "Under approval", "Returned", "Approved", "Rejected", "Withdrawn", "Cancelled"]
 export const SETTLEMENT_STATUSES = ["Not applicable", "Pending settlement", "Confirmed"]
 
+export type MyBenefits = {
+  employeeId: string
+  employeeName: string
+  today: string
+  plans: BenefitEligiblePlan[]
+  enrollments: BenefitEnrollment[]
+  entitlements: BenefitEntitlement[]
+  memberships: BenefitStatutoryMembership[]
+  dependents: BenefitDependent[]
+  requests: BenefitRequest[]
+}
+
 const read = <T>(companyId: string, path: string, signal: AbortSignal) =>
   apiRequest<T>(root + path, { companyId, companyIds: [companyId], signal })
 
@@ -436,17 +448,21 @@ const save = <T>(companyId: string, path: string, id: string | undefined, body: 
   apiRequest<T>(root + path + (id ? "/" + id : ""), { companyId, method: id ? "PUT" : "POST", body })
 
 export const benefitsApi = {
+  mine: (companyId: string, signal: AbortSignal) => read<MyBenefits>(companyId, "/mine", signal),
+  myEvidence: (companyId: string, signal: AbortSignal) => read<BenefitEvidence[]>(companyId, "/mine/evidence", signal),
+  myEnrollmentHistory: (companyId: string, id: string, signal: AbortSignal) =>
+    read<BenefitEnrollmentHistory[]>(companyId, "/mine/enrollments/" + id + "/history", signal),
   requests: (companyId: string, signal: AbortSignal) => read<BenefitRequest[]>(companyId, "/requests", signal),
-  requestHistory: (companyId: string, id: string, signal: AbortSignal) =>
-    read<BenefitRequestEvent[]>(companyId, "/requests/" + id + "/history", signal),
+  requestHistory: (companyId: string, id: string, signal: AbortSignal, self = false) =>
+    read<BenefitRequestEvent[]>(companyId, (self ? "/mine" : "") + "/requests/" + id + "/history", signal),
   requestEvidence: (companyId: string, employeeId: string, signal: AbortSignal) =>
     read<BenefitEvidence[]>(companyId, "/requests/evidence/" + employeeId, signal),
-  saveRequest: (companyId: string, id: string, input: BenefitRequestInput, create: boolean) =>
-    apiRequest<BenefitRequest>(root + "/requests/" + id + (create ? "/draft" : ""), {
+  saveRequest: (companyId: string, id: string, input: BenefitRequestInput, create: boolean, self = false) =>
+    apiRequest<BenefitRequest>(root + (self ? "/mine" : "") + "/requests/" + id + (create ? "/draft" : ""), {
       companyId, method: "PUT", body: input,
     }),
-  changeRequest: (companyId: string, id: string, action: string, body: object) =>
-    save<BenefitRequest>(companyId, "/requests/" + id + "/" + action, undefined, body),
+  changeRequest: (companyId: string, id: string, action: string, body: object, self = false) =>
+    save<BenefitRequest>(companyId, (self ? "/mine" : "") + "/requests/" + id + "/" + action, undefined, body),
   entitlements: (companyId: string, signal: AbortSignal) =>
     read<BenefitEntitlement[]>(companyId, "/entitlements", signal),
   entitlementLedger: (companyId: string, id: string, signal: AbortSignal) =>

@@ -6,6 +6,7 @@ import EmployeeBenefitsPage from "./EmployeeBenefitsPage"
 import BenefitRequestsPage from "./BenefitRequestsPage"
 import { EntitlementsSection } from "./EntitlementsSection"
 import PlansPage from "./PlansPage"
+import MyBenefitsPage from "./MyBenefitsPage"
 import ProvidersPage from "./ProvidersPage"
 import {
   benefitsApi,
@@ -124,6 +125,24 @@ it("keeps claim approval and settlement distinct", async () => {
   fireEvent.click(dialog.getByRole("button", { name: /^Confirm settle$/ }))
   expect(await dialog.findByText("Settlement Confirmed")).toBeTruthy()
   expect(change).toHaveBeenCalledWith("company", "claim", "settle", { reference: "FIN-1", rowVersion: version })
+})
+
+it("shows own benefits and sources requests from the self-service API", async () => {
+  vi.spyOn(benefitsApi, "mine").mockResolvedValue({
+    employeeId: "employee", employeeName: "Test employee", today: "2026-01-01",
+    plans: [{ plan, eligibility: { eligible: true, reasons: [], eligibleDate: "2026-01-01",
+      earliestCoverageDate: "2026-01-01", waitingPeriodDays: 0, exceptionApplied: null } }],
+    enrollments: [], entitlements: [], memberships: [], dependents: [], requests: [],
+  })
+  vi.spyOn(benefitsApi, "myEvidence").mockResolvedValue([])
+  const useAdminDirectory = vi.spyOn(benefitsApi, "eligibilityEmployees")
+  renderPage(<MyBenefitsPage />)
+  expect(await screen.findByText("Starter HMO")).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "New request" }))
+  const dialog = within(await screen.findByRole("dialog"))
+  expect(dialog.getByRole("option", { name: "Starter HMO" })).toBeTruthy()
+  expect(dialog.queryByLabelText("Employee", { exact: true })).toBeNull()
+  expect(useAdminDirectory).not.toHaveBeenCalled()
 })
 
 it("loads plans, categories and types and publishes a draft plan", async () => {
