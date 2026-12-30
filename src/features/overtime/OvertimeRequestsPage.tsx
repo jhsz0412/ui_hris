@@ -1,0 +1,87 @@
+import { useState } from "react"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
+import { Alert } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import Dialog from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { PageHeader } from "@/components/ui/page-header"
+import { Select } from "@/components/ui/select"
+import { usePermission } from "@/features/auth/hooks/use-account"
+import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
+import { overtimeApi, requestStates } from "./overtime-api"
+import { RequestDetails, RequestEditor } from "./OvertimeRequestDialog"
+
+export default function OvertimeRequestsPage() {
+  const ids = useCompanyIds()
+  const company = ids.length === 1 ? ids[0] : undefined
+  const writable = useWriteCompanyId()
+  const generation = useCompanyGeneration()
+  const manage = usePermission("overtime.requests.manage")
+  return <div className="space-y-5">
+    <PageHeader title="Overtime Requests" description="File overtime, review schedule context, and track requests." />
+    {company ? <RequestsWorkspace key={`${company}:${generation}`} company={company} manage={manage && writable === company} />
+      : <Alert>Select one company to view its overtime requests.</Alert>}
+  </div>
+}
+
+export function RequestsWorkspace({ company, manage }: { company: string; manage: boolean }) {
+  const client = useQueryClient()
+  const key = ["overtime", company, "requests"]
+  const [from, setFrom] = useState("")
+  const [to, setTo] = useState("")
+  const [state, setState] = useState("")
+  const [offset, setOffset] = useState(0)
+  const [selected, setSelected] = useState<string | null>()
+  const [editing, setEditing] = useState(false)
+  const filters = new URLSearchParams({ offset: String(offset) })
+  if (from) filters.set("from", from)
+  if (to) filters.set("to", to)
+  if (state) filters.set("state", state)
+  const list = useQuery({ queryKey: [...key, filters.toString()], queryFn: ({ signal }) => overtimeApi.requests(company, filters, signal) })
+  const detail = useQuery({ queryKey: ["overtime", company, "request", selected], enabled: !!selected,
+    queryFn: ({ signal }) => overtimeApi.request(company, selected!, signal) })
+
+  async function refresh(id: string) {
+    await Promise.all([
+      client.invalidateQueries({ queryKey: key }),
+      client.invalidateQueries({ queryKey: ["overtime", company, "request", id] }),
+    ])
+    setSelected(id)
+    setEditing(false)
+  }
+
+  return <>
+    <DirectorySurface title="Requests" toolbar={<div className="flex flex-wrap items-end gap-3">
+      <label>From<Input type="date" value={from} onChange={e => { setFrom(e.target.value); setOffset(0) }} /></label>
+      <label>To<Input type="date" value={to} onChange={e => { setTo(e.target.value); setOffset(0) }} /></label>
+      <label>Status<Select value={state} onChange={e => { setState(e.target.value); setOffset(0) }}>
+        <option value="">All statuses</option>{requestStates.map((label, value) => <option key={label} value={value}>{label}</option>)}
+      </Select></label>
+      {manage && <Button onClick={() => { setSelected(null); setEditing(true) }}>New request</Button>}
+    </div>}>
+      {list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+        : list.isPending ? <p className="p-4" role="status">Loading overtime requests…</p>
+          : list.data.length ? <DirectoryRows rows={list.data} label="Overtime requests" columns={[
+            { key: "employee", primary: true, label: "Employment", cell: row => <>{row.employeeName} · {row.employeeNumber}</> },
+            { key: "date", label: "Work date", cell: row => row.workDate },
+            { key: "status", label: "Status", cell: row => requestStates[row.state] },
+            { key: "minutes", label: "Requested minutes", cell: row => row.requestedMinutes },
+            { key: "open", label: "Actions", actions: true, cell: row => <Button variant="outline"
+              onClick={() => { setSelected(row.id); setEditing(false) }}>View request</Button> },
+          ]} /> : <p className="p-4">No overtime requests.</p>}
+      {(offset > 0 || list.data?.length === 50) && <div className="flex gap-2 p-4">
+        <Button variant="outline" disabled={offset === 0} onClick={() => setOffset(value => value - 50)}>Previous</Button>
+        <Button variant="outline" disabled={list.data?.length !== 50} onClick={() => setOffset(value => value + 50)}>Next</Button>
+      </div>}
+    </DirectorySurface>
+    {selected !== undefined && <Dialog size="lg" title={editing ? "Overtime application" : "Overtime request"}
+      onClose={() => { setSelected(undefined); setEditing(false) }}>
+      {selected && detail.error ? <Alert variant="destructive">{detail.error.message}</Alert>
+        : selected && detail.isPending ? <p role="status">Loading request…</p>
+          : editing ? <RequestEditor company={company} request={selected ? detail.data : undefined} onSaved={refresh} />
+            : detail.data && <RequestDetails company={company} request={detail.data} manage={manage}
+              onEdit={() => setEditing(true)} onChanged={refresh} />}
+    </Dialog>}
+  </>
+}

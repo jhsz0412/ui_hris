@@ -1,10 +1,18 @@
 import type { FeatureModule } from "@/types/module"
 import { lazy } from "react"
-import { Settings } from "lucide-react"
+import { FileText, Settings } from "lucide-react"
 
 export default {
   name: "Overtime",
   routes: [{
+    path: "/overtime/requests",
+    permission: "overtime.requests.read",
+    title: "Overtime Requests",
+    label: "Overtime Requests",
+    detail: "File and track overtime requests.",
+    icon: FileText,
+    page: lazy(() => import("./OvertimeRequestsPage")),
+  }, {
     path: "/overtime/policies",
     permission: "overtime.policies.read",
     title: "Overtime Policies",
