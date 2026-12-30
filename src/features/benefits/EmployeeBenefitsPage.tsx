@@ -11,11 +11,14 @@ import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { EligibilityBadge, EligibilityReasons } from "./EligibilityDialogs"
+import { BulkEnrollmentDialog, EnrollmentDetailDialog, EnrollmentStatusBadge, NewEnrollmentDialog } from "./EnrollmentDialogs"
 import {
+  PREMIUM_ARRANGEMENTS,
   STATUTORY_PROGRAMS,
   VERIFICATION_STATUSES,
   benefitsApi as api,
   type BenefitEmployment,
+  type BenefitEnrollment,
   type BenefitStatutoryMembership,
 } from "./benefits-api"
 
@@ -26,24 +29,35 @@ export default function EmployeeBenefitsPage() {
   const writable = useWriteCompanyId()
   const readMemberships = usePermission("benefits.memberships.read")
   const manageMemberships = usePermission("benefits.memberships.manage")
+  const readEnrollments = usePermission("benefits.enrollments.read")
+  const manageEnrollments = usePermission("benefits.enrollments.manage")
+  const readPlans = usePermission("benefits.plans.read")
 
   return <div className="space-y-5">
     <PageHeader title="Employee Benefits"
-      description="Check employee plan eligibility and maintain statutory membership verification metadata." />
+      description="Manage employee enrollments, plan eligibility and statutory membership verification metadata." />
     {company ? <Workspace key={company + ":" + generation} company={company}
-      readMemberships={readMemberships} manageMemberships={manageMemberships && company === writable} />
+      readMemberships={readMemberships} manageMemberships={manageMemberships && company === writable}
+      readEnrollments={readEnrollments} manageEnrollments={manageEnrollments && company === writable}
+      readPlans={readPlans} />
       : <Alert>Select one company to view employee benefits.</Alert>}
   </div>
 }
 
-function Workspace({ company, readMemberships, manageMemberships }: {
+function Workspace({ company, readMemberships, manageMemberships, readEnrollments, manageEnrollments, readPlans }: {
   company: string
   readMemberships: boolean
   manageMemberships: boolean
+  readEnrollments: boolean
+  manageEnrollments: boolean
+  readPlans: boolean
 }) {
   const client = useQueryClient()
   const [eligibilityEmployee, setEligibilityEmployee] = useState<BenefitEmployment | null>(null)
   const [membershipEditor, setMembershipEditor] = useState<BenefitStatutoryMembership | null | undefined>(undefined)
+  const [newEnrollment, setNewEnrollment] = useState(false)
+  const [bulkEnrollment, setBulkEnrollment] = useState(false)
+  const [detailEnrollment, setDetailEnrollment] = useState<BenefitEnrollment | null>(null)
   const employeesKey = ["benefits", company, "eligibility-employees"]
   const membershipsKey = ["benefits", company, "memberships"]
   const employees = useQuery({
@@ -55,10 +69,44 @@ function Workspace({ company, readMemberships, manageMemberships }: {
     queryFn: ({ signal }) => api.memberships(company, undefined, signal),
     enabled: readMemberships,
   })
+  const enrollments = useQuery({
+    queryKey: ["benefits", company, "enrollments"],
+    queryFn: ({ signal }) => api.enrollments(company, signal),
+    enabled: readEnrollments,
+  })
+  const plans = useQuery({
+    queryKey: ["benefits", company, "plans"],
+    queryFn: ({ signal }) => api.plans(company, signal),
+    enabled: readPlans && (readEnrollments || manageEnrollments),
+  })
   const refreshMemberships = () => client.invalidateQueries({ queryKey: ["benefits", company] })
-  const error = employees.error || memberships.error
+  const error = employees.error || memberships.error || enrollments.error || plans.error
+  const publishedPlans = (plans.data ?? []).filter(plan => plan.status === 2)
+  const canEnroll = manageEnrollments && !!employees.data?.length && publishedPlans.length > 0
   return <>
     {error && <Alert variant="destructive">{error.message}</Alert>}
+    {readEnrollments && <DirectorySurface title="Benefit enrollments"
+      summary="Enroll employees in published plan revisions, record coverage and manage dependent coverage."
+      toolbar={canEnroll ? <div className="flex flex-wrap gap-2">
+        <Button onClick={() => setNewEnrollment(true)}>New enrollment</Button>
+        <Button variant="outline" onClick={() => setBulkEnrollment(true)}>Bulk enrollment</Button>
+      </div> : undefined}>
+      {enrollments.isPending ? <p role="status" className="p-4">Loading enrollments…</p>
+        : enrollments.data?.length ? <DirectoryRows label="Benefit enrollments" rows={enrollments.data} columns={[
+          { key: "employee", label: "Employee", primary: true, cell: row => <>
+            {row.employeeName}<div className="text-muted-foreground">{row.employeeNumber}</div></> },
+          { key: "plan", label: "Plan", cell: row => <>
+            {row.planName}<div className="text-muted-foreground">{row.planCode} rev {row.planRevisionNumber}</div></> },
+          { key: "coverage", label: "Coverage", cell: row => row.coverageStartDate + " to " + (row.coverageEndDate ?? "open") },
+          { key: "status", label: "Status", cell: row => <EnrollmentStatusBadge status={row.status} /> },
+          { key: "provider", label: "Provider reference", cell: row => row.providerReference ?? "—" },
+          { key: "premium", label: "Premium", cell: row => <>
+            {PREMIUM_ARRANGEMENTS[row.premiumArrangement] ?? "—"}
+            <div className="text-muted-foreground">Employee {row.employeePremiumAmount.toFixed(2)} · Employer {row.employerPremiumAmount.toFixed(2)}</div></> },
+          { key: "actions", label: "Actions", actions: true, cell: row => <Button variant="outline"
+            onClick={() => setDetailEnrollment(row)}>Open enrollment</Button> },
+        ]} /> : !enrollments.error && <p className="p-4">No benefit enrollments recorded.</p>}
+    </DirectorySurface>}
     <DirectorySurface title="Employees and benefit eligibility" summary="Review active employments and discover eligible published plans.">
       {employees.isPending ? <p role="status" className="p-4">Loading employees…</p>
         : employees.data?.length ? <DirectoryRows label="Employee benefits directory" rows={employees.data.map(employee => ({
@@ -102,6 +150,12 @@ function Workspace({ company, readMemberships, manageMemberships }: {
         : <NewMembership company={company} employees={employees.data ?? []}
           saved={async () => { setMembershipEditor(undefined); await refreshMemberships() }} />}
     </Dialog>}
+    {newEnrollment && <NewEnrollmentDialog company={company} employees={employees.data ?? []}
+      plans={publishedPlans} onClose={() => setNewEnrollment(false)} />}
+    {bulkEnrollment && <BulkEnrollmentDialog company={company} employees={employees.data ?? []}
+      plans={publishedPlans} onClose={() => setBulkEnrollment(false)} />}
+    {detailEnrollment && <EnrollmentDetailDialog key={detailEnrollment.id} company={company}
+      enrollment={detailEnrollment} manage={manageEnrollments} onClose={() => setDetailEnrollment(null)} />}
   </>
 }
 

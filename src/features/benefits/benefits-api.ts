@@ -188,7 +188,113 @@ export type BenefitStatutoryMembershipUpdate = {
   rowVersion: string
 }
 
+export type BenefitDependent = {
+  id: string
+  fullName: string
+  relationship: string
+  dateOfBirth: string | null
+  sexCode: string | null
+  isDependent: boolean
+}
+export type BenefitEnrollmentDependent = {
+  id: string
+  organizationDependentId: string
+  fullName: string
+  relationship: string
+  dateOfBirth: string | null
+  sexCode: string | null
+  additionalPremiumAmount: number
+  verificationStatus: number
+  documentReference: string | null
+  notes: string | null
+  verifiedAtUtc: string | null
+  verifiedByUserId: string | null
+  rowVersion: string
+}
+export type BenefitEnrollment = {
+  id: string
+  employeeId: string
+  employeeName: string
+  employeeNumber: string
+  planId: string
+  planCode: string
+  planName: string
+  planRevisionId: string
+  planRevisionNumber: number
+  categoryName: string
+  benefitTypeName: string
+  administrationMethod: number
+  providerName: string | null
+  status: number
+  coverageStartDate: string
+  coverageEndDate: string | null
+  providerReference: string | null
+  premiumArrangement: number
+  employeePremiumAmount: number
+  employerPremiumAmount: number
+  dependents: BenefitEnrollmentDependent[]
+  createdAtUtc: string
+  updatedAtUtc: string | null
+  rowVersion: string
+}
+export type BenefitEnrollmentHistory = {
+  id: string
+  action: string
+  fromStatus: number | null
+  toStatus: number | null
+  reason: string | null
+  details: string | null
+  actorUserId: string | null
+  occurredAtUtc: string
+}
+export type BenefitEnrollmentDependentSelection = {
+  dependentId: string
+  additionalPremiumAmount: number
+  documentReference: string | null
+}
+export type BenefitEnrollmentInput = {
+  employeeId: string
+  planId: string
+  coverageStartDate: string
+  coverageEndDate: string | null
+  providerReference: string | null
+  premiumArrangement: number
+  employeePremiumAmount: number
+  employerPremiumAmount: number
+  dependents: BenefitEnrollmentDependentSelection[]
+}
+export type BenefitEnrollmentUpdateInput = Omit<BenefitEnrollmentInput, "employeeId" | "planId" | "dependents"> & {
+  rowVersion: string
+}
+export type BenefitBulkEnrollmentInput = {
+  planId: string
+  employeeIds: string[]
+  coverageStartDate: string
+  coverageEndDate: string | null
+  providerReference: string | null
+  premiumArrangement: number
+  employeePremiumAmount: number
+  employerPremiumAmount: number
+}
+export type BenefitEnrollmentBulkResult = {
+  enrolled: BenefitEnrollment[]
+  failures: { employeeId: string; employeeName: string | null; message: string }[]
+}
+
 export const PLAN_STATUS_LABELS = ["", "Draft", "Published", "Inactive"]
+export const ENROLLMENT_STATUSES: Record<number, string> = {
+  1: "Pending",
+  2: "Active",
+  3: "Suspended",
+  4: "Expired",
+  5: "Terminated",
+  6: "Cancelled",
+}
+export const PREMIUM_ARRANGEMENTS: Record<number, string> = {
+  1: "Employer paid",
+  2: "Shared",
+  3: "Employee paid",
+}
 export const ADMINISTRATION_METHODS: Record<number, string> = {
   1: "Employer administered",
   2: "Provider administered",
@@ -279,6 +385,36 @@ export const benefitsApi = {
     }),
   updateMembership: (companyId: string, id: string, input: BenefitStatutoryMembershipUpdate) =>
     apiRequest<BenefitStatutoryMembership>(root + "/memberships/" + id, {
+      companyId, method: "PUT", body: input,
+    }),
+  enrollments: (companyId: string, signal: AbortSignal) =>
+    read<BenefitEnrollment[]>(companyId, "/enrollments", signal),
+  enrollmentHistory: (companyId: string, id: string, signal: AbortSignal) =>
+    read<BenefitEnrollmentHistory[]>(companyId, "/enrollments/" + id + "/history", signal),
+  enrollmentDependents: (companyId: string, employeeId: string, signal: AbortSignal) =>
+    read<BenefitDependent[]>(companyId, "/enrollments/dependents/" + employeeId, signal),
+  createEnrollment: (companyId: string, input: BenefitEnrollmentInput) =>
+    apiRequest<BenefitEnrollment>(root + "/enrollments", { companyId, method: "POST", body: input }),
+  bulkEnroll: (companyId: string, input: BenefitBulkEnrollmentInput) =>
+    apiRequest<BenefitEnrollmentBulkResult>(root + "/enrollments/bulk", {
+      companyId, method: "POST", body: input,
+    }),
+  updateEnrollment: (companyId: string, id: string, input: BenefitEnrollmentUpdateInput) =>
+    apiRequest<BenefitEnrollment>(root + "/enrollments/" + id, { companyId, method: "PUT", body: input }),
+  enrollmentAction: (companyId: string, id: string, action: string,
+    input: { rowVersion: string; reason?: string | null; effectiveDate?: string | null }) =>
+    apiRequest<BenefitEnrollment>(root + "/enrollments/" + id + "/" + action, {
+      companyId, method: "POST", body: input,
+    }),
+  addEnrollmentDependent: (companyId: string, id: string,
+    input: { dependentId: string; additionalPremiumAmount: number; documentReference: string | null }) =>
+    apiRequest<BenefitEnrollmentDependent>(root + "/enrollments/" + id + "/dependents", {
+      companyId, method: "POST", body: input,
+    }),
+  updateEnrollmentDependent: (companyId: string, id: string, dependentId: string,
+    input: { additionalPremiumAmount: number; documentReference: string | null; verificationStatus: number;
+      notes: string | null; rowVersion: string }) =>
+    apiRequest<BenefitEnrollmentDependent>(root + "/enrollments/" + id + "/dependents/" + dependentId, {
       companyId, method: "PUT", body: input,
     }),
 }

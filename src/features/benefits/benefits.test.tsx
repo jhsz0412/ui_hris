@@ -8,9 +8,13 @@ import ProvidersPage from "./ProvidersPage"
 import {
   benefitsApi,
   type BenefitCategory,
+  type BenefitDependent,
   type BenefitDirectoryOptions,
   type BenefitEligibilityPreview,
   type BenefitEmployment,
+  type BenefitEnrollment,
+  type BenefitEnrollmentDependent,
+  type BenefitEnrollmentHistory,
   type BenefitPlan,
   type BenefitPlanOptions,
   type BenefitProvider,
@@ -221,6 +225,8 @@ const membership: BenefitStatutoryMembership = {
 it("shows employee eligibility, masks government IDs and maintains statutory memberships", async () => {
   vi.spyOn(benefitsApi, "eligibilityEmployees").mockResolvedValue([employment])
   vi.spyOn(benefitsApi, "memberships").mockResolvedValue([membership])
+  vi.spyOn(benefitsApi, "enrollments").mockResolvedValue([])
+  vi.spyOn(benefitsApi, "plans").mockResolvedValue([])
   const eligible = vi.spyOn(benefitsApi, "eligiblePlans").mockResolvedValue([{
     plan, eligibility: {
       eligible: true, reasons: [], eligibleDate: "2026-01-01", earliestCoverageDate: "2026-01-16",
@@ -262,4 +268,112 @@ it("shows employee eligibility, masks government IDs and maintains statutory mem
   fireEvent.change(screen.getByLabelText("Statutory program"), { target: { value: "2" } })
   fireEvent.click(screen.getByRole("button", { name: "Create membership" }))
   await waitFor(() => expect(createMembership).toHaveBeenCalledWith("company", "employee-1", 2))
+})
+
+const dependentOption: BenefitDependent = {
+  id: "dep-1", fullName: "Jane Doe", relationship: "Spouse", dateOfBirth: "1990-01-01", sexCode: "F", isDependent: true,
+}
+const dependentOptionTwo: BenefitDependent = {
+  id: "dep-2", fullName: "Junior Doe", relationship: "Child", dateOfBirth: "2015-05-01", sexCode: "M", isDependent: true,
+}
+const enrolledDependent: BenefitEnrollmentDependent = {
+  id: "enrolled-dependent-1", organizationDependentId: "dep-1", fullName: "Jane Doe", relationship: "Spouse",
+  dateOfBirth: "1990-01-01", sexCode: "F", additionalPremiumAmount: 250, verificationStatus: 1,
+  documentReference: "DOC-1", notes: null, verifiedAtUtc: null, verifiedByUserId: null, rowVersion: version,
+}
+const enrollment: BenefitEnrollment = {
+  id: "enrollment-1", employeeId: "employee-1", employeeName: "System Administrator",
+  employeeNumber: "ADMIN-001", planId: "plan", planCode: "HMO-STARTER", planName: "Starter HMO",
+  planRevisionId: "revision-1", planRevisionNumber: 1, categoryName: "Health & Medical", benefitTypeName: "HMO",
+  administrationMethod: 2, providerName: "Sample HMO Provider", status: 1, coverageStartDate: "2026-06-01",
+  coverageEndDate: null, providerReference: "PROV-1", premiumArrangement: 2, employeePremiumAmount: 500,
+  employerPremiumAmount: 1500, dependents: [enrolledDependent], createdAtUtc: "2026-06-01T00:00:00Z",
+  updatedAtUtc: null, rowVersion: version,
+}
+const enrollmentHistory: BenefitEnrollmentHistory[] = [{
+  id: "history-1", action: "Enrolled", fromStatus: null, toStatus: 1, reason: null,
+  details: "Enrolled in Starter HMO revision 1 effective 2026-06-01.", actorUserId: "user-1",
+  occurredAtUtc: "2026-06-01T00:00:00Z",
+}]
+
+it("creates, bulk enrolls, updates and transitions benefit enrollments with dependent coverage", async () => {
+  vi.spyOn(benefitsApi, "eligibilityEmployees").mockResolvedValue([employment])
+  vi.spyOn(benefitsApi, "memberships").mockResolvedValue([])
+  vi.spyOn(benefitsApi, "plans").mockResolvedValue([plan])
+  vi.spyOn(benefitsApi, "enrollments").mockResolvedValue([enrollment])
+  vi.spyOn(benefitsApi, "enrollmentHistory").mockResolvedValue(enrollmentHistory)
+  const enrollmentDependents = vi.spyOn(benefitsApi, "enrollmentDependents")
+    .mockResolvedValue([dependentOption, dependentOptionTwo])
+  const createEnrollment = vi.spyOn(benefitsApi, "createEnrollment").mockResolvedValue(enrollment)
+  const bulkEnroll = vi.spyOn(benefitsApi, "bulkEnroll").mockResolvedValue({
+    enrolled: [enrollment], failures: [{ employeeId: "employee-2", employeeName: "Second Employee", message: "Already enrolled" }],
+  })
+  const addDependent = vi.spyOn(benefitsApi, "addEnrollmentDependent").mockResolvedValue({
+    ...enrolledDependent, id: "enrolled-dependent-2", organizationDependentId: "dep-2", fullName: "Junior Doe",
+    relationship: "Child", additionalPremiumAmount: 150, documentReference: "DOC-2",
+  })
+  const updateDependent = vi.spyOn(benefitsApi, "updateEnrollmentDependent").mockResolvedValue({
+    ...enrolledDependent, verificationStatus: 3, documentReference: "DOC-1", additionalPremiumAmount: 300,
+    verifiedAtUtc: "2026-06-02T00:00:00Z", verifiedByUserId: "user-1",
+  })
+  const action = vi.spyOn(benefitsApi, "enrollmentAction").mockResolvedValue({
+    ...enrollment, status: 2,
+  })
+
+  renderPage(<EmployeeBenefitsPage />)
+  expect(await screen.findByRole("list", { name: "Benefit enrollments" })).toBeTruthy()
+  expect(screen.getAllByText("Starter HMO").length).toBeGreaterThan(0)
+  expect(screen.getByText("PROV-1")).toBeTruthy()
+
+  fireEvent.click(screen.getByRole("button", { name: "Open enrollment" }))
+  expect(await screen.findByText("Enrollment history")).toBeTruthy()
+  expect(await screen.findByText("Enrolled in Starter HMO revision 1 effective 2026-06-01.")).toBeTruthy()
+  expect(screen.getByText("Jane Doe (Spouse)")).toBeTruthy()
+
+  fireEvent.click(screen.getByRole("button", { name: "Edit dependent" }))
+  fireEvent.change(screen.getByLabelText("Verification status"), { target: { value: "3" } })
+  fireEvent.change(screen.getByLabelText("Document reference"), { target: { value: "DOC-1" } })
+  fireEvent.change(screen.getByLabelText("Additional premium"), { target: { value: "300" } })
+  fireEvent.click(screen.getByRole("button", { name: "Save dependent" }))
+  await waitFor(() => expect(updateDependent).toHaveBeenCalledWith("company", "enrollment-1", "enrolled-dependent-1",
+    expect.objectContaining({
+      additionalPremiumAmount: 300, documentReference: "DOC-1", verificationStatus: 3, rowVersion: version,
+    })))
+
+  fireEvent.change(screen.getByLabelText("Organization dependent"), { target: { value: "dep-2" } })
+  fireEvent.change(screen.getByLabelText("Dependent additional premium"), { target: { value: "150" } })
+  fireEvent.change(screen.getByLabelText("Dependent document reference"), { target: { value: "DOC-2" } })
+  fireEvent.click(screen.getByRole("button", { name: "Add dependent" }))
+  await waitFor(() => expect(addDependent).toHaveBeenCalledWith("company", "enrollment-1",
+    expect.objectContaining({ dependentId: "dep-2", additionalPremiumAmount: 150, documentReference: "DOC-2" })))
+
+  fireEvent.change(screen.getByLabelText("Action"), { target: { value: "activate" } })
+  fireEvent.click(screen.getByRole("button", { name: "Apply status change" }))
+  await waitFor(() => expect(action).toHaveBeenCalledWith("company", "enrollment-1", "activate", {
+    rowVersion: version, reason: null, effectiveDate: null,
+  }))
+  expect((await screen.findAllByText("Active")).length).toBeGreaterThan(0)
+  fireEvent.click(screen.getByRole("button", { name: "Close" }))
+
+  fireEvent.click(screen.getByRole("button", { name: "New enrollment" }))
+  fireEvent.change(await screen.findByLabelText("Employee"), { target: { value: "employee-1" } })
+  await waitFor(() => expect(enrollmentDependents).toHaveBeenCalledWith("company", "employee-1", expect.any(AbortSignal)))
+  expect(screen.getByLabelText("Published plan")).toBeTruthy()
+  fireEvent.click(await screen.findByLabelText("Jane Doe (Spouse)"))
+  fireEvent.change(screen.getByLabelText("Additional premium for Jane Doe"), { target: { value: "200" } })
+  fireEvent.change(screen.getByLabelText("Document reference for Jane Doe"), { target: { value: "DOC-NEW" } })
+  fireEvent.click(screen.getByRole("button", { name: "Create enrollment" }))
+  await waitFor(() => expect(createEnrollment).toHaveBeenCalledWith("company", expect.objectContaining({
+    employeeId: "employee-1", planId: "plan", premiumArrangement: 1, employeePremiumAmount: 0, employerPremiumAmount: 0,
+    dependents: [{ dependentId: "dep-1", additionalPremiumAmount: 200, documentReference: "DOC-NEW" }],
+  })))
+
+  fireEvent.click(screen.getByRole("button", { name: "Bulk enrollment" }))
+  fireEvent.click(await screen.findByLabelText("System Administrator (ADMIN-001)"))
+  fireEvent.click(screen.getByRole("button", { name: "Enroll selected employees" }))
+  await waitFor(() => expect(bulkEnroll).toHaveBeenCalledWith("company", expect.objectContaining({
+    planId: "plan", employeeIds: ["employee-1"], premiumArrangement: 1,
+  })))
+  expect(await screen.findByText("Enrolled: 1 employee(s). Failures: 1.")).toBeTruthy()
+  expect(screen.getByText("Second Employee: Already enrolled")).toBeTruthy()
 })
