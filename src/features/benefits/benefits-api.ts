@@ -333,6 +333,52 @@ export const VERIFICATION_STATUSES: Record<number, string> = {
 
 const root = "/api/benefits"
 
+export type BenefitEntitlementInput = {
+  enrollmentId: string
+  code: string
+  name: string
+  unit: number
+  periodType: number
+  periodAmount: number
+  effectiveFrom: string
+  effectiveTo: string
+  prorateByDays: boolean
+  allowsCarryover: boolean
+  maxCarryoverAmount: number
+  carryoverExpiryDays: number | null
+}
+
+export type BenefitEntitlement = BenefitEntitlementInput & {
+  id: string
+  employeeName: string
+  planName: string
+  isActive: boolean
+  totalAvailable: number
+  totalReserved: number
+  totalUtilized: number
+  periods: {
+    id: string
+    periodStartDate: string
+    periodEndDate: string
+    status: number
+    grantedAmount: number
+    carryoverAmount: number
+    expiredAmount: number
+    availableAmount: number
+    reservedAmount: number
+    utilizedAmount: number
+  }[]
+}
+
+export type BenefitLedgerEntry = {
+  id: string
+  entryType: number
+  amount: number
+  effectiveDate: string
+  sourceReference: string | null
+  reason: string | null
+}
+
 const read = <T>(companyId: string, path: string, signal: AbortSignal) =>
   apiRequest<T>(root + path, { companyId, companyIds: [companyId], signal })
 
@@ -340,6 +386,15 @@ const save = <T>(companyId: string, path: string, id: string | undefined, body: 
   apiRequest<T>(root + path + (id ? "/" + id : ""), { companyId, method: id ? "PUT" : "POST", body })
 
 export const benefitsApi = {
+  entitlements: (companyId: string, signal: AbortSignal) =>
+    read<BenefitEntitlement[]>(companyId, "/entitlements", signal),
+  entitlementLedger: (companyId: string, id: string, signal: AbortSignal) =>
+    read<BenefitLedgerEntry[]>(companyId, "/entitlements/" + id + "/ledger", signal),
+  createEntitlement: (companyId: string, input: BenefitEntitlementInput) =>
+    save<BenefitEntitlement>(companyId, "/entitlements", undefined, input),
+  adjustEntitlement: (companyId: string, id: string,
+    input: { amount: number; reason: string; idempotencyKey: string }) =>
+    save<BenefitLedgerEntry>(companyId, "/entitlements/" + id + "/adjustments", undefined, input),
   plans: (companyId: string, signal: AbortSignal) => read<BenefitPlan[]>(companyId, "/plans", signal),
   planOptions: (companyId: string, signal: AbortSignal) =>
     read<BenefitPlanOptions>(companyId, "/plans/options", signal),

@@ -346,3 +346,7 @@ The **Final review** tab shows score adjustments, final review versions, central
 **Performance Overview** (`/performance/overview`) summarizes company evaluations, released rating cohorts, and overdue improvement plans. Authorized users can drill into existing workspaces, view performance history in Employee 201, start a prefilled Personnel movement draft, and print finalized results and plans.
 
 Phase 8 frontend regression verification passed the production build, lint, and all 165 tests.
+
+## Benefits Management
+
+**Employee Benefits** includes company-administered entitlements alongside enrollments and statutory verification. Authorized staff can configure grant periods, daily proration and carryover, review balance and ledger history, and record signed adjustments with a reason.

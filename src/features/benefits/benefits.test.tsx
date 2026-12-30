@@ -1,8 +1,9 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
-import { afterEach, expect, it, vi } from "vitest"
+import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import EmployeeBenefitsPage from "./EmployeeBenefitsPage"
+import { EntitlementsSection } from "./EntitlementsSection"
 import PlansPage from "./PlansPage"
 import ProvidersPage from "./ProvidersPage"
 import {
@@ -15,6 +16,7 @@ import {
   type BenefitEnrollment,
   type BenefitEnrollmentDependent,
   type BenefitEnrollmentHistory,
+  type BenefitEntitlement,
   type BenefitPlan,
   type BenefitPlanOptions,
   type BenefitProvider,
@@ -31,6 +33,7 @@ vi.mock("@/services/company-context", () => ({
   useCompanyGeneration: () => 0,
 }))
 afterEach(() => vi.restoreAllMocks())
+beforeEach(() => vi.spyOn(benefitsApi, "entitlements").mockResolvedValue([]))
 
 const version = "AAAAAAAAAAAAAAAAAAAAAA=="
 const category: BenefitCategory = {
@@ -60,6 +63,36 @@ const renderPage = (page: React.ReactNode) =>
   render(<QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>
     <MemoryRouter>{page}</MemoryRouter>
   </QueryClientProvider>)
+
+it("displays the entitlement ledger and submits an adjustment with its reason", async () => {
+  const entitlement: BenefitEntitlement = {
+    id: "entitlement", employeeName: "System Administrator", planName: "Medical allowance",
+    enrollmentId: "enrollment", code: "MEDICAL", name: "Medical expenses",
+    unit: 1, periodType: 4, periodAmount: 1000, effectiveFrom: "2026-01-01", effectiveTo: "2026-12-31",
+    prorateByDays: false, allowsCarryover: false, maxCarryoverAmount: 0, carryoverExpiryDays: null,
+    isActive: true, totalAvailable: 800, totalReserved: 100, totalUtilized: 100,
+    periods: [{ id: "period", status: 1, periodStartDate: "2026-01-01", periodEndDate: "2026-12-31",
+      grantedAmount: 1000, carryoverAmount: 0, expiredAmount: 0, availableAmount: 800,
+      reservedAmount: 100, utilizedAmount: 100 }],
+  }
+  vi.mocked(benefitsApi.entitlements).mockResolvedValue([entitlement])
+  const entry = { id: "entry", entryType: 3, amount: 50, effectiveDate: "2026-05-01",
+    sourceReference: null, reason: "Correction" }
+  vi.spyOn(benefitsApi, "entitlementLedger").mockResolvedValue([entry])
+  const adjustment = vi.spyOn(benefitsApi, "adjustEntitlement").mockResolvedValue(entry)
+  renderPage(<EntitlementsSection company="company" enrollments={[]} manage />)
+
+  fireEvent.click(await screen.findByRole("button", { name: "View ledger" }))
+  const dialog = within(await screen.findByRole("dialog"))
+  expect(await dialog.findByText("Correction")).toBeTruthy()
+  fireEvent.change(dialog.getByLabelText("Adjustment amount"), { target: { value: "50" } })
+  fireEvent.change(dialog.getByLabelText("Reason"), { target: { value: "Correction" } })
+  fireEvent.click(dialog.getByRole("button", { name: "Record adjustment" }))
+  expect(await dialog.findByText("Adjustment recorded.")).toBeTruthy()
+  expect(adjustment).toHaveBeenCalledWith("company", entitlement.id, {
+    amount: 50, reason: "Correction", idempotencyKey: expect.any(String),
+  })
+})
 
 it("loads plans, categories and types and publishes a draft plan", async () => {
   vi.spyOn(benefitsApi, "plans").mockResolvedValue([plan])

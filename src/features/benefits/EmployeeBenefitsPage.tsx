@@ -12,6 +12,7 @@ import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { EligibilityBadge, EligibilityReasons } from "./EligibilityDialogs"
 import { BulkEnrollmentDialog, EnrollmentDetailDialog, EnrollmentStatusBadge, NewEnrollmentDialog } from "./EnrollmentDialogs"
+import { EntitlementsSection } from "./EntitlementsSection"
 import {
   PREMIUM_ARRANGEMENTS,
   STATUTORY_PROGRAMS,
@@ -32,6 +33,9 @@ export default function EmployeeBenefitsPage() {
   const readEnrollments = usePermission("benefits.enrollments.read")
   const manageEnrollments = usePermission("benefits.enrollments.manage")
   const readPlans = usePermission("benefits.plans.read")
+  const readEmployees = usePermission("benefits.employees.read")
+  const readEntitlements = usePermission("benefits.entitlements.read")
+  const manageEntitlements = usePermission("benefits.entitlements.manage")
 
   return <div className="space-y-5">
     <PageHeader title="Employee Benefits"
@@ -39,18 +43,23 @@ export default function EmployeeBenefitsPage() {
     {company ? <Workspace key={company + ":" + generation} company={company}
       readMemberships={readMemberships} manageMemberships={manageMemberships && company === writable}
       readEnrollments={readEnrollments} manageEnrollments={manageEnrollments && company === writable}
-      readPlans={readPlans} />
+      readPlans={readPlans} readEmployees={readEmployees} readEntitlements={readEntitlements}
+      manageEntitlements={manageEntitlements && company === writable} />
       : <Alert>Select one company to view employee benefits.</Alert>}
   </div>
 }
 
-function Workspace({ company, readMemberships, manageMemberships, readEnrollments, manageEnrollments, readPlans }: {
+function Workspace({ company, readMemberships, manageMemberships, readEnrollments, manageEnrollments, readPlans,
+  readEmployees, readEntitlements, manageEntitlements }: {
   company: string
   readMemberships: boolean
   manageMemberships: boolean
   readEnrollments: boolean
   manageEnrollments: boolean
   readPlans: boolean
+  readEmployees: boolean
+  readEntitlements: boolean
+  manageEntitlements: boolean
 }) {
   const client = useQueryClient()
   const [eligibilityEmployee, setEligibilityEmployee] = useState<BenefitEmployment | null>(null)
@@ -63,6 +72,7 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
   const employees = useQuery({
     queryKey: employeesKey,
     queryFn: ({ signal }) => api.eligibilityEmployees(company, signal),
+    enabled: readEmployees,
   })
   const memberships = useQuery({
     queryKey: membershipsKey,
@@ -107,7 +117,9 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
             onClick={() => setDetailEnrollment(row)}>Open enrollment</Button> },
         ]} /> : !enrollments.error && <p className="p-4">No benefit enrollments recorded.</p>}
     </DirectorySurface>}
-    <DirectorySurface title="Employees and benefit eligibility" summary="Review active employments and discover eligible published plans.">
+    {readEntitlements && <EntitlementsSection company={company} enrollments={enrollments.data ?? []}
+      manage={manageEntitlements} />}
+    {readEmployees && <DirectorySurface title="Employees and benefit eligibility" summary="Review active employments and discover eligible published plans.">
       {employees.isPending ? <p role="status" className="p-4">Loading employees…</p>
         : employees.data?.length ? <DirectoryRows label="Employee benefits directory" rows={employees.data.map(employee => ({
           ...employee, id: employee.employeeId,
@@ -121,7 +133,7 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
           { key: "actions", label: "Actions", actions: true, cell: row => <Button variant="outline"
             onClick={() => setEligibilityEmployee(row)}>Check eligibility</Button> },
         ]} /> : !employees.error && <p className="p-4">No employees in this company.</p>}
-    </DirectorySurface>
+    </DirectorySurface>}
     {readMemberships && <DirectorySurface title="Statutory memberships"
       summary="Metadata-only tracking linked to Organization government IDs. No contribution amounts or rates are calculated."
       toolbar={manageMemberships && employees.data?.length ? <Button onClick={() => setMembershipEditor(null)}>New membership</Button> : undefined}>
