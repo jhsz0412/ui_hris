@@ -30,9 +30,15 @@ export default function AppLayout({ children }: { children: ReactNode }) {
   const sidebarRef = useRef<HTMLElement>(null)
   const navigationEnabled = !!account && !account.mustChangePassword
   const company = companyIds.length === 1 ? companies?.find(item => item.id === companyId) : undefined
+  const companyName = company?.displayName ?? "AgapayHR"
+  const companyNameSize = companyName.length > 22
+    ? "text-xs leading-tight"
+    : companyName.length > 14
+      ? "text-sm leading-tight"
+      : "text-base"
   const sidebarLogoSize = collapsed
-    ? "h-7 w-auto max-w-24 md:h-6 md:max-w-7 md:group-hover/sidebar:h-7 md:group-hover/sidebar:max-w-24"
-    : "h-8 w-auto max-w-24"
+    ? "h-11 w-auto max-w-28 md:h-8 md:max-w-9 md:group-hover/sidebar:h-11 md:group-hover/sidebar:max-w-28"
+    : "h-11 w-auto max-w-28"
 
   useEffect(() => {
     try { window.localStorage.setItem(collapsedStorageKey, String(collapsed)) } catch { /* Sidebar still works for this session. */ }
@@ -70,23 +76,28 @@ export default function AppLayout({ children }: { children: ReactNode }) {
       <div className="ml-auto flex min-w-0 items-center gap-2"><CompanySwitcher /><ThemeToggle />{account && <AccountMenu />}</div>
     </header>
     {mobileOpen && <div aria-hidden="true" className="fixed inset-0 z-30 bg-overlay md:hidden" onClick={() => setMobileOpen(false)} />}
-    <div aria-hidden="true" className={cn("hidden shrink-0 transition-[width] duration-200 md:block", collapsed ? "w-[68px]" : "w-64")} />
+    <div aria-hidden="true" className={cn("hidden shrink-0 transition-[width] duration-200 md:block", collapsed ? "w-[68px]" : "w-72")} />
     <aside ref={sidebarRef} id="mobile-navigation" aria-label="Application sidebar" className={cn(
-      "group/sidebar fixed inset-y-0 left-0 z-40 flex w-64 shrink-0 flex-col overflow-hidden border-r border-border bg-card text-foreground transition-[transform,width,box-shadow] duration-200 ease-out",
+      "group/sidebar fixed inset-y-0 left-0 z-40 flex w-72 max-w-[calc(100vw-3rem)] shrink-0 flex-col overflow-hidden border-r border-border bg-card text-foreground transition-[transform,width,box-shadow] duration-200 ease-out md:max-w-none",
       mobileOpen ? "translate-x-0" : "-translate-x-full", "md:translate-x-0",
-      collapsed ? "md:w-[68px] md:hover:w-64 md:hover:shadow-lg" : "md:w-64",
+      collapsed ? "md:w-[68px] md:hover:w-72 md:hover:shadow-lg" : "md:w-72",
     )}>
       <div className={cn("flex h-16 items-center border-b border-border bg-primary/5 px-3", collapsed && "md:px-1")}>
-        <div className={cn("flex min-w-0 flex-1 items-center justify-between gap-2", collapsed && "md:gap-0.5 md:group-hover/sidebar:gap-2")}>
-          <div className={cn("flex min-w-0 items-center gap-2", collapsed && "md:gap-0.5 md:group-hover/sidebar:gap-2")}>
+        <div className={cn("flex min-w-0 flex-1 items-center justify-between gap-2", collapsed && "md:justify-center md:gap-0.5 md:group-hover/sidebar:justify-between md:group-hover/sidebar:gap-2")}>
+          <span aria-hidden="true" className={cn("hidden size-8 shrink-0 md:block", collapsed && "md:hidden md:group-hover/sidebar:block")} />
+          <div className={cn("flex min-w-0 flex-1 items-center justify-center gap-2", collapsed && "md:flex-none md:gap-0.5 md:group-hover/sidebar:flex-1 md:group-hover/sidebar:gap-2")}>
             {company?.logoUrl
               ? <CompanyLogo logoUrl={company.logoUrl} name={company.displayName} className={cn("shrink-0 rounded-[10px] bg-card object-contain", sidebarLogoSize)} />
-              : <img src="/AgapayLogo.png" alt="AgapayHR" className={cn("w-auto shrink-0 rounded-[10px] object-contain", collapsed ? "h-7 md:h-6 md:group-hover/sidebar:h-7" : "h-8")} />}
-            <strong className={cn("min-w-0 truncate text-lg font-bold text-primary", collapsed && "md:hidden md:group-hover/sidebar:inline")}>{company?.displayName ?? "AgapayHR"}</strong>
+              : <img src="/AgapayLogo.png" alt="AgapayHR" className={cn("w-auto shrink-0 rounded-[10px] object-contain", collapsed ? "h-11 md:h-8 md:group-hover/sidebar:h-11" : "h-11")} />}
+            <span className={cn("min-w-0", collapsed && "md:hidden md:group-hover/sidebar:block")}>
+              <strong className={cn("line-clamp-2 text-center font-bold text-primary", companyNameSize)}>{companyName}</strong>
+            </span>
           </div>
-          <CompanySwitcher compact={collapsed} />
-          <Button ref={closeButtonRef} type="button" variant="ghost" size="icon-sm" className="ml-auto shrink-0 text-muted-foreground hover:bg-surface-hover md:hidden"
-            aria-label="Close navigation" onClick={() => setMobileOpen(false)}><X /></Button>
+          <div className="flex shrink-0 items-center gap-1">
+            <CompanySwitcher compact={collapsed} />
+            <Button ref={closeButtonRef} type="button" variant="ghost" size="icon-sm" className="shrink-0 text-muted-foreground hover:bg-surface-hover md:hidden"
+              aria-label="Close navigation" onClick={() => setMobileOpen(false)}><X /></Button>
+          </div>
         </div>
       </div>
       <SidebarNavigation enabled={navigationEnabled} collapsed={collapsed} onNavigate={() => setMobileOpen(false)} />
