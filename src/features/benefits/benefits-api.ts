@@ -32,6 +32,15 @@ export type BenefitProvider = {
   rowVersion: string
 }
 export type BenefitContributionRule = { type: number; value: number }
+export type BenefitEligibilityRules = {
+  departmentIds: string[]
+  positionIds: string[]
+  employmentTypeIds: string[]
+  employmentStatusIds: string[]
+  minimumTenureDays: number
+  requiresRegularization: boolean
+  waitingPeriodDays: number
+}
 export type BenefitPlanDefinition = {
   name: string
   description: string | null
@@ -49,6 +58,7 @@ export type BenefitPlanDefinition = {
   requiresApproval: boolean
   policyReference: string | null
   notes: string | null
+  eligibility?: BenefitEligibilityRules | null
 }
 export type BenefitPlan = {
   id: string
@@ -72,6 +82,111 @@ export type BenefitPlanOptions = {
   types: BenefitType[]
   providers: BenefitProvider[]
 }
+export type BenefitChoice = { id: string; name: string; code: string | null }
+export type BenefitDirectoryOptions = {
+  departments: BenefitChoice[]
+  positions: BenefitChoice[]
+  employmentTypes: BenefitChoice[]
+  employmentStatuses: BenefitChoice[]
+}
+export type BenefitEmployment = {
+  employeeId: string
+  companyId: string
+  employeeNumber: string
+  fullName: string
+  departmentId: string
+  departmentName: string
+  positionId: string
+  positionName: string
+  employmentTypeId: string
+  employmentTypeCode: string
+  employmentTypeName: string
+  employmentStatusId: string
+  employmentStatusName: string
+  statusAllowsAccess: boolean
+  originalHireDate: string
+  currentEmploymentStartDate: string
+  regularizationDate: string | null
+  isArchived: boolean
+  separationDate: string | null
+}
+export type BenefitEligibilityResult = {
+  eligible: boolean
+  reasons: string[]
+  eligibleDate: string | null
+  earliestCoverageDate: string | null
+  waitingPeriodDays: number
+  exceptionApplied: string | null
+}
+export type BenefitEligibilityPreviewItem = {
+  employment: BenefitEmployment
+  result: BenefitEligibilityResult
+}
+export type BenefitEligibilityPreview = {
+  planId: string
+  planCode: string
+  planName: string
+  planStatus: number
+  asOf: string
+  waitingPeriodDays: number
+  items: BenefitEligibilityPreviewItem[]
+}
+export type BenefitEligiblePlan = {
+  plan: BenefitPlan
+  eligibility: BenefitEligibilityResult
+}
+export type BenefitEligibilityException = {
+  id: string
+  planId: string
+  employeeId: string
+  employeeName: string
+  employeeNumber: string
+  exceptionType: number
+  effectiveFrom: string
+  effectiveTo: string | null
+  reason: string
+  isActive: boolean
+  createdAtUtc: string
+  updatedAtUtc: string | null
+  rowVersion: string
+}
+export type BenefitEligibilityExceptionInput = {
+  employeeId: string
+  exceptionType: number
+  effectiveFrom: string
+  effectiveTo: string | null
+  reason: string
+  isActive: boolean
+}
+export type BenefitStatutoryMembership = {
+  id: string
+  employeeId: string
+  employeeName: string
+  employeeNumber: string
+  program: number
+  governmentIdentificationId: string | null
+  governmentIdNumber: string | null
+  governmentIdMasked: string | null
+  governmentIdExpiry: string | null
+  verificationStatus: number
+  registrationReference: string | null
+  registrationDate: string | null
+  employerCoverageContext: string | null
+  documentReference: string | null
+  notes: string | null
+  verifiedAtUtc: string | null
+  verifiedByUserId: string | null
+  rowVersion: string
+}
+export type BenefitStatutoryMembershipUpdate = {
+  verificationStatus: number
+  registrationReference: string | null
+  registrationDate: string | null
+  employerCoverageContext: string | null
+  documentReference: string | null
+  notes: string | null
+  rowVersion: string
+}
 
 export const PLAN_STATUS_LABELS = ["", "Draft", "Published", "Inactive"]
 export const ADMINISTRATION_METHODS: Record<number, string> = {
@@ -92,6 +207,22 @@ export const CONTRIBUTION_TYPES: Record<number, string> = {
   0: "None",
   1: "Fixed amount",
   2: "Percentage of basic salary",
+}
+export const EXCEPTION_TYPES: Record<number, string> = {
+  1: "Allow",
+  2: "Deny",
+}
+export const STATUTORY_PROGRAMS: Record<number, string> = {
+  1: "SSS",
+  2: "PhilHealth",
+  3: "Pag-IBIG",
+  4: "ECC",
+}
+export const VERIFICATION_STATUSES: Record<number, string> = {
+  1: "Unverified",
+  2: "Pending",
+  3: "Verified",
+  4: "Needs correction",
 }
 
 const root = "/api/benefits"
@@ -125,4 +256,29 @@ export const benefitsApi = {
     read<BenefitProvider[]>(companyId, "/providers", signal),
   saveProvider: (companyId: string, input: Omit<BenefitProvider, "id" | "rowVersion">, provider?: BenefitProvider) =>
     save<BenefitProvider>(companyId, "/providers", provider?.id, { ...input, rowVersion: provider?.rowVersion }),
+  eligibilityOptions: (companyId: string, signal: AbortSignal) =>
+    read<BenefitDirectoryOptions>(companyId, "/eligibility/options", signal),
+  eligibilityEmployees: (companyId: string, signal: AbortSignal) =>
+    read<BenefitEmployment[]>(companyId, "/eligibility/employees", signal),
+  preview: (companyId: string, planId: string, asOf: string, signal: AbortSignal) =>
+    read<BenefitEligibilityPreview>(companyId, "/plans/" + planId + "/preview?asOf=" + encodeURIComponent(asOf), signal),
+  eligiblePlans: (companyId: string, employeeId: string, signal: AbortSignal) =>
+    read<BenefitEligiblePlan[]>(companyId, "/eligibility/employees/" + employeeId, signal),
+  exceptions: (companyId: string, planId: string, signal: AbortSignal) =>
+    read<BenefitEligibilityException[]>(companyId, "/plans/" + planId + "/exceptions", signal),
+  saveException: (companyId: string, planId: string, input: BenefitEligibilityExceptionInput,
+    exception?: BenefitEligibilityException) =>
+    save<BenefitEligibilityException>(companyId, "/plans/" + planId + "/exceptions", exception?.id,
+      { ...input, rowVersion: exception?.rowVersion }),
+  memberships: (companyId: string, employeeId: string | undefined, signal: AbortSignal) =>
+    read<BenefitStatutoryMembership[]>(companyId,
+      "/memberships" + (employeeId ? "?employeeId=" + employeeId : ""), signal),
+  createMembership: (companyId: string, employeeId: string, program: number) =>
+    apiRequest<BenefitStatutoryMembership>(root + "/memberships", {
+      companyId, method: "POST", body: { employeeId, program },
+    }),
+  updateMembership: (companyId: string, id: string, input: BenefitStatutoryMembershipUpdate) =>
+    apiRequest<BenefitStatutoryMembership>(root + "/memberships/" + id, {
+      companyId, method: "PUT", body: input,
+    }),
 }

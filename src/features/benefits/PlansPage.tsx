@@ -8,6 +8,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { CategoryEditor, TypeEditor } from "./BenefitReferences"
+import { EligibilityExceptionsDialog, EligibilityPreviewDialog } from "./EligibilityDialogs"
 import { PlanEditor, RevisionSummary } from "./PlanEditor"
 import {
   ADMINISTRATION_METHODS,
@@ -15,11 +16,15 @@ import {
   benefitsApi as api,
   type BenefitCategory,
   type BenefitPlan,
+  type BenefitPlanDefinition,
+  type BenefitPlanOptions,
   type BenefitType,
 } from "./benefits-api"
 
 type Editor =
   | { kind: "plan"; record?: BenefitPlan; readOnly?: boolean }
+  | { kind: "preview"; record: BenefitPlan }
+  | { kind: "exceptions"; record: BenefitPlan }
   | { kind: "history"; record: BenefitPlan }
   | { kind: "category"; record?: BenefitCategory }
   | { kind: "type"; record?: BenefitType }
@@ -30,15 +35,23 @@ export default function PlansPage() {
   const generation = useCompanyGeneration()
   const writable = useWriteCompanyId()
   const manage = usePermission("benefits.plans.manage")
+  const employeesRead = usePermission("benefits.employees.read")
+  const employeesManage = usePermission("benefits.employees.manage")
 
   return <div className="space-y-5">
     <PageHeader title="Benefit Plans" description="Configure company benefit categories, types, plans and published revisions." />
-    {company ? <Workspace key={company + ":" + generation} company={company} manage={manage && company === writable} />
+    {company ? <Workspace key={company + ":" + generation} company={company} manage={manage && company === writable}
+      employeesRead={employeesRead} employeesManage={employeesManage && company === writable} />
       : <Alert>Select one company to view its benefit plans.</Alert>}
   </div>
 }
 
-function Workspace({ company, manage }: { company: string; manage: boolean }) {
+function Workspace({ company, manage, employeesRead, employeesManage }: {
+  company: string
+  manage: boolean
+  employeesRead: boolean
+  employeesManage: boolean
+}) {
   const [editor, setEditor] = useState<Editor | null>(null)
   const client = useQueryClient()
   const key = ["benefits", company, "plans"]
@@ -77,6 +90,8 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
             <Button variant="outline" onClick={() => setEditor({ kind: "plan", record: row, readOnly: !manage })}>
               {manage ? "Edit" : "View"}
             </Button>
+            <Button variant="outline" onClick={() => setEditor({ kind: "preview", record: row })}>Preview eligibility</Button>
+            {employeesRead && <Button variant="outline" onClick={() => setEditor({ kind: "exceptions", record: row })}>Exceptions</Button>}
             {row.publishedRevision > 0 && <Button variant="outline" onClick={() => setEditor({ kind: "history", record: row })}>History</Button>}
             {manage && row.status === 1 && <Button disabled={status.isPending} onClick={() => status.mutate({ plan: row, action: "publish" })}>Publish</Button>}
             {manage && row.status !== 3 && <Button variant="outline" disabled={status.isPending}
@@ -108,12 +123,16 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
     </DirectorySurface>
     {editor?.kind === "plan" && <Dialog title={editor.record?.definition.name ?? "New benefit plan"} size="xl" onClose={() => setEditor(null)}>
       {options.error ? <Alert variant="destructive">{options.error.message}</Alert>
-        : options.data ? <PlanEditor plan={editor.record} options={options.data} readOnly={editor.readOnly}
-          save={async (code, definition) => {
+        : options.data ? <PlanEditorBody company={company} plan={editor.record} options={options.data}
+          readOnly={editor.readOnly} save={async (code, definition) => {
             await api.savePlan(company, code, definition, editor.record)
             await closeAndRefresh()
           }} /> : <p role="status">Loading plan options…</p>}
     </Dialog>}
+    {editor?.kind === "preview" && <EligibilityPreviewDialog company={company} plan={editor.record}
+      onClose={() => setEditor(null)} />}
+    {editor?.kind === "exceptions" && <EligibilityExceptionsDialog company={company} plan={editor.record}
+      manage={employeesManage} onClose={() => setEditor(null)} />}
     {editor?.kind === "history" && <Dialog title="Published revisions" size="lg" onClose={() => setEditor(null)}>
       <RevisionHistory company={company} record={editor.record} options={options.data} />
     </Dialog>}
@@ -130,6 +149,22 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
       }} />
     </Dialog>}
   </>
+}
+
+function PlanEditorBody({ company, plan, options, readOnly, save }: {
+  company: string
+  plan?: BenefitPlan
+  options: BenefitPlanOptions
+  readOnly?: boolean
+  save: (code: string, definition: BenefitPlanDefinition) => Promise<void>
+}) {
+  const directory = useQuery({
+    queryKey: ["benefits", company, "eligibility-options"],
+    queryFn: ({ signal }) => api.eligibilityOptions(company, signal),
+  })
+  if (directory.error) return <Alert variant="destructive">{directory.error.message}</Alert>
+  if (directory.isPending) return <p role="status">Loading eligibility options…</p>
+  return <PlanEditor plan={plan} options={options} directory={directory.data} readOnly={readOnly} save={save} />
 }
 
 function RevisionHistory({ company, record, options }: {

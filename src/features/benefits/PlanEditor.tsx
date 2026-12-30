@@ -9,6 +9,9 @@ import {
   ADMINISTRATION_METHODS,
   CONTRIBUTION_TYPES,
   PROVIDER_KINDS,
+  type BenefitChoice,
+  type BenefitDirectoryOptions,
+  type BenefitEligibilityRules,
   type BenefitPlan,
   type BenefitPlanDefinition,
   type BenefitPlanOptions,
@@ -16,6 +19,18 @@ import {
 } from "./benefits-api"
 
 const today = () => new Date().toISOString().slice(0, 10)
+
+function emptyEligibility(): BenefitEligibilityRules {
+  return {
+    departmentIds: [],
+    positionIds: [],
+    employmentTypeIds: [],
+    employmentStatusIds: [],
+    minimumTenureDays: 0,
+    requiresRegularization: false,
+    waitingPeriodDays: 0,
+  }
+}
 
 function emptyPlanDefinition(): BenefitPlanDefinition {
   return {
@@ -35,7 +50,41 @@ function emptyPlanDefinition(): BenefitPlanDefinition {
     requiresApproval: false,
     policyReference: "",
     notes: "",
+    eligibility: emptyEligibility(),
   }
+}
+
+function EligibilitySummary({ eligibility }: { eligibility?: BenefitEligibilityRules | null }) {
+  const rules = eligibility ?? emptyEligibility()
+  const restrictions = [
+    rules.departmentIds.length ? `${rules.departmentIds.length} department(s)` : null,
+    rules.positionIds.length ? `${rules.positionIds.length} position(s)` : null,
+    rules.employmentTypeIds.length ? `${rules.employmentTypeIds.length} employment type(s)` : null,
+    rules.employmentStatusIds.length ? `${rules.employmentStatusIds.length} employment status(es)` : null,
+  ].filter(Boolean)
+  return <div className="rounded-lg border border-border bg-muted/20 p-3 text-sm">
+    <p className="font-medium">Eligibility</p>
+    <p>{restrictions.length ? "Restricted to " + restrictions.join(", ") : "Open to all active employments"}</p>
+    <p>Minimum tenure {rules.minimumTenureDays} day(s) · Regularization {rules.requiresRegularization ? "required" : "not required"} · Waiting period {rules.waitingPeriodDays} day(s)</p>
+  </div>
+}
+
+function EligibilityChoiceGroup({ title, choices, selected, change }: {
+  title: string
+  choices: BenefitChoice[]
+  selected: string[]
+  change: (selected: string[]) => void
+}) {
+  return <fieldset className="space-y-2 rounded-lg border border-border p-3">
+    <legend className="px-1 text-sm font-medium">{title}</legend>
+    {choices.length ? <div className="grid max-h-36 gap-2 overflow-y-auto sm:grid-cols-2">
+      {choices.map(choice => <label key={choice.id} className="flex items-center gap-2 text-sm">
+        <Checkbox checked={selected.includes(choice.id)} onChange={event => change(event.target.checked
+          ? [...selected, choice.id] : selected.filter(id => id !== choice.id))} />
+        {choice.name}
+      </label>)}
+    </div> : <p className="text-sm text-muted-foreground">No options available.</p>}
+  </fieldset>
 }
 
 function ChoiceField({ label, value, choices, required, placeholder = "Select…", change }: {
@@ -98,19 +147,27 @@ function PlanSummary({ definition, category, type, provider }: {
       : "not allowed"} · Approval {definition.requiresApproval ? "required" : "not required"}</p>
     {definition.policyReference && <p>Policy reference {definition.policyReference}</p>}
     {definition.notes && <p className="text-muted-foreground">{definition.notes}</p>}
+    <EligibilitySummary eligibility={definition.eligibility} />
   </div>
 }
 
-export function PlanEditor({ plan, options, save, readOnly }: {
+export function PlanEditor({ plan, options, directory, save, readOnly }: {
   plan?: BenefitPlan
   options: BenefitPlanOptions
+  directory?: BenefitDirectoryOptions
   save?: (code: string, definition: BenefitPlanDefinition) => Promise<void>
   readOnly?: boolean
 }) {
   const [code, setCode] = useState(plan?.code ?? "")
-  const [draft, setDraft] = useState<BenefitPlanDefinition>(plan?.definition ?? emptyPlanDefinition())
+  const [draft, setDraft] = useState<BenefitPlanDefinition>(() => {
+    const source = plan?.definition ?? emptyPlanDefinition()
+    return { ...source, eligibility: source.eligibility ?? emptyEligibility() }
+  })
   const mutation = useMutation({ mutationFn: () => save!(code, draft) })
   const update = (changes: Partial<BenefitPlanDefinition>) => setDraft(current => ({ ...current, ...changes }))
+  const eligibility = draft.eligibility ?? emptyEligibility()
+  const updateEligibility = (changes: Partial<BenefitEligibilityRules>) =>
+    update({ eligibility: { ...eligibility, ...changes } })
   const category = options.categories.find(item => item.id === draft.categoryId)
   const type = options.types.find(item => item.id === draft.benefitTypeId)
   const provider = options.providers.find(item => item.id === draft.providerId)
@@ -160,6 +217,36 @@ export function PlanEditor({ plan, options, save, readOnly }: {
         <label className="flex items-center gap-2"><Checkbox checked={draft.requiresApproval}
           onChange={e => update({ requiresApproval: e.target.checked })} />Require Centralized Approvals</label>
       </div>
+      <section className="space-y-3 rounded-xl border border-border p-4">
+        <div>
+          <h3 className="font-medium">Eligibility criteria</h3>
+          <p className="text-sm text-muted-foreground">Leave a list empty to allow all values. Waiting period applies after the latest eligibility date.</p>
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <EligibilityChoiceGroup title="Departments" choices={directory?.departments ?? []}
+            selected={eligibility.departmentIds}
+            change={departmentIds => updateEligibility({ departmentIds })} />
+          <EligibilityChoiceGroup title="Positions" choices={directory?.positions ?? []}
+            selected={eligibility.positionIds}
+            change={positionIds => updateEligibility({ positionIds })} />
+          <EligibilityChoiceGroup title="Employment types" choices={directory?.employmentTypes ?? []}
+            selected={eligibility.employmentTypeIds}
+            change={employmentTypeIds => updateEligibility({ employmentTypeIds })} />
+          <EligibilityChoiceGroup title="Employment statuses" choices={directory?.employmentStatuses ?? []}
+            selected={eligibility.employmentStatusIds}
+            change={employmentStatusIds => updateEligibility({ employmentStatusIds })} />
+        </div>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="grid gap-1">Minimum tenure (days)
+            <Input type="number" min="0" max="36500" step="1" value={eligibility.minimumTenureDays}
+              onChange={e => updateEligibility({ minimumTenureDays: Number(e.target.value) })} /></label>
+          <label className="grid gap-1">Waiting period (days)
+            <Input type="number" min="0" max="365" step="1" value={eligibility.waitingPeriodDays}
+              onChange={e => updateEligibility({ waitingPeriodDays: Number(e.target.value) })} /></label>
+        </div>
+        <label className="flex items-center gap-2"><Checkbox checked={eligibility.requiresRegularization}
+          onChange={e => updateEligibility({ requiresRegularization: e.target.checked })} />Require regularization</label>
+      </section>
       <Button type="submit" disabled={mutation.isPending}>Save draft</Button>
     </fieldset>
   </form>

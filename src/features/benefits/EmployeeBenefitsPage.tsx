@@ -1,0 +1,243 @@
+import { useState } from "react"
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
+import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
+import { Alert } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { Button } from "@/components/ui/button"
+import Dialog from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { PageHeader } from "@/components/ui/page-header"
+import { Select } from "@/components/ui/select"
+import { usePermission } from "@/features/auth/hooks/use-account"
+import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
+import { EligibilityBadge, EligibilityReasons } from "./EligibilityDialogs"
+import {
+  STATUTORY_PROGRAMS,
+  VERIFICATION_STATUSES,
+  benefitsApi as api,
+  type BenefitEmployment,
+  type BenefitStatutoryMembership,
+} from "./benefits-api"
+
+export default function EmployeeBenefitsPage() {
+  const ids = useCompanyIds()
+  const company = ids.length === 1 ? ids[0] : undefined
+  const generation = useCompanyGeneration()
+  const writable = useWriteCompanyId()
+  const readMemberships = usePermission("benefits.memberships.read")
+  const manageMemberships = usePermission("benefits.memberships.manage")
+
+  return <div className="space-y-5">
+    <PageHeader title="Employee Benefits"
+      description="Check employee plan eligibility and maintain statutory membership verification metadata." />
+    {company ? <Workspace key={company + ":" + generation} company={company}
+      readMemberships={readMemberships} manageMemberships={manageMemberships && company === writable} />
+      : <Alert>Select one company to view employee benefits.</Alert>}
+  </div>
+}
+
+function Workspace({ company, readMemberships, manageMemberships }: {
+  company: string
+  readMemberships: boolean
+  manageMemberships: boolean
+}) {
+  const client = useQueryClient()
+  const [eligibilityEmployee, setEligibilityEmployee] = useState<BenefitEmployment | null>(null)
+  const [membershipEditor, setMembershipEditor] = useState<BenefitStatutoryMembership | null | undefined>(undefined)
+  const employeesKey = ["benefits", company, "eligibility-employees"]
+  const membershipsKey = ["benefits", company, "memberships"]
+  const employees = useQuery({
+    queryKey: employeesKey,
+    queryFn: ({ signal }) => api.eligibilityEmployees(company, signal),
+  })
+  const memberships = useQuery({
+    queryKey: membershipsKey,
+    queryFn: ({ signal }) => api.memberships(company, undefined, signal),
+    enabled: readMemberships,
+  })
+  const refreshMemberships = () => client.invalidateQueries({ queryKey: ["benefits", company] })
+  const error = employees.error || memberships.error
+  return <>
+    {error && <Alert variant="destructive">{error.message}</Alert>}
+    <DirectorySurface title="Employees and benefit eligibility" summary="Review active employments and discover eligible published plans.">
+      {employees.isPending ? <p role="status" className="p-4">Loading employees…</p>
+        : employees.data?.length ? <DirectoryRows label="Employee benefits directory" rows={employees.data.map(employee => ({
+          ...employee, id: employee.employeeId,
+        }))} columns={[
+          { key: "employee", label: "Employee", primary: true, cell: row => <>
+            {row.fullName}<div className="text-muted-foreground">{row.employeeNumber}</div></> },
+          { key: "department", label: "Department", cell: row => row.departmentName || "—" },
+          { key: "position", label: "Position", cell: row => row.positionName || "—" },
+          { key: "type", label: "Employment type", cell: row => row.employmentTypeName || "—" },
+          { key: "status", label: "Status", cell: row => row.employmentStatusName || "—" },
+          { key: "actions", label: "Actions", actions: true, cell: row => <Button variant="outline"
+            onClick={() => setEligibilityEmployee(row)}>Check eligibility</Button> },
+        ]} /> : !employees.error && <p className="p-4">No employees in this company.</p>}
+    </DirectorySurface>
+    {readMemberships && <DirectorySurface title="Statutory memberships"
+      summary="Metadata-only tracking linked to Organization government IDs. No contribution amounts or rates are calculated."
+      toolbar={manageMemberships && employees.data?.length ? <Button onClick={() => setMembershipEditor(null)}>New membership</Button> : undefined}>
+      {memberships.isPending ? <p role="status" className="p-4">Loading statutory memberships…</p>
+        : memberships.data?.length ? <DirectoryRows label="Statutory memberships" rows={memberships.data} columns={[
+          { key: "employee", label: "Employee", primary: true, cell: row => <>
+            {row.employeeName}<div className="text-muted-foreground">{row.employeeNumber}</div></> },
+          { key: "program", label: "Program", cell: row => STATUTORY_PROGRAMS[row.program] ?? "—" },
+          { key: "governmentId", label: "Government ID", cell: row => <GovernmentIdCell membership={row} /> },
+          { key: "verification", label: "Verification", cell: row => <Badge variant="muted">
+            {VERIFICATION_STATUSES[row.verificationStatus] ?? "Unknown"}</Badge> },
+          { key: "reference", label: "Registration reference", cell: row => row.registrationReference ?? "—" },
+          { key: "actions", label: "Actions", actions: true, cell: row => manageMemberships && <Button variant="outline"
+            onClick={() => setMembershipEditor(row)}>Edit membership</Button> },
+        ]} /> : !memberships.error && <p className="p-4">No statutory memberships recorded.</p>}
+    </DirectorySurface>}
+    {eligibilityEmployee && <Dialog title={"Eligible plans · " + eligibilityEmployee.fullName} size="lg"
+      onClose={() => setEligibilityEmployee(null)}>
+      <EmployeeEligibility company={company} employee={eligibilityEmployee} />
+    </Dialog>}
+    {membershipEditor !== undefined && <Dialog title={membershipEditor
+      ? membershipEditor.employeeName + " · " + (STATUTORY_PROGRAMS[membershipEditor.program] ?? "Membership")
+      : "New statutory membership"} size="lg" onClose={() => setMembershipEditor(undefined)}>
+      {membershipEditor ? <MembershipEditor company={company} membership={membershipEditor}
+        saved={async () => { setMembershipEditor(undefined); await refreshMemberships() }} />
+        : <NewMembership company={company} employees={employees.data ?? []}
+          saved={async () => { setMembershipEditor(undefined); await refreshMemberships() }} />}
+    </Dialog>}
+  </>
+}
+
+function GovernmentIdCell({ membership }: { membership: BenefitStatutoryMembership }) {
+  const [revealed, setRevealed] = useState(false)
+  const display = revealed && membership.governmentIdNumber
+    ? membership.governmentIdNumber : membership.governmentIdMasked ?? membership.governmentIdNumber
+  if (!display) return <>Not linked</>
+  return <div className="flex flex-wrap items-center gap-2">
+    <span>{display}</span>
+    {membership.governmentIdNumber && <Button variant="outline"
+      aria-label={(revealed ? "Hide" : "Reveal") + " government ID for " + membership.employeeName}
+      onClick={() => setRevealed(value => !value)}>{revealed ? "Hide" : "Reveal"}</Button>}
+  </div>
+}
+
+function EmployeeEligibility({ company, employee }: { company: string; employee: BenefitEmployment }) {
+  const plans = useQuery({
+    queryKey: ["benefits", company, "eligibility", employee.employeeId],
+    queryFn: ({ signal }) => api.eligiblePlans(company, employee.employeeId, signal),
+  })
+  if (plans.error) return <Alert variant="destructive">{plans.error.message}</Alert>
+  if (plans.isPending) return <p role="status">Loading eligible plans…</p>
+  if (!plans.data.length) return <p>No published benefit plans are available for this company.</p>
+  return <div className="space-y-3">
+    <p className="text-sm text-muted-foreground">{employee.employeeNumber} · {employee.departmentName}
+      {" · "}{employee.employmentTypeName} · {employee.employmentStatusName}</p>
+    <ul aria-label="Employee eligible plans" className="divide-y divide-border rounded-lg border border-border">
+      {plans.data.map(item => <li key={item.plan.id} className="space-y-2 p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <p className="font-medium">{item.plan.definition.name}</p>
+            <p className="text-sm text-muted-foreground">{item.plan.code}</p>
+          </div>
+          <EligibilityBadge result={item.eligibility} />
+        </div>
+        <EligibilityReasons result={item.eligibility} />
+      </li>)}
+    </ul>
+  </div>
+}
+
+function NewMembership({ company, employees, saved }: {
+  company: string
+  employees: BenefitEmployment[]
+  saved: () => Promise<void>
+}) {
+  const [employeeId, setEmployeeId] = useState("")
+  const [program, setProgram] = useState(1)
+  const mutation = useMutation({
+    mutationFn: () => api.createMembership(company, employeeId, program),
+    onSuccess: saved,
+  })
+  return <form className="space-y-4" onSubmit={event => { event.preventDefault(); mutation.mutate() }}>
+    {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
+    <fieldset className="space-y-3" disabled={mutation.isPending}>
+      <label className="grid gap-1">Employee
+        <Select required value={employeeId} onChange={event => setEmployeeId(event.target.value)}>
+          <option value="">Select employee…</option>
+          {employees.map(employee => <option key={employee.employeeId} value={employee.employeeId}>
+            {employee.fullName} ({employee.employeeNumber})
+          </option>)}
+        </Select>
+      </label>
+      <label className="grid gap-1">Statutory program
+        <Select value={program} onChange={event => setProgram(Number(event.target.value))}>
+          {Object.entries(STATUTORY_PROGRAMS).map(([value, label]) =>
+            <option key={value} value={value}>{label}</option>)}
+        </Select>
+      </label>
+      <p className="text-sm text-muted-foreground">The government ID is linked from the employee's Organization profile when one exists. Verification metadata is maintained after creation.</p>
+      <Button type="submit" disabled={mutation.isPending}>Create membership</Button>
+    </fieldset>
+  </form>
+}
+
+function MembershipEditor({ company, membership, saved }: {
+  company: string
+  membership: BenefitStatutoryMembership
+  saved: () => Promise<void>
+}) {
+  const [verificationStatus, setVerificationStatus] = useState(membership.verificationStatus)
+  const [registrationReference, setRegistrationReference] = useState(membership.registrationReference ?? "")
+  const [registrationDate, setRegistrationDate] = useState(membership.registrationDate ?? "")
+  const [employerCoverageContext, setEmployerCoverageContext] = useState(membership.employerCoverageContext ?? "")
+  const [documentReference, setDocumentReference] = useState(membership.documentReference ?? "")
+  const [notes, setNotes] = useState(membership.notes ?? "")
+  const mutation = useMutation({
+    mutationFn: () => api.updateMembership(company, membership.id, {
+      verificationStatus,
+      registrationReference: registrationReference || null,
+      registrationDate: registrationDate || null,
+      employerCoverageContext: employerCoverageContext || null,
+      documentReference: documentReference || null,
+      notes: notes || null,
+      rowVersion: membership.rowVersion,
+    }),
+    onSuccess: saved,
+  })
+  return <form className="space-y-4" onSubmit={event => { event.preventDefault(); mutation.mutate() }}>
+    {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
+    <div className="rounded-lg border border-border p-3 text-sm">
+      <p>Employee: {membership.employeeName} ({membership.employeeNumber})</p>
+      <p>Program: {STATUTORY_PROGRAMS[membership.program] ?? "—"}</p>
+      <p>Linked government ID: {membership.governmentIdMasked ?? "Not linked"}</p>
+      {membership.verifiedAtUtc && <p>Verified {new Date(membership.verifiedAtUtc).toLocaleString()}</p>}
+    </div>
+    <fieldset className="space-y-3" disabled={mutation.isPending}>
+      <div className="grid gap-3 sm:grid-cols-2">
+        <label className="grid gap-1">Verification status
+          <Select value={verificationStatus} onChange={event => setVerificationStatus(Number(event.target.value))}>
+            {Object.entries(VERIFICATION_STATUSES).map(([value, label]) =>
+              <option key={value} value={value}>{label}</option>)}
+          </Select>
+        </label>
+        <label className="grid gap-1">Registration reference
+          <Input maxLength={100} value={registrationReference}
+            onChange={event => setRegistrationReference(event.target.value)} />
+        </label>
+        <label className="grid gap-1">Registration date
+          <Input type="date" value={registrationDate}
+            onChange={event => setRegistrationDate(event.target.value)} />
+        </label>
+        <label className="grid gap-1">Document reference
+          <Input maxLength={300} value={documentReference}
+            onChange={event => setDocumentReference(event.target.value)} />
+        </label>
+        <label className="grid gap-1 sm:col-span-2">Employer coverage context
+          <Input maxLength={500} value={employerCoverageContext}
+            onChange={event => setEmployerCoverageContext(event.target.value)} />
+        </label>
+        <label className="grid gap-1 sm:col-span-2">Notes
+          <Input maxLength={1000} value={notes} onChange={event => setNotes(event.target.value)} />
+        </label>
+      </div>
+      <Button type="submit" disabled={mutation.isPending}>Save membership</Button>
+    </fieldset>
+  </form>
+}

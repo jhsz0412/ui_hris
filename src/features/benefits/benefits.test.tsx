@@ -1,15 +1,20 @@
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, expect, it, vi } from "vitest"
+import EmployeeBenefitsPage from "./EmployeeBenefitsPage"
 import PlansPage from "./PlansPage"
 import ProvidersPage from "./ProvidersPage"
 import {
   benefitsApi,
   type BenefitCategory,
+  type BenefitDirectoryOptions,
+  type BenefitEligibilityPreview,
+  type BenefitEmployment,
   type BenefitPlan,
   type BenefitPlanOptions,
   type BenefitProvider,
+  type BenefitStatutoryMembership,
   type BenefitType,
 } from "./benefits-api"
 
@@ -120,4 +125,141 @@ it("creates benefit categories and types from the plans workspace", async () => 
   await waitFor(() => expect(saveType).toHaveBeenCalledWith("company", expect.objectContaining({
     code: "ALLOWANCE", name: "Allowance", administrationMethod: 1, isActive: true,
   }), undefined))
+})
+
+const directory: BenefitDirectoryOptions = {
+  departments: [{ id: "dept", name: "Administration", code: "ADMIN" }],
+  positions: [{ id: "position", name: "Manager", code: "MANAGER" }],
+  employmentTypes: [{ id: "perm", name: "Permanent", code: "PERMANENT" }],
+  employmentStatuses: [{ id: "active", name: "Active", code: "ACTIVE" }],
+}
+const employment: BenefitEmployment = {
+  employeeId: "employee-1", companyId: "company", employeeNumber: "ADMIN-001",
+  fullName: "System Administrator", departmentId: "dept", departmentName: "Administration",
+  positionId: "position", positionName: "Manager", employmentTypeId: "perm",
+  employmentTypeCode: "PERMANENT", employmentTypeName: "Permanent", employmentStatusId: "active",
+  employmentStatusName: "Active", statusAllowsAccess: true, originalHireDate: "2020-01-01",
+  currentEmploymentStartDate: "2020-01-01", regularizationDate: null, isArchived: false, separationDate: null,
+}
+
+it("configures eligibility criteria and previews eligibility and exceptions", async () => {
+  vi.spyOn(benefitsApi, "plans").mockResolvedValue([plan])
+  vi.spyOn(benefitsApi, "planOptions").mockResolvedValue(options)
+  vi.spyOn(benefitsApi, "eligibilityOptions").mockResolvedValue(directory)
+  vi.spyOn(benefitsApi, "eligibilityEmployees").mockResolvedValue([employment])
+  const savePlan = vi.spyOn(benefitsApi, "savePlan").mockResolvedValue(plan)
+  const preview: BenefitEligibilityPreview = {
+    planId: "plan", planCode: "HMO-STARTER", planName: "Starter HMO", planStatus: 2, asOf: "2026-01-15",
+    waitingPeriodDays: 15, items: [{
+      employment,
+      result: {
+        eligible: true, reasons: [], eligibleDate: "2026-01-01", earliestCoverageDate: "2026-01-16",
+        waitingPeriodDays: 15, exceptionApplied: null,
+      },
+    }],
+  }
+  const previewCall = vi.spyOn(benefitsApi, "preview").mockResolvedValue(preview)
+  vi.spyOn(benefitsApi, "exceptions").mockResolvedValue([{
+    id: "exception-1", planId: "plan", employeeId: "employee-1", employeeName: "System Administrator",
+    employeeNumber: "ADMIN-001", exceptionType: 1, effectiveFrom: "2026-01-01", effectiveTo: null,
+    reason: "Committee approval", isActive: true, createdAtUtc: "2026-01-01T00:00:00Z", updatedAtUtc: null,
+    rowVersion: version,
+  }])
+  const saveException = vi.spyOn(benefitsApi, "saveException").mockResolvedValue({
+    id: "exception-2", planId: "plan", employeeId: "employee-1", employeeName: "System Administrator",
+    employeeNumber: "ADMIN-001", exceptionType: 2, effectiveFrom: "2026-02-01", effectiveTo: null,
+    reason: "Policy exclusion", isActive: true, createdAtUtc: "2026-02-01T00:00:00Z", updatedAtUtc: null,
+    rowVersion: version,
+  })
+
+  renderPage(<PlansPage />)
+  await screen.findByText("Starter HMO")
+
+  fireEvent.click(within(screen.getByRole("list", { name: "Benefit plans" }))
+    .getByRole("button", { name: "Edit" }))
+  fireEvent.change(await screen.findByLabelText("Minimum tenure (days)"), { target: { value: "90" } })
+  fireEvent.change(screen.getByLabelText("Waiting period (days)"), { target: { value: "15" } })
+  fireEvent.click(screen.getByLabelText("Administration"))
+  fireEvent.click(screen.getByLabelText("Require regularization"))
+  fireEvent.click(screen.getByRole("button", { name: "Save draft" }))
+  await waitFor(() => expect(savePlan).toHaveBeenCalledWith("company", "HMO-STARTER", expect.objectContaining({
+    eligibility: expect.objectContaining({
+      departmentIds: ["dept"], employmentTypeIds: [], minimumTenureDays: 90, requiresRegularization: true,
+      waitingPeriodDays: 15,
+    }),
+  }), plan))
+
+  await screen.findByText("Starter HMO")
+  fireEvent.click(screen.getByRole("button", { name: "Preview eligibility" }))
+  expect(await screen.findByText("System Administrator")).toBeTruthy()
+  expect(screen.getByText("Eligible")).toBeTruthy()
+  expect(screen.getByText(/Earliest coverage/)).toBeTruthy()
+  expect(previewCall).toHaveBeenCalledWith("company", "plan", expect.any(String), expect.any(AbortSignal))
+  fireEvent.click(screen.getByRole("button", { name: "Close" }))
+
+  fireEvent.click(screen.getByRole("button", { name: "Exceptions" }))
+  expect(await screen.findByText("Committee approval")).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "New exception" }))
+  fireEvent.change(await screen.findByLabelText("Employee"), { target: { value: "employee-1" } })
+  fireEvent.change(screen.getByLabelText("Exception type"), { target: { value: "2" } })
+  fireEvent.change(screen.getByLabelText("Reason"), { target: { value: "Policy exclusion" } })
+  fireEvent.click(screen.getByRole("button", { name: "Save exception" }))
+  await waitFor(() => expect(saveException).toHaveBeenCalledWith("company", "plan", expect.objectContaining({
+    employeeId: "employee-1", exceptionType: 2, reason: "Policy exclusion", isActive: true,
+  }), undefined))
+})
+
+const membership: BenefitStatutoryMembership = {
+  id: "membership-1", employeeId: "employee-1", employeeName: "System Administrator",
+  employeeNumber: "ADMIN-001", program: 1, governmentIdentificationId: "gov-1",
+  governmentIdNumber: "1234567890", governmentIdMasked: "••••••7890", governmentIdExpiry: null,
+  verificationStatus: 2, registrationReference: "SSS-REG-001", registrationDate: "2025-02-01",
+  employerCoverageContext: "Company coverage", documentReference: "DOC-1", notes: null,
+  verifiedAtUtc: null, verifiedByUserId: null, rowVersion: version,
+}
+
+it("shows employee eligibility, masks government IDs and maintains statutory memberships", async () => {
+  vi.spyOn(benefitsApi, "eligibilityEmployees").mockResolvedValue([employment])
+  vi.spyOn(benefitsApi, "memberships").mockResolvedValue([membership])
+  const eligible = vi.spyOn(benefitsApi, "eligiblePlans").mockResolvedValue([{
+    plan, eligibility: {
+      eligible: true, reasons: [], eligibleDate: "2026-01-01", earliestCoverageDate: "2026-01-16",
+      waitingPeriodDays: 0, exceptionApplied: null,
+    },
+  }])
+  const createMembership = vi.spyOn(benefitsApi, "createMembership").mockResolvedValue(membership)
+  const updateMembership = vi.spyOn(benefitsApi, "updateMembership").mockResolvedValue({
+    ...membership, verificationStatus: 3, verifiedAtUtc: "2026-03-01T00:00:00Z",
+  })
+
+  renderPage(<EmployeeBenefitsPage />)
+  expect((await screen.findAllByText("System Administrator")).length).toBeGreaterThan(0)
+  expect(await screen.findByText("SSS")).toBeTruthy()
+  expect(screen.getByText("Pending")).toBeTruthy()
+  expect(screen.getByText(membership.governmentIdMasked!)).toBeTruthy()
+  expect(screen.queryByText("1234567890")).toBeNull()
+
+  fireEvent.click(screen.getByRole("button", { name: "Reveal government ID for System Administrator" }))
+  expect(screen.getByText("1234567890")).toBeTruthy()
+  fireEvent.click(screen.getByRole("button", { name: "Hide government ID for System Administrator" }))
+  expect(screen.queryByText("1234567890")).toBeNull()
+
+  fireEvent.click(screen.getByRole("button", { name: "Check eligibility" }))
+  expect(await screen.findByText("Starter HMO")).toBeTruthy()
+  expect(eligible).toHaveBeenCalledWith("company", "employee-1", expect.any(AbortSignal))
+  fireEvent.click(screen.getByRole("button", { name: "Close" }))
+
+  fireEvent.click(screen.getByRole("button", { name: "Edit membership" }))
+  fireEvent.change(await screen.findByLabelText("Verification status"), { target: { value: "3" } })
+  fireEvent.change(screen.getByLabelText("Registration reference"), { target: { value: "REG-UPDATED" } })
+  fireEvent.click(screen.getByRole("button", { name: "Save membership" }))
+  await waitFor(() => expect(updateMembership).toHaveBeenCalledWith("company", "membership-1",
+    expect.objectContaining({ verificationStatus: 3, registrationReference: "REG-UPDATED", rowVersion: version })))
+
+  await screen.findByText("Statutory memberships")
+  fireEvent.click(screen.getByRole("button", { name: "New membership" }))
+  fireEvent.change(await screen.findByLabelText("Employee"), { target: { value: "employee-1" } })
+  fireEvent.change(screen.getByLabelText("Statutory program"), { target: { value: "2" } })
+  fireEvent.click(screen.getByRole("button", { name: "Create membership" }))
+  await waitFor(() => expect(createMembership).toHaveBeenCalledWith("company", "employee-1", 2))
 })
