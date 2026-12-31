@@ -3,19 +3,20 @@ import { leaveReadScope } from "./leave-api"
 
 const root = "/api/leave/applications"
 
-export type DayPortion = 1 | 3 | 4
-export const dayPortionLabel: Record<DayPortion, string> = { 1: "Full day", 3: "First half", 4: "Second half" }
-type Selection = { date: string; portion: DayPortion }
+export type DayPortion = 1 | 3 | 4 | 5
+export const dayPortionLabel: Record<DayPortion, string> = { 1: "Full day", 3: "First half", 4: "Second half", 5: "Hourly" }
+type Selection = { date: string; portion: DayPortion; startsAtLocal?: string | null; endsAtLocal?: string | null }
 export type Day = Selection & { days: number; calendarTimeZoneId?: string | null;
-  coveredIntervals?: { start: string; end: string }[] | null }
+  coveredIntervals?: { start: string; end: string }[] | null; coveredMinutes?: number | null }
 export type ApplicationOptions = {
   employeeId: string | null; localToday: string
-  leaveTypes: { id: string; name: string; requiresAttachment: boolean; requiresBalance: boolean }[]
+  leaveTypes: { id: string; name: string; requiresAttachment: boolean; requiresBalance: boolean
+    allowFullDay?: boolean; allowHalfDay?: boolean; allowHourly?: boolean }[]
   employees: { id: string; name: string; employeeNumber: string }[]
 }
 export type DraftInput = {
   employeeId: string | null; leaveTypeId: string; startDate: string; endDate: string
-  days: Selection[] | null; reason: string; rowVersion?: string; applicationId?: string
+  days: Selection[] | null; reason: string; rowVersion?: string; applicationId?: string; selectionGuide?: boolean
 }
 export type Application = {
   id: string; employeeId: string; leaveTypeId: string; leaveTypeName: string
@@ -32,7 +33,8 @@ export type ApprovalProgress = {
   requestId: string; status: string; deliveryStatus: string
   levels: { number: number; name: string; status: string; approvedTasks: number; totalTasks: number }[]
 }
-export type Preview = { periodId: string; periodName: string; totalDays: number; days: Day[]; requiresAttachment: boolean }
+export type Preview = { periodId: string; periodName: string; totalDays: number; days: Day[]; requiresAttachment: boolean
+  availableDays?: number | null; selectionGuide?: boolean }
 const versionQuery = (rowVersion: string) => "?" + new URLSearchParams({ rowVersion })
 
 export const applicationsApi = {

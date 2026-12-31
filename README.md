@@ -284,6 +284,8 @@ Leave Types groups filing rules, entitlement and credit method, carryover and ex
 
 Leave Balances includes a preview and execution dialog for credit operations. The balance tables show posted expiration, the next credit expiry and available CTO.
 
+My Leave supports policy-enabled hourly filing with local time inputs for each selected work date. Calculate shows covered working minutes and the available balance for the request.
+
 ## Scheduling
 
 Shift Definitions shows company shifts, paid and unpaid breaks, expected minutes and dated previews. Creating or editing shifts requires `scheduling.shifts.manage` in the write company.

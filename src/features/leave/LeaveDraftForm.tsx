@@ -28,10 +28,20 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, o
   const [shownDays, setShownDays] = useState(source?.days ?? [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const policy = options.leaveTypes.find(item => item.id === type)
+  const allowedPortions: DayPortion[] = []
+  if (policy?.allowFullDay !== false) allowedPortions.push(1)
+  if (policy?.allowHalfDay !== false) allowedPortions.push(3, 4)
+  if (policy?.allowHourly) allowedPortions.push(5)
+  const incompleteHours = selected?.some(day => day.portion === 5 && (!day.startsAtLocal || !day.endsAtLocal))
 
   function resetDays() { setSelected(null); setPreview(undefined); setShownDays([]) }
   function choosePortion(date: string, portion: DayPortion) {
-    setSelected((selected ?? shownDays).map(day => ({ date: day.date, portion: day.date === date ? portion : day.portion })))
+    setSelected((selected ?? shownDays).map(day => day.date === date ? { date, portion } : day))
+    setPreview(undefined)
+  }
+  function setHour(date: string, field: "startsAtLocal" | "endsAtLocal", value: string) {
+    setSelected((selected ?? shownDays).map(day => day.date === date ? { ...day, [field]: value || null } : day))
     setPreview(undefined)
   }
 
@@ -43,8 +53,10 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, o
   async function calculateOrSave(save: boolean) {
     const payload: DraftInput = {
       employeeId: employee || null, leaveTypeId: type, startDate: start, endDate: end, reason,
-      days: selected?.map(({ date, portion }) => ({ date, portion })) ?? null,
+      days: selected?.map(({ date, portion, startsAtLocal, endsAtLocal }) => portion === 5
+        ? { date, portion, startsAtLocal, endsAtLocal } : { date, portion }) ?? null,
       rowVersion: existing?.rowVersion, applicationId: app?.id,
+      ...(!save && !selected && policy?.allowFullDay === false ? { selectionGuide: true } : {}),
     }
     setError("")
     setBusy(true)
@@ -55,6 +67,8 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, o
         const result = await applicationsApi.preview(company, payload)
         setPreview(result)
         setShownDays(result.days)
+        if (result.selectionGuide)
+          setSelected(result.days.map(day => ({ date: day.date, portion: allowedPortions[0] ?? 5 })))
       }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to prepare this draft.") }
     finally { setBusy(false) }
@@ -88,25 +102,42 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, o
           <textarea className="min-h-20 w-full rounded-lg border border-input bg-background p-2 text-sm" id={id + "reason"}
             required maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} />
         </FormField>
-        {options.leaveTypes.find(item => item.id === type)?.requiresAttachment &&
+        {policy?.requiresAttachment &&
           <Alert>This leave type requires an attachment before submission. Add it after saving the draft.</Alert>}
         {shownDays.length > 0 ? <section aria-label="Daily calculation" className="space-y-2">
-          {preview && <p className="text-sm font-medium">{preview.totalDays} {preview.totalDays === 1 ? "day" : "days"} in {preview.periodName}</p>}
-          {shownDays.map(day => <div key={day.date}><label className="grid grid-cols-2 items-center gap-2 text-sm">{day.date}
-            <Select value={selected?.find(selection => selection.date === day.date)?.portion ?? day.portion}
+          {preview && !preview.selectionGuide && <div className="space-y-1 text-sm">
+            <p className="font-medium">{preview.totalDays} {preview.totalDays === 1 ? "day" : "days"} in {preview.periodName}</p>
+            {preview.availableDays != null && <p>{preview.availableDays} days available for these dates</p>}
+            {preview.availableDays != null && preview.availableDays < preview.totalDays &&
+              <Alert variant="destructive">The available balance is insufficient to submit these dates.</Alert>}
+          </div>}
+          {shownDays.map(day => {
+            const selection = selected?.find(item => item.date === day.date) ?? day
+            return <div key={day.date} className="space-y-2"><label className="grid grid-cols-2 items-center gap-2 text-sm">{day.date}
+            <Select value={selection.portion}
               onChange={event => choosePortion(day.date, Number(event.target.value) as DayPortion)}>
-              {Object.entries(dayPortionLabel).map(([value, label]) => <option value={value} key={value}>{label}</option>)}
+              {allowedPortions.map(value => <option value={value} key={value}>{dayPortionLabel[value]}</option>)}
             </Select>
-          </label>
-            {(selected?.find(selection => selection.date === day.date)?.portion ?? day.portion) === day.portion && <LeaveCoveredTimes day={day} />}
-          </div>)}
+            </label>
+            {selection.portion === 5 && <div className="grid gap-2 sm:grid-cols-2">
+              <label className="text-sm">Hourly start<Input required type="datetime-local"
+                value={selection.startsAtLocal?.slice(0, 16) ?? ""}
+                onChange={event => setHour(day.date, "startsAtLocal", event.target.value)} /></label>
+              <label className="text-sm">Hourly end<Input required type="datetime-local"
+                value={selection.endsAtLocal?.slice(0, 16) ?? ""}
+                onChange={event => setHour(day.date, "endsAtLocal", event.target.value)} /></label>
+            </div>}
+            {selection.portion === day.portion && selection.startsAtLocal === day.startsAtLocal &&
+              selection.endsAtLocal === day.endsAtLocal && <LeaveCoveredTimes day={day} />}
+            </div>
+          })}
         </section> : <p className="text-sm text-muted-foreground">Calculate the working days to select a full shift or half of its working time.</p>}
       </fieldset>
       <div className="flex flex-wrap justify-end gap-2">
         <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
-        <Button type="button" variant="outline" disabled={busy || !type || !start || !end}
+        <Button type="button" variant="outline" disabled={busy || !type || !start || !end || incompleteHours}
           onClick={() => { void calculateOrSave(false) }}>Calculate</Button>
-        <Button type="submit" disabled={busy}>Save draft</Button>
+        <Button type="submit" disabled={busy || incompleteHours || (policy?.allowFullDay === false && !selected)}>Save draft</Button>
       </div>
     </form>
   </Dialog>

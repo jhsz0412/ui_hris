@@ -25,3 +25,25 @@ it("calculates from the server and submits an explicit half-day draft", async ()
   expect(save).toHaveBeenCalledWith("company", expect.objectContaining({ employeeId: "employee", reason: "Appointment",
     days: [{ date: "2027-01-04", portion: 3 }] }), undefined)
 })
+
+it("previews overnight hourly leave for an hourly-only policy", async () => {
+  const date = "2027-01-04"
+  const preview = vi.spyOn(applicationsApi, "preview")
+    .mockResolvedValueOnce({ periodId: "period", periodName: "January", totalDays: 1, requiresAttachment: false,
+      selectionGuide: true, days: [{ date, portion: 1, days: 1 }] })
+    .mockResolvedValueOnce({ periodId: "period", periodName: "January", totalDays: 0.25, requiresAttachment: false,
+      availableDays: 3, days: [{ date, portion: 5, days: 0.25, coveredMinutes: 120 }] })
+  render(<LeaveDraftForm company="company" options={{ employeeId: "employee", employees: [], localToday: date,
+    leaveTypes: [{ id: "hourly", name: "Hourly Leave", requiresBalance: true, requiresAttachment: false,
+      allowFullDay: false, allowHalfDay: false, allowHourly: true }] }} onClose={vi.fn()} onSaved={vi.fn()} />)
+  await pickSearchOption(screen.getByLabelText(/Leave type/), "Hourly Leave")
+  fireEvent.click(screen.getByRole("button", { name: "Calculate" }))
+  const start = await screen.findByLabelText("Hourly start")
+  fireEvent.change(start, { target: { value: "2027-01-04T23:00" } })
+  fireEvent.change(screen.getByLabelText("Hourly end"), { target: { value: "2027-01-05T01:00" } })
+  fireEvent.click(screen.getByRole("button", { name: "Calculate" }))
+  expect(await screen.findByText("3 days available for these dates")).toBeTruthy()
+  expect(preview).toHaveBeenLastCalledWith("company", expect.objectContaining({
+    days: [{ date, portion: 5, startsAtLocal: "2027-01-04T23:00", endsAtLocal: "2027-01-05T01:00" }],
+  }))
+})
