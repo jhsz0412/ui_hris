@@ -1,0 +1,219 @@
+import { useState, type FormEvent } from "react"
+import { Link } from "react-router-dom"
+import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
+import { Alert } from "@/components/ui/alert"
+import { Button } from "@/components/ui/button"
+import Dialog from "@/components/ui/dialog"
+import { Input } from "@/components/ui/input"
+import { PageHeader } from "@/components/ui/page-header"
+import { SearchableMultiSelect, SearchableSelect } from "@/components/ui/searchable-select"
+import { Select } from "@/components/ui/select"
+import { usePermission } from "@/features/auth/hooks/use-account"
+import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
+import { attendanceApplications, attendanceTypes, type AttendanceOptions, type AttendanceView } from "./attendance-applications-api"
+
+const label = (type: number) => attendanceTypes.find(item => item.value === type)?.label ?? "Attendance application"
+const statuses = ["Draft", "Submitted", "UnderApproval", "Returned", "Approved", "Rejected", "Withdrawn", "Cancelled"]
+const statusLabel = (status: string) => status === "UnderApproval" ? "Under approval" : status
+const queryKey = (company: string) => ["attendance-applications", company]
+const editable = (status: string) => status === "Draft" || status === "Returned"
+const pending = (status: string) => status === "Submitted" || status === "UnderApproval"
+
+function Editor({ company, mine, options, existing, close, saved }: {
+  company: string; mine: boolean; options: AttendanceOptions; existing?: AttendanceView; close: () => void; saved: (id: string) => void
+}) {
+  const [type, setType] = useState(existing?.item.type ?? 1)
+  const [employee, setEmployee] = useState(existing?.item.employeeId ?? options.ownEmployeeId ?? "")
+  const [files, setFiles] = useState(existing?.evidence.map(file => file.versionId) ?? [])
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const canCto = usePermission("leave.applications.read")
+  const canChange = usePermission("scheduling.changes.read")
+  const fileOptions = useQuery({
+    queryKey: [...queryKey(company), "evidence", employee], retry: false, enabled: !!employee && type >= 3,
+    queryFn: ({ signal }) => attendanceApplications.evidence(company, employee, signal),
+  })
+  const selectableFiles = fileOptions.data ?? existing?.evidence ?? []
+
+  async function submit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    const form = new FormData(event.currentTarget)
+    setBusy(true)
+    setError("")
+    try {
+      const result = await attendanceApplications.save(company, {
+        type, employeeId: employee || null, from: String(form.get("from")), to: String(form.get("to")),
+        reason: String(form.get("reason")), remarks: String(form.get("remarks")), version: existing?.version,
+        evidence: selectableFiles.filter(item => files.includes(item.versionId))
+          .map(({ documentId, versionId }) => ({ documentId, versionId })),
+      }, existing?.item.id)
+      saved(result.item.id)
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the application.") }
+    finally { setBusy(false) }
+  }
+
+  return <Dialog title={existing ? "Edit attendance application" : "New attendance application"} size="lg" onClose={() => { if (!busy) close() }}>
+    <form className="space-y-4" onSubmit={submit}>
+      {error && <Alert variant="destructive">{error}</Alert>}
+      <fieldset disabled={busy} className="space-y-3">
+        <label>Application type<Select value={type} disabled={!!existing} onChange={event => setType(Number(event.target.value))}>
+          {attendanceTypes.map(item => <option value={item.value} key={item.value}>{item.label}</option>)}
+        </Select></label>
+        {type === 1 && (canCto ? <Link className="text-primary underline" to="/leave/applications">Open CTO filing in My Leave</Link>
+          : <Alert>CTO filing requires access to My Leave.</Alert>)}
+        {type === 2 && (canChange ? <Link className="text-primary underline" to="/scheduling/changes">Open Change Schedule</Link>
+          : <Alert>Change Schedule filing requires Scheduling access.</Alert>)}
+        {type >= 3 && <>
+          {!mine && <label>Employee<SearchableSelect aria-label="Employee" required disabled={!!existing} value={employee}
+            onValueChange={value => { setEmployee(value); setFiles([]) }}
+            options={options.employees.map(item => ({ value: item.id, label: `${item.name} · ${item.number}` }))} /></label>}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>From work date<Input required name="from" type="date" defaultValue={existing?.item.from ?? options.localToday} /></label>
+            <label>Through work date<Input required name="to" type="date" defaultValue={existing?.item.to ?? options.localToday} /></label>
+          </div>
+          <label>Reason<textarea name="reason" required maxLength={1000} defaultValue={existing?.reason}
+            className="block min-h-24 w-full rounded-md border border-input bg-background p-2 text-sm" /></label>
+          <label>Remarks<Input name="remarks" maxLength={500} defaultValue={existing?.remarks ?? ""} /></label>
+          <label>Supporting files<SearchableMultiSelect aria-label="Supporting files" placeholder="Select Employee Files versions"
+            value={files} onValueChange={setFiles}
+            options={selectableFiles.map(file => ({ value: file.versionId, label: file.name }))} /></label>
+        </>}
+      </fieldset>
+      <div className="flex justify-end gap-2">
+        <Button type="button" variant="outline" disabled={busy} onClick={close}>Close</Button>
+        {type >= 3 && <Button type="submit" disabled={busy || !employee || files.length > 3}>Save draft</Button>}
+      </div>
+    </form>
+  </Dialog>
+}
+
+function Details({ company, mine, id, write, review, options, edit, close }: {
+  company: string; mine: boolean; id: string; write: boolean; review: boolean; options: AttendanceOptions;
+  edit: (row: AttendanceView) => void; close: () => void
+}) {
+  const client = useQueryClient()
+  const [busy, setBusy] = useState(false)
+  const [error, setError] = useState("")
+  const query = useQuery<AttendanceView>({
+    queryKey: [...queryKey(company), mine, "detail", id], retry: false,
+    refetchInterval: state => pending(state.state.data?.item.status ?? "") ? 8000 : false,
+    queryFn: ({ signal }) => attendanceApplications.details(company, id, mine, signal),
+  })
+  const data = query.data
+
+  async function act(work: () => Promise<unknown>) {
+    setBusy(true)
+    setError("")
+    try {
+      await work()
+      await client.invalidateQueries({ queryKey: queryKey(company) })
+    } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not change the application.") }
+    finally { setBusy(false) }
+  }
+
+  return <Dialog title={data ? label(data.item.type) : "Attendance application"} onClose={() => { if (!busy) close() }}>
+    {query.error ? <Alert variant="destructive">{query.error.message}</Alert> : !data ? <p role="status">Loading application…</p>
+      : <div className="space-y-4">
+        <p className="break-all text-sm">{data.item.number}</p>
+        <p>{data.item.from} to {data.item.to} · {statusLabel(data.item.status)}</p>
+        <p className="whitespace-pre-wrap">{data.reason}</p>
+        {data.remarks && <p>{data.remarks}</p>}
+        {!!data.evidence.length && <ul aria-label="Supporting files" className="text-sm">{data.evidence.map(file =>
+          <li key={file.versionId}>{file.name}</li>)}</ul>}
+        {!!data.approval?.levels?.length && <ul aria-label="Approval progress">{data.approval.levels.map(level =>
+          <li key={level.number}>{level.name} · {level.status} · {level.approvedTasks}/{level.totalTasks}</li>)}</ul>}
+        <ul aria-label="Application history" className="text-sm">{data.history.map(event =>
+          <li key={event.version}>{event.action} · {event.occurredAtUtc.slice(0, 10)}</li>)}</ul>
+        {(error || data.routingError) && <Alert variant="destructive">{error || data.routingError}</Alert>}
+        <div className="flex flex-wrap gap-2">
+          {write && editable(data.item.status) && <>
+            <Button variant="outline" disabled={busy} onClick={() => edit(data)}>Edit draft</Button>
+            <Button disabled={busy || !options.enabled.includes(data.item.type)}
+              onClick={() => void act(() => attendanceApplications.submit(company, id, data.version))}>Submit for approval</Button>
+          </>}
+          {write && (editable(data.item.status) || pending(data.item.status)) &&
+            <Button variant="outline" disabled={busy} onClick={() => void act(() => attendanceApplications.cancel(company, id, data.version, 6))}>Withdraw</Button>}
+          {review && data.item.status === "UnderApproval" &&
+            <Button variant="outline" disabled={busy} onClick={() => void act(() => attendanceApplications.cancel(company, id, data.version, 3))}>Return</Button>}
+        </div>
+      </div>}
+  </Dialog>
+}
+
+function Workspace({ company, mine, write, review }: { company: string; mine: boolean; write: boolean; review: boolean }) {
+  const client = useQueryClient()
+  const [filter, setFilter] = useState({ type: "", status: "", employeeId: "", from: "", to: "", offset: "0" })
+  const [opened, setOpened] = useState<string>()
+  const [editing, setEditing] = useState<true | AttendanceView>()
+  const options = useQuery({
+    queryKey: [...queryKey(company), mine, "options"], retry: false,
+    queryFn: ({ signal }) => attendanceApplications.options(company, mine, signal),
+  })
+  const list = useQuery({
+    queryKey: [...queryKey(company), mine, filter], retry: false,
+    queryFn: ({ signal }) => attendanceApplications.list(company, mine, filter, signal),
+  })
+  const names = new Map(options.data?.employees.map(employee => [employee.id, employee.name]) ?? [])
+
+  function update(key: keyof typeof filter, value: string) {
+    setFilter(prior => ({ ...prior, offset: "0", [key]: value }))
+  }
+
+  return <>
+    <DirectorySurface title="Applications" toolbar={<div className="flex flex-wrap items-center gap-2">
+      <Select aria-label="Application type filter" value={filter.type} onChange={event => update("type", event.target.value)}>
+        <option value="">All application types</option>
+        {attendanceTypes.map(item => <option value={item.value} key={item.value}>{item.label}</option>)}
+      </Select>
+      <Select aria-label="Status" value={filter.status} onChange={event => update("status", event.target.value)}>
+        <option value="">All statuses</option>
+        {statuses.map(status => <option value={status} key={status}>{statusLabel(status)}</option>)}
+      </Select>
+      {!mine && <SearchableSelect aria-label="Employee filter" placeholder="All employees" value={filter.employeeId}
+        onValueChange={value => update("employeeId", value)}
+        options={(options.data?.employees ?? []).map(item => ({ value: item.id, label: item.name }))} />}
+      <Input aria-label="From work date" type="date" value={filter.from} onChange={event => update("from", event.target.value)} />
+      <Input aria-label="Through work date" type="date" value={filter.to} onChange={event => update("to", event.target.value)} />
+      {write && options.data && <Button onClick={() => setEditing(true)}>New application</Button>}
+    </div>} footer={(filter.offset !== "0" || list.data?.length === 50) && <div className="flex justify-end gap-2">
+      <Button variant="outline" disabled={filter.offset === "0"} onClick={() => update("offset", String(Number(filter.offset) - 50))}>Previous</Button>
+      <Button variant="outline" disabled={list.data?.length !== 50} onClick={() => update("offset", String(Number(filter.offset) + 50))}>Next</Button>
+    </div>}>
+      {options.error || list.error ? <Alert variant="destructive">{(options.error ?? list.error)?.message}</Alert>
+        : list.isPending ? <p className="p-4" role="status">Loading applications…</p>
+        : !list.data.length ? <p className="p-4">No attendance applications match these filters.</p>
+        : <DirectoryRows label="Attendance applications" rows={list.data} columns={[
+          { key: "type", label: "Type", primary: true, cell: row => label(row.type) },
+          { key: "employee", label: "Employee", cell: row => names.get(row.employeeId) ?? "Employment" },
+          { key: "dates", label: "Work dates", cell: row => `${row.from} to ${row.to}` },
+          { key: "status", label: "Status", cell: row => statusLabel(row.status) },
+          { key: "details", label: "Actions", actions: true,
+            cell: row => <Button variant="outline" size="sm" onClick={() => setOpened(row.id)}>Details</Button> },
+        ]} />}
+    </DirectorySurface>
+    {options.data && opened && !editing && <Details company={company} mine={mine} id={opened} options={options.data}
+      write={write} review={review} edit={setEditing} close={() => setOpened(undefined)} />}
+    {options.data && editing && <Editor company={company} mine={mine} options={options.data}
+      existing={editing === true ? undefined : editing} close={() => setEditing(undefined)}
+      saved={id => { setOpened(id); setEditing(undefined); void client.invalidateQueries({ queryKey: queryKey(company) }) }} />}
+  </>
+}
+
+function AttendanceWorkspace({ mine }: { mine: boolean }) {
+  const companies = useCompanyIds()
+  const company = companies.length === 1 ? companies[0] : undefined
+  const write = useWriteCompanyId()
+  const generation = useCompanyGeneration()
+  const canWrite = usePermission("timekeeping.applications.manage")
+  const canReview = usePermission("timekeeping.applications.review")
+  return <div className="space-y-5">
+    <PageHeader title={mine ? "My Attendance Applications" : "Attendance Applications"} />
+    {company ? <Workspace key={`${company}/${generation}`} company={company} mine={mine}
+      write={company === write && canWrite} review={company === write && canReview} />
+      : <Alert>Select one company to view attendance applications.</Alert>}
+  </div>
+}
+
+export default function AttendanceApplicationsPage() { return <AttendanceWorkspace mine={false} /> }
+export function MyAttendanceApplicationsPage() { return <AttendanceWorkspace mine /> }

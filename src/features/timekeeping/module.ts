@@ -1,5 +1,5 @@
 import { lazy } from "react"
-import { Fingerprint } from "lucide-react"
+import { ClipboardCheck, Fingerprint } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
@@ -12,5 +12,21 @@ export default {
     detail: "Review read-only raw biometric attendance transactions.",
     icon: Fingerprint,
     page: lazy(() => import("./RawAttendanceLogsPage")),
+  }, {
+    path: "/timekeeping/applications",
+    permission: "timekeeping.applications.read",
+    label: "Attendance Applications",
+    title: "Attendance Applications",
+    detail: "Review company attendance applications and approval history.",
+    icon: ClipboardCheck,
+    page: lazy(() => import("./AttendanceApplicationsPage")),
+  }, {
+    path: "/timekeeping/my-applications",
+    permission: "timekeeping.applications.mine",
+    label: "My Attendance Applications",
+    title: "My Attendance Applications",
+    detail: "File and track your attendance applications.",
+    icon: ClipboardCheck,
+    page: lazy(async () => ({ default: (await import("./AttendanceApplicationsPage")).MyAttendanceApplicationsPage })),
   }],
 } satisfies FeatureModule
