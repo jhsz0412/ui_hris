@@ -90,16 +90,42 @@ export const patternsApi = {
 
 export type ScheduleEmployee = { id: string; name: string; number: string; departmentId: string | null }
 export type ScheduleOptions = { employees: ScheduleEmployee[]; departments: { id: string; name: string }[];
-  patterns: { revisionId: string; name: string; version: number }[]; localToday: string }
+  patterns: { revisionId: string; name: string; version: number; cycleLength?: number; kind?: number }[];
+  localToday: string; shifts?: Shift[] }
+export type AssignmentType = 1 | 2
 export type AssignmentInput = { employeeIds: string[]; patternVersionId: string; cycleAnchorDate: string;
-  effectiveFrom: string; effectiveTo: string | null; rowVersion?: string }
-export type Assignment = Omit<AssignmentInput, "employeeIds"> & { id: string; employeeId: string }
+  effectiveFrom: string; effectiveTo: string | null; rowVersion?: string; name?: string | null;
+  assignmentType?: AssignmentType; shiftRevisionId?: string | null; workingDays?: number[] | null;
+  rotationStartPosition?: number | null; remarks?: string | null; templateRevisionId?: string | null;
+  replaceConflicts?: boolean; operationId?: string | null; assignmentId?: string | null }
+export type Assignment = {
+  id: string; employeeId: string; patternVersionId: string; cycleAnchorDate: string; effectiveFrom: string;
+  effectiveTo: string | null; rowVersion?: string; name: string; assignmentType: AssignmentType;
+  shiftRevisionId?: string | null; workingDays?: number[] | null; rotationStartPosition?: number | null;
+  remarks?: string | null; createdAtUtc: string; durationDays?: number | null
+}
+export type AssignmentConflictType = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
+export type AssignmentPreviewDay = {
+  employeeId: string; workDate: string; isRest: boolean; shiftName?: string | null;
+  shiftRevisionId?: string | null; startsAt?: string | null; endsAt?: string | null; expectedMinutes: number;
+  timeZoneId?: string | null; lineName?: string | null; location?: string | null; isTimeOverridden?: boolean
+}
+export type AssignmentConflict = {
+  type: AssignmentConflictType; employeeId?: string | null; workDate?: string | null; message: string;
+  referenceId?: string | null; canReplace: boolean
+}
+export type AssignmentPreview = {
+  effectiveFrom: string; effectiveTo?: string | null; durationDays?: number | null; workingDays: number;
+  restDays: number; totalExpectedMinutes: number; days: AssignmentPreviewDay[];
+  conflicts: AssignmentConflict[]; canSave: boolean; requiresReplacement: boolean; requiresAcknowledgement: boolean
+}
 export type ScheduleDay = {
   employeeId: string; workDate: string; status: number; isPublished: boolean; shiftName?: string | null
   timeZoneId?: string | null; startsAt?: string | null; endsAt?: string | null; expectedMinutes: number
   revisionId?: string | null; holidayName?: string | null; breaks: { interval: Interval; isPaid: boolean }[]
 }
-export type PublicationInput = { employeeIds: string[]; from: string; to: string }
+export type PublicationInput = { employeeIds: string[]; from: string; to: string; replaceConflicts?: boolean;
+  operationId?: string | null }
 export type Publication = { days: ScheduleDay[]; errors: string[]; created: number }
 const schedulesRoot = "/api/scheduling/schedules"
 function scheduleQuery(employees: string[], values: Record<string, string>) {
@@ -112,13 +138,18 @@ export const schedulesApi = {
   options: (company: string, signal?: AbortSignal) => apiRequest<ScheduleOptions>(schedulesRoot + "/options", schedulingRead(company, signal)),
   assignments: (company: string, employee: string, signal?: AbortSignal) =>
     apiRequest<Assignment[]>(schedulesRoot + "/assignments/" + employee, schedulingRead(company, signal)),
-  targets: (companyId: string, employeeIds: string[], departmentId: string | null) =>
-    apiRequest<ScheduleEmployee[]>(schedulesRoot + "/assignment-targets?" + scheduleQuery(employeeIds, departmentId ? { departmentId } : {}),
-      schedulingRead(companyId)),
+  targets: (companyId: string, employeeIds: string[], departmentId: string | null, search?: string | null) =>
+    apiRequest<ScheduleEmployee[]>(schedulesRoot + "/assignment-targets?" + scheduleQuery(employeeIds, {
+      ...(departmentId ? { departmentId } : {}), ...(search ? { search } : {}),
+    }), schedulingRead(companyId)),
+  previewAssignment: (companyId: string, body: AssignmentInput) =>
+    apiRequest<AssignmentPreview>(schedulesRoot + "/assignments/preview", { companyId, method: "POST", body }),
   assign: (companyId: string, body: AssignmentInput, id?: string) =>
     apiRequest<Assignment[]>(schedulesRoot + "/assignments" + (id ? "/" + id : ""), { companyId, method: id ? "PUT" : "POST", body }),
   publish: (companyId: string, body: PublicationInput, preview: boolean) => preview
-    ? apiRequest<Publication>(schedulesRoot + "/publication-preview?" + scheduleQuery(body.employeeIds, { from: body.from, to: body.to }), schedulingRead(companyId))
+    ? apiRequest<Publication>(schedulesRoot + "/publication-preview?" + scheduleQuery(body.employeeIds, {
+      from: body.from, to: body.to, replaceConflicts: String(!!body.replaceConflicts),
+    }), schedulingRead(companyId))
     : apiRequest<Publication>(schedulesRoot + "/publish", { companyId, method: "POST", body }),
   mine: (company: string, from: string, to: string, signal?: AbortSignal) =>
     apiRequest<ScheduleDay[]>(schedulesRoot + "/mine?" + new URLSearchParams({ from, to }), schedulingRead(company, signal)),
