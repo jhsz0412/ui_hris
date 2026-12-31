@@ -22,6 +22,7 @@ import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/servic
 import { attendanceApplications, attendanceTypes, type AttendanceInput, type AttendanceOptions, type AttendanceView, type CorrectionLine } from "./attendance-applications-api"
 import { CtoAttendancePanel } from "./CtoAttendancePanel"
 import { DtrFields, DtrSnapshot, WorkEvidence } from "./DtrFields"
+import { AttendanceTimeFields, AttendanceTimeSnapshot } from "./AttendanceTimeFields"
 
 const label = (type: number) => attendanceTypes.find(item => item.value === type)?.label ?? "Attendance application"
 const statuses = ["Draft", "Submitted", "UnderApproval", "Returned", "Approved", "Rejected", "Withdrawn", "Cancelled"]
@@ -49,8 +50,9 @@ function Editor({ company, mine, options, existing, close, saved }: {
     queryFn: ({ signal }) => attendanceApplications.evidence(company, employee, signal),
   })
   const selectableFiles = fileOptions.data ?? existing?.evidence ?? []
+  const singleDate = type === 3 || type === 4 || type === 7
   const work = useQuery({
-    queryKey: [...queryKey(company), "work", employee, from], retry: false, enabled: type === 3 && !!employee && !!from,
+    queryKey: [...queryKey(company), "work", employee, from], retry: false, enabled: singleDate && !!employee && !!from,
     queryFn: ({ signal }) => attendanceApplications.context(company, employee, from, signal),
   })
 
@@ -61,11 +63,13 @@ function Editor({ company, mine, options, existing, close, saved }: {
     setError("")
     try {
       const input: AttendanceInput = {
-        type, employeeId: employee || null, from, to: type === 3 ? from : String(form.get("to")),
+        type, employeeId: employee || null, from, to: singleDate ? from : String(form.get("to")),
         reason: String(form.get("reason")), remarks: String(form.get("remarks")), version: existing?.version,
         evidence: selectableFiles.filter(item => files.includes(item.versionId))
           .map(({ documentId, versionId }) => ({ documentId, versionId })),
-        details: type === 3 ? { corrections: lines } : undefined,
+        details: type === 3 ? { corrections: lines }
+          : type === 4 ? { excusedMinutes: Number(form.get("excusedMinutes")), category: String(form.get("category")) }
+          : type === 7 ? { requestedTimeOut: String(form.get("requestedTimeOut")) } : undefined,
       }
       if ((event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "preview")
         setPreview(await attendanceApplications.preview(company, input))
@@ -95,17 +99,19 @@ function Editor({ company, mine, options, existing, close, saved }: {
             options={options.employees.map(item => ({ value: item.id, label: `${item.name} · ${item.number}` }))} />
           </FormField>}
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label={type === 3 ? "Target work date" : "From work date"}>
+            <FormField label={singleDate ? "Target work date" : "From work date"}>
               <Input required name="from" type="date" value={from} onChange={event => setFrom(event.target.value)} />
             </FormField>
-            {type !== 3 && <FormField label="Through work date">
+            {!singleDate && <FormField label="Through work date">
               <Input required name="to" type="date" defaultValue={existing?.item.to ?? options.localToday} />
             </FormField>}
           </div>
           {work.error && <Alert variant="destructive">{work.error.message}</Alert>}
           {work.data && <WorkEvidence context={work.data} />}
           {type === 3 && <DtrFields context={work.data} lines={lines} onChange={value => { setLines(value); setPreview(undefined) }} />}
+          {(type === 4 || type === 7) && <AttendanceTimeFields type={type} work={work.data} details={existing?.details} />}
           {preview && type === 3 && <DtrSnapshot snapshot={preview} />}
+          {preview && (type === 4 || type === 7) && <AttendanceTimeSnapshot snapshot={preview} />}
           <FormField label="Reason">
             <Textarea name="reason" required maxLength={1000} defaultValue={existing?.reason} className="min-h-24" />
           </FormField>
@@ -159,6 +165,8 @@ function Details({ company, mine, id, write, review, options, edit, close }: {
         <p className="whitespace-pre-wrap">{data.reason}</p>
         {data.remarks && <p>{data.remarks}</p>}
         {data.item.type === 3 && data.submittedSnapshot && <DtrSnapshot snapshot={data.submittedSnapshot} />}
+        {(data.item.type === 4 || data.item.type === 7) && data.submittedSnapshot &&
+          <AttendanceTimeSnapshot snapshot={data.submittedSnapshot} />}
         {!!data.evidence.length && <ul aria-label="Supporting files" className="text-sm">{data.evidence.map(file =>
           <li key={file.versionId}>{file.name}</li>)}</ul>}
         {!!data.approval?.levels?.length && <ul aria-label="Approval progress">{data.approval.levels.map(level =>

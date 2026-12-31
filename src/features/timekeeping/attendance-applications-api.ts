@@ -29,6 +29,7 @@ export type WorkContext = {
   schedule: { status: number; shiftName?: string | null; startsAt?: string | null; endsAt?: string | null; expectedMinutes: number;
     captureWindow?: { graceEnabled: boolean; graceMinutes: number } | null; schedulingMode?: string | null }
   punches: AttendancePunch[]; timeZone: string
+  arrival?: { scheduled: string; punch: AttendancePunch; minutes: number } | null; departure?: AttendancePunch | null
 }
 export type CorrectionLine = { type: number; originalIds: string[]; timeIn?: string; timeOut?: string; breakStart?: string; breakEnd?: string }
 export type CtoAccount = {
