@@ -21,9 +21,16 @@ export type AttendanceInput = {
 export type AttendanceView = {
   item: AttendanceRow; version: number; reason: string; remarks?: string | null; routingError?: string | null
   evidence: AttendanceEvidence[]; details?: Record<string, unknown>; submittedSnapshot?: Record<string, unknown>
-  history: { version: number; action: string; occurredAtUtc: string }[]
+  history: { version: number; action: string; occurredAtUtc: string; notes?: string | null }[]
   approval?: { levels?: { number: number; name: string; status: string; approvedTasks: number; totalTasks: number }[] }
 }
+export type AttendancePunch = { id: string; state: string; time: string; source: string; terminal?: string | null }
+export type WorkContext = {
+  schedule: { status: number; shiftName?: string | null; startsAt?: string | null; endsAt?: string | null; expectedMinutes: number;
+    captureWindow?: { graceEnabled: boolean; graceMinutes: number } | null; schedulingMode?: string | null }
+  punches: AttendancePunch[]; timeZone: string
+}
+export type CorrectionLine = { type: number; originalIds: string[]; timeIn?: string; timeOut?: string; breakStart?: string; breakEnd?: string }
 export type CtoAccount = {
   leaveTypeId: string; leaveTypeName: string; periodId: string; from: string; to: string; minutesPerDay?: number | null
   availableDays: number; totalHours?: number | null; reservedHours?: number | null; availableHours?: number | null; canFile: boolean
@@ -48,10 +55,14 @@ export const attendanceApplications = {
     apiRequest<AttendanceView>(`${root}/${id}?${viewQuery(mine)}`, read(company, signal)),
   evidence: (company: string, employee: string, signal: AbortSignal) =>
     apiRequest<AttendanceEvidence[]>(`${root}/evidence?` + new URLSearchParams({ employeeId: employee }), read(company, signal)),
+  context: (company: string, employee: string, workDate: string, signal: AbortSignal) =>
+    apiRequest<WorkContext>(`${root}/work-context?` + new URLSearchParams({ employeeId: employee, workDate }), read(company, signal)),
+  preview: (companyId: string, body: AttendanceInput) =>
+    apiRequest<Record<string, unknown>>(`${root}/preview`, { companyId, method: "POST", body }),
   save: (companyId: string, body: AttendanceInput, id?: string) =>
     apiRequest<AttendanceView>(id ? `${root}/${id}` : root, { companyId, method: id ? "PUT" : "POST", body }),
   submit: (companyId: string, id: string, version: number) =>
     apiRequest<AttendanceView>(`${root}/${id}/submit`, { companyId, method: "POST", body: { version } }),
-  cancel: (companyId: string, id: string, version: number, target: 3 | 6 | 7) =>
-    apiRequest<void>(`${root}/${id}/cancel`, { companyId, method: "POST", body: { version, target } }),
+  cancel: (companyId: string, id: string, version: number, target: 3 | 6 | 7, reason?: string) =>
+    apiRequest<void>(`${root}/${id}/cancel`, { companyId, method: "POST", body: { version, target, reason } }),
 }

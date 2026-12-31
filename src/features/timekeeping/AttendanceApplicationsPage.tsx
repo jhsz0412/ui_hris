@@ -19,8 +19,9 @@ import { SearchableMultiSelect, SearchableSelect } from "@/components/ui/searcha
 import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
-import { attendanceApplications, attendanceTypes, type AttendanceOptions, type AttendanceView } from "./attendance-applications-api"
+import { attendanceApplications, attendanceTypes, type AttendanceInput, type AttendanceOptions, type AttendanceView, type CorrectionLine } from "./attendance-applications-api"
 import { CtoAttendancePanel } from "./CtoAttendancePanel"
+import { DtrFields, DtrSnapshot, WorkEvidence } from "./DtrFields"
 
 const label = (type: number) => attendanceTypes.find(item => item.value === type)?.label ?? "Attendance application"
 const statuses = ["Draft", "Submitted", "UnderApproval", "Returned", "Approved", "Rejected", "Withdrawn", "Cancelled"]
@@ -37,6 +38,9 @@ function Editor({ company, mine, options, existing, close, saved }: {
   const [files, setFiles] = useState(existing?.evidence.map(file => file.versionId) ?? [])
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [from, setFrom] = useState(existing?.item.from ?? options.localToday)
+  const [lines, setLines] = useState<CorrectionLine[]>((existing?.details?.corrections as CorrectionLine[] | undefined) ?? [{ type: 1, originalIds: [] }])
+  const [preview, setPreview] = useState<Record<string, unknown>>()
   const canCto = usePermission("leave.applications.read")
   const canReadCto = usePermission("leave.balances.read")
   const canChange = usePermission("scheduling.changes.read")
@@ -45,6 +49,10 @@ function Editor({ company, mine, options, existing, close, saved }: {
     queryFn: ({ signal }) => attendanceApplications.evidence(company, employee, signal),
   })
   const selectableFiles = fileOptions.data ?? existing?.evidence ?? []
+  const work = useQuery({
+    queryKey: [...queryKey(company), "work", employee, from], retry: false, enabled: type === 3 && !!employee && !!from,
+    queryFn: ({ signal }) => attendanceApplications.context(company, employee, from, signal),
+  })
 
   async function submit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault()
@@ -52,19 +60,22 @@ function Editor({ company, mine, options, existing, close, saved }: {
     setBusy(true)
     setError("")
     try {
-      const result = await attendanceApplications.save(company, {
-        type, employeeId: employee || null, from: String(form.get("from")), to: String(form.get("to")),
+      const input: AttendanceInput = {
+        type, employeeId: employee || null, from, to: type === 3 ? from : String(form.get("to")),
         reason: String(form.get("reason")), remarks: String(form.get("remarks")), version: existing?.version,
         evidence: selectableFiles.filter(item => files.includes(item.versionId))
           .map(({ documentId, versionId }) => ({ documentId, versionId })),
-      }, existing?.item.id)
-      saved(result.item.id)
+        details: type === 3 ? { corrections: lines } : undefined,
+      }
+      if ((event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "preview")
+        setPreview(await attendanceApplications.preview(company, input))
+      else saved((await attendanceApplications.save(company, input, existing?.item.id)).item.id)
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Could not save the application.") }
     finally { setBusy(false) }
   }
 
   return <Dialog title={existing ? "Edit attendance application" : "New attendance application"} size="lg" onClose={() => { if (!busy) close() }}>
-    <form className="space-y-4" onSubmit={submit}>
+    <form className="space-y-4" onSubmit={submit} onChange={() => setPreview(undefined)}>
       {error && <Alert variant="destructive">{error}</Alert>}
       <fieldset disabled={busy} className="space-y-3">
         <FormField label="Application type">
@@ -80,17 +91,21 @@ function Editor({ company, mine, options, existing, close, saved }: {
         {type >= 3 && <>
           {!mine && <FormField label="Employee">
             <SearchableSelect aria-label="Employee" required disabled={!!existing} value={employee}
-            onValueChange={value => { setEmployee(value); setFiles([]) }}
+            onValueChange={value => { setEmployee(value); setFiles([]); setPreview(undefined) }}
             options={options.employees.map(item => ({ value: item.id, label: `${item.name} · ${item.number}` }))} />
           </FormField>}
           <div className="grid gap-3 sm:grid-cols-2">
-            <FormField label="From work date">
-              <Input required name="from" type="date" defaultValue={existing?.item.from ?? options.localToday} />
+            <FormField label={type === 3 ? "Target work date" : "From work date"}>
+              <Input required name="from" type="date" value={from} onChange={event => setFrom(event.target.value)} />
             </FormField>
-            <FormField label="Through work date">
+            {type !== 3 && <FormField label="Through work date">
               <Input required name="to" type="date" defaultValue={existing?.item.to ?? options.localToday} />
-            </FormField>
+            </FormField>}
           </div>
+          {work.error && <Alert variant="destructive">{work.error.message}</Alert>}
+          {work.data && <WorkEvidence context={work.data} />}
+          {type === 3 && <DtrFields context={work.data} lines={lines} onChange={value => { setLines(value); setPreview(undefined) }} />}
+          {preview && type === 3 && <DtrSnapshot snapshot={preview} />}
           <FormField label="Reason">
             <Textarea name="reason" required maxLength={1000} defaultValue={existing?.reason} className="min-h-24" />
           </FormField>
@@ -105,6 +120,7 @@ function Editor({ company, mine, options, existing, close, saved }: {
       <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={close}>Close</Button>
         {type >= 3 && <Button type="submit" disabled={busy || !employee || files.length > 3}>Save draft</Button>}
+        {options.enabled.includes(type) && <Button type="submit" value="preview" variant="outline" disabled={busy || !employee}>Validate preview</Button>}
       </DialogActions>
     </form>
   </Dialog>
@@ -117,6 +133,7 @@ function Details({ company, mine, id, write, review, options, edit, close }: {
   const client = useQueryClient()
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
+  const [cancellationReason, setCancellationReason] = useState("")
   const query = useQuery<AttendanceView>({
     queryKey: [...queryKey(company), mine, "detail", id], retry: false,
     refetchInterval: state => pending(state.state.data?.item.status ?? "") ? 8000 : false,
@@ -141,12 +158,13 @@ function Details({ company, mine, id, write, review, options, edit, close }: {
         <p>{data.item.from} to {data.item.to} · {statusLabel(data.item.status)}</p>
         <p className="whitespace-pre-wrap">{data.reason}</p>
         {data.remarks && <p>{data.remarks}</p>}
+        {data.item.type === 3 && data.submittedSnapshot && <DtrSnapshot snapshot={data.submittedSnapshot} />}
         {!!data.evidence.length && <ul aria-label="Supporting files" className="text-sm">{data.evidence.map(file =>
           <li key={file.versionId}>{file.name}</li>)}</ul>}
         {!!data.approval?.levels?.length && <ul aria-label="Approval progress">{data.approval.levels.map(level =>
           <li key={level.number}>{level.name} · {level.status} · {level.approvedTasks}/{level.totalTasks}</li>)}</ul>}
         <ul aria-label="Application history" className="text-sm">{data.history.map(event =>
-          <li key={event.version}>{event.action} · {event.occurredAtUtc.slice(0, 10)}</li>)}</ul>
+          <li key={event.version}>{event.action} · {event.occurredAtUtc.slice(0, 10)}{event.notes && ` · ${event.notes}`}</li>)}</ul>
         {(error || data.routingError) && <Alert variant="destructive">{error || data.routingError}</Alert>}
         <div className="flex flex-wrap gap-2">
           {write && editable(data.item.status) && <>
@@ -159,6 +177,15 @@ function Details({ company, mine, id, write, review, options, edit, close }: {
           {review && data.item.status === "UnderApproval" &&
             <Button variant="outline" disabled={busy} onClick={() => void act(() => attendanceApplications.cancel(company, id, data.version, 3))}>Return</Button>}
         </div>
+        {review && data.item.status === "Approved" && <form className="space-y-2" onSubmit={event => {
+          event.preventDefault()
+          if (cancellationReason.trim())
+            void act(() => attendanceApplications.cancel(company, id, data.version, 7, cancellationReason))
+        }}>
+          <FormField label="Cancellation reason"><Input required maxLength={500} value={cancellationReason}
+            onChange={event => setCancellationReason(event.target.value)} /></FormField>
+          <Button variant="destructive" type="submit" disabled={busy || !cancellationReason.trim()}>Cancel authorization</Button>
+        </form>}
       </div>}
   </Dialog>
 }
