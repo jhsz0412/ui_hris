@@ -13,6 +13,7 @@ import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { LeaveApplicationHistory, LeaveApprovalLevels } from "./LeaveApplicationHistory"
 import { LeaveCoveredTimes } from "./LeaveCoveredTimes"
+import { LeaveOverview } from "./LeaveOverview"
 import { dayPortionLabel, leaveAdministrationApi, saveLeaveAttachment } from "./leave-application-api"
 import { useLeaveCompany } from "./use-leave-company"
 
@@ -114,6 +115,7 @@ function Administration({ company, write }: { company: string; write: boolean })
 
   return <>
     {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
+    {options.data && <LeaveOverview company={company} options={options.data} />}
     <DirectorySurface title="Company leave applications" toolbar={<div className="flex flex-wrap gap-2">
       <SearchableSelect aria-label="Employee" className="w-auto" value={filters.employeeId}
         onValueChange={nextValue => update("employeeId", nextValue)} placeholder="All employees"

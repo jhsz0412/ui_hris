@@ -1,5 +1,5 @@
 import { apiBlobRequest, apiRequest, apiUpload } from "@/services/api-client"
-import { leaveReadScope } from "./leave-api"
+import { leaveReadScope, type LeavePolicySettings } from "./leave-api"
 
 const root = "/api/leave/applications"
 
@@ -13,6 +13,10 @@ export type ApplicationOptions = {
   leaveTypes: { id: string; name: string; requiresAttachment: boolean; requiresBalance: boolean
     allowFullDay?: boolean; allowHalfDay?: boolean; allowHourly?: boolean }[]
   employees: { id: string; name: string; employeeNumber: string }[]
+  applicablePolicies?: {
+    id: string; name: string; description?: string | null; isPaid: boolean; requiresBalance: boolean; requiresAttachment: boolean
+    minimumNoticeDays: number; maximumDaysPerRequest?: number | null; settings: LeavePolicySettings
+  }[]
 }
 export type DraftInput = {
   employeeId: string | null; leaveTypeId: string; startDate: string; endDate: string
@@ -75,7 +79,14 @@ type AdministrationDetails = {
   item: AdministrationRow; history: HistoryItem[]; approval?: ApprovalProgress | null
   privateDetails?: ApplicationDetails | null; canCancel: boolean; rowVersion: string; days: Day[]
 }
-type AdministrationOptions = Pick<ApplicationOptions, "employees" | "leaveTypes">
+type AdministrationOptions = Pick<ApplicationOptions, "employees" | "leaveTypes"> & {
+  departments?: { id: string; name: string }[]; localToday?: string
+}
+type LeaveOverview = {
+  applications: { pending: number; approved: number; upcoming: number }
+  balances?: { availableDays: number; usedDays: number; utilizationPercent: number; expiringDays: number; expiringThrough: string } | null
+}
+type CalendarRow = { employeeId: string; employeeName: string; workDate: string; days: number }
 const administration = "/api/leave/administration"
 
 export const leaveAdministrationApi = {
@@ -86,6 +97,12 @@ export const leaveAdministrationApi = {
   },
   options: (company: string, signal: AbortSignal) =>
     apiRequest<AdministrationOptions>(`${administration}/options`, { ...leaveReadScope(company), signal }),
+  overview: (company: string, department: string, signal: AbortSignal) =>
+    apiRequest<LeaveOverview>(`${administration}/overview?` + new URLSearchParams(department ? { departmentId: department } : {}),
+      { ...leaveReadScope(company), signal }),
+  calendar: (company: string, department: string, from: string, to: string, signal: AbortSignal) =>
+    apiRequest<CalendarRow[]>(`${administration}/calendar?` + new URLSearchParams({ from, to, ...(department ? { departmentId: department } : {}) }),
+      { ...leaveReadScope(company), signal }),
   details: (company: string, id: string, signal: AbortSignal) =>
     apiRequest<AdministrationDetails>(`${administration}/${id}`, { ...leaveReadScope(company), signal }),
   cancel: (companyId: string, id: string, rowVersion: string, reason: string) =>

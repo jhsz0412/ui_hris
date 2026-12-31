@@ -12,6 +12,7 @@ import { applicationsApi, dayPortionLabel, saveLeaveAttachment, type Application
 import { LeaveApplicationHistory, LeaveApprovalLevels } from "./LeaveApplicationHistory"
 import { LeaveCoveredTimes } from "./LeaveCoveredTimes"
 import LeaveDraftForm from "./LeaveDraftForm"
+import { SelfLeaveBalances } from "./MyLeaveBalancesPage"
 import { useLeaveCompany } from "./use-leave-company"
 
 const pageSize = 100
@@ -107,12 +108,14 @@ function Details({ company, id, canWrite, canCancel, close, onEdit, onCopy }: {
                 const result = await applicationsApi.submit(company, id, detail.rowVersion)
                 client.setQueryData(detailKey(company, id), result)
                 void client.invalidateQueries({ queryKey: [...rootKey(company), "list"] })
+                void client.invalidateQueries({ queryKey: ["leave-balances", company] })
                 setConfirm(undefined)
               } else if (confirm === "cancel") {
                 const result = await applicationsApi.cancel(company, id)
                 client.setQueryData(detailKey(company, id), result)
                 void client.invalidateQueries({ queryKey: detailKey(company, id) })
                 void client.invalidateQueries({ queryKey: [...rootKey(company), "list"] })
+                void client.invalidateQueries({ queryKey: ["leave-balances", company] })
                 setConfirm(undefined)
               } else {
                 await applicationsApi.discard(company, id, detail.rowVersion)
@@ -134,7 +137,9 @@ function Details({ company, id, canWrite, canCancel, close, onEdit, onCopy }: {
   </Dialog>
 }
 
-function CompanyLeave({ company, canWrite, canCancel }: { company: string; canWrite: boolean; canCancel: boolean }) {
+function CompanyLeave({ company, generation, canWrite, canCancel, canReadBalances }: {
+  company: string; generation: number; canWrite: boolean; canCancel: boolean; canReadBalances: boolean
+}) {
   const client = useQueryClient()
   const [offset, setOffset] = useState(0)
   const [opened, setOpened] = useState<string>()
@@ -142,9 +147,9 @@ function CompanyLeave({ company, canWrite, canCancel }: { company: string; canWr
   const list = useQuery<Application[]>({ queryKey: [...rootKey(company), "list", offset], retry: false,
     refetchInterval: query => query.state.data?.some(row => awaitingApproval(row.status)) ? 10000 : false,
     queryFn: ({ signal }) => applicationsApi.list(company, offset, signal) })
-  const options = useQuery({ queryKey: [...rootKey(company), "options"], retry: false, enabled: canWrite,
+  const options = useQuery({ queryKey: [...rootKey(company), "options"], retry: false,
     queryFn: ({ signal }) => applicationsApi.options(company, signal) })
-  const canCreate = !!(options.data?.employeeId || options.data?.employees.length)
+  const canCreate = canWrite && !!(options.data?.employeeId || options.data?.employees.length)
   return <>
     {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
     {canWrite && options.data && !canCreate && <Alert>Your account needs an active company employment to create a draft.</Alert>}
@@ -164,6 +169,22 @@ function CompanyLeave({ company, canWrite, canCancel }: { company: string; canWr
           { key: "details", label: "Actions", actions: true, cell: row => <Button variant="outline" size="sm" onClick={() => setOpened(row.id)}>Details</Button> },
         ]} />}
     </DirectorySurface>
+    {canReadBalances && options.data?.employeeId && <SelfLeaveBalances company={company} generation={generation} />}
+    {!!options.data?.applicablePolicies?.length && <DirectorySurface title="Applicable leave policies">
+      <ul className="divide-y divide-border">
+        {options.data.applicablePolicies.map(policy => <li key={policy.id} className="space-y-1 p-4 text-sm">
+          <h3 className="font-semibold">{policy.name}</h3>
+          {policy.description && <p>{policy.description}</p>}
+          <p className="text-muted-foreground">{policy.isPaid ? "Paid" : "Unpaid"} · {[
+            policy.settings.allowFullDay && "Full day", policy.settings.allowHalfDay && "Half day", policy.settings.allowHourly && "Hourly",
+          ].filter(Boolean).join(", ")} · {policy.minimumNoticeDays} days' notice
+            {policy.requiresAttachment && " · Attachment required"}
+            {policy.maximumDaysPerRequest != null && ` · Up to ${policy.maximumDaysPerRequest} days per request`}
+            {policy.settings.annualEntitlementDays != null && ` · ${policy.settings.annualEntitlementDays} days annual entitlement`}
+          </p>
+        </li>)}
+      </ul>
+    </DirectorySurface>}
     {opened && !editing && <Details company={company} id={opened} canWrite={canWrite && !!options.data} canCancel={canCancel}
       close={() => setOpened(undefined)} onEdit={existing => setEditing({ existing })} onCopy={copyFrom => setEditing({ copyFrom })} />}
     {editing && options.data && <LeaveDraftForm company={company} options={options.data} {...editing}
@@ -181,10 +202,11 @@ export default function MyLeavePage() {
   const { company, writeCompany, generation } = useLeaveCompany()
   const manage = usePermission("leave.applications.manage")
   const cancel = usePermission("leave.applications.cancel")
+  const canReadBalances = usePermission("leave.balances.read")
   return <div className="space-y-5">
     <PageHeader title="My Leave" description="Prepare leave drafts and review the calculated days." />
-    {company ? <CompanyLeave key={`${company}/${generation}`} company={company} canWrite={manage && company === writeCompany}
-      canCancel={cancel && company === writeCompany} />
+    {company ? <CompanyLeave key={`${company}/${generation}`} company={company} generation={generation} canWrite={manage && company === writeCompany}
+      canCancel={cancel && company === writeCompany} canReadBalances={canReadBalances} />
       : <Alert>Select a company to view your leave applications.</Alert>}
   </div>
 }

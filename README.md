@@ -286,6 +286,8 @@ Leave Balances includes a preview and execution dialog for credit operations. Th
 
 My Leave supports policy-enabled hourly filing with local time inputs for each selected work date. Calculate shows covered working minutes and the available balance for the request.
 
+Leave Administration shows the selected company's Leave Overview and a department-filtered approved leave calendar. My Leave includes applicable policies and, for users with balance access, upcoming expiration, CTO and credit history.
+
 ## Scheduling
 
 Shift Definitions shows company shifts, paid and unpaid breaks, expected minutes and dated previews. Creating or editing shifts requires `scheduling.shifts.manage` in the write company.

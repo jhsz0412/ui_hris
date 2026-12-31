@@ -32,6 +32,8 @@ type CreditResult = { employeeId: string; employeeName: string; days: number; st
 export const balanceApi = {
   mine: (company: string, signal: AbortSignal) =>
     apiRequest<Balance[]>(root + "/me", { ...leaveReadScope(company), signal }),
+  myHistory: (company: string, signal: AbortSignal, { leaveTypeId, leavePeriodId }: BalanceKey) =>
+    apiRequest<Entry[]>(root + "/me/history?" + new URLSearchParams({ leaveTypeId, leavePeriodId }), { ...leaveReadScope(company), signal }),
   list: (company: string, signal: AbortSignal, employeeId: string) =>
     apiRequest<Balance[]>(root + "?" + new URLSearchParams(employeeId ? { employeeId } : {}),
       { ...leaveReadScope(company), signal }),
