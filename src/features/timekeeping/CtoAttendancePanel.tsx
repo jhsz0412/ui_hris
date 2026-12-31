@@ -1,7 +1,9 @@
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import { DirectoryRows } from "@/components/directory/DirectorySurface"
-import { Alert } from "@/components/ui/alert"
+import { EmptyState } from "@/components/ui/empty-state"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { attendanceApplications } from "./attendance-applications-api"
 
 export function CtoAttendancePanel({ company }: { company: string }) {
@@ -9,11 +11,11 @@ export function CtoAttendancePanel({ company }: { company: string }) {
     queryKey: ["attendance-cto", company], retry: false,
     queryFn: ({ signal }) => attendanceApplications.cto(company, signal),
   })
-  if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading CTO credits…</p>
-  if (!query.data.length) return <p>No CTO credits have been posted for this employment.</p>
+  if (query.error) return <ErrorState message={query.error.message} onRetry={() => void query.refetch()} />
+  if (query.isPending) return <LoadingState className="p-0">Loading CTO credits…</LoadingState>
+  if (!query.data.length) return <EmptyState title="No CTO credits have been posted for this employment." />
   return <div className="space-y-4">{query.data.map(account => <section key={account.periodId} className="space-y-2">
-    <h3 className="font-medium">{account.leaveTypeName} · {account.from} to {account.to}</h3>
+    <h3 className="text-base font-medium">{account.leaveTypeName} · {account.from} to {account.to}</h3>
     {account.availableHours != null
       ? <p className="text-sm">{account.totalHours} total hours · {account.reservedHours} reserved · {account.availableHours} available</p>
       : <p className="text-sm">{account.availableDays} available days. This period has no single recorded hours conversion.</p>}

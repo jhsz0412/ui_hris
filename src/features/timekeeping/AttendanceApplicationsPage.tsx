@@ -3,6 +3,13 @@ import { Link } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Alert } from "@/components/ui/alert"
+import { Badge } from "@/components/ui/badge"
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { EmptyState } from "@/components/ui/empty-state"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Pager } from "@/components/ui/pager"
+import { Textarea } from "@/components/ui/textarea"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
@@ -75,18 +82,17 @@ function Editor({ company, mine, options, existing, close, saved }: {
             <label>From work date<Input required name="from" type="date" defaultValue={existing?.item.from ?? options.localToday} /></label>
             <label>Through work date<Input required name="to" type="date" defaultValue={existing?.item.to ?? options.localToday} /></label>
           </div>
-          <label>Reason<textarea name="reason" required maxLength={1000} defaultValue={existing?.reason}
-            className="block min-h-24 w-full rounded-md border border-input bg-background p-2 text-sm" /></label>
+          <label>Reason<Textarea name="reason" required maxLength={1000} defaultValue={existing?.reason} className="min-h-24" /></label>
           <label>Remarks<Input name="remarks" maxLength={500} defaultValue={existing?.remarks ?? ""} /></label>
           <label>Supporting files<SearchableMultiSelect aria-label="Supporting files" placeholder="Select Employee Files versions"
             value={files} onValueChange={setFiles}
             options={selectableFiles.map(file => ({ value: file.versionId, label: file.name }))} /></label>
         </>}
       </fieldset>
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={close}>Close</Button>
         {type >= 3 && <Button type="submit" disabled={busy || !employee || files.length > 3}>Save draft</Button>}
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }
@@ -116,7 +122,7 @@ function Details({ company, mine, id, write, review, options, edit, close }: {
   }
 
   return <Dialog title={data ? label(data.item.type) : "Attendance application"} onClose={() => { if (!busy) close() }}>
-    {query.error ? <Alert variant="destructive">{query.error.message}</Alert> : !data ? <p role="status">Loading application…</p>
+    {query.error ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()} /> : !data ? <LoadingState className="p-0">Loading application…</LoadingState>
       : <div className="space-y-4">
         <p className="break-all text-sm">{data.item.number}</p>
         <p>{data.item.from} to {data.item.to} · {statusLabel(data.item.status)}</p>
@@ -186,18 +192,16 @@ function Workspace({ company, mine, write, review }: { company: string; mine: bo
       <Input aria-label="From work date" type="date" value={filter.from} onChange={event => update("from", event.target.value)} />
       <Input aria-label="Through work date" type="date" value={filter.to} onChange={event => update("to", event.target.value)} />
       {write && options.data && <Button onClick={() => setEditing(true)}>New application</Button>}
-    </div>} footer={(filter.offset !== "0" || list.data?.length === 50) && <div className="flex justify-end gap-2">
-      <Button variant="outline" disabled={filter.offset === "0"} onClick={() => update("offset", String(Number(filter.offset) - 50))}>Previous</Button>
-      <Button variant="outline" disabled={list.data?.length !== 50} onClick={() => update("offset", String(Number(filter.offset) + 50))}>Next</Button>
-    </div>}>
-      {options.error || list.error ? <Alert variant="destructive">{(options.error ?? list.error)?.message}</Alert>
-        : list.isPending ? <p className="p-4" role="status">Loading applications…</p>
-        : !list.data.length ? <p className="p-4">No attendance applications match these filters.</p>
+    </div>} footer={(filter.offset !== "0" || list.data?.length === 50) && <Pager canPrevious={filter.offset !== "0"} canNext={list.data?.length === 50}
+      onPrevious={() => update("offset", String(Number(filter.offset) - 50))} onNext={() => update("offset", String(Number(filter.offset) + 50))} />}>
+      {options.error || list.error ? <ErrorState className="p-4" message={(options.error ?? list.error)?.message} onRetry={() => { void options.refetch(); void list.refetch() }} />
+        : list.isPending ? <LoadingState rows={3}>Loading applications…</LoadingState>
+        : !list.data.length ? <div className="p-4"><EmptyState title="No attendance applications match these filters." /></div>
         : <DirectoryRows label="Attendance applications" rows={list.data} columns={[
           { key: "type", label: "Type", primary: true, cell: row => label(row.type) },
           { key: "employee", label: "Employee", cell: row => names.get(row.employeeId) ?? "Employment" },
           { key: "dates", label: "Work dates", cell: row => `${row.from} to ${row.to}` },
-          { key: "status", label: "Status", cell: row => statusLabel(row.status) },
+          { key: "status", label: "Status", cell: row => <Badge variant="muted">{statusLabel(row.status)}</Badge> },
           { key: "details", label: "Actions", actions: true,
             cell: row => <Button variant="outline" size="sm" onClick={() => setOpened(row.id)}>Details</Button> },
         ]} />}
@@ -217,7 +221,7 @@ function AttendanceWorkspace({ mine }: { mine: boolean }) {
   const generation = useCompanyGeneration()
   const canWrite = usePermission("timekeeping.applications.manage")
   const canReview = usePermission("timekeeping.applications.review")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={mine ? "My Attendance Applications" : "Attendance Applications"} />
     {company ? <Workspace key={`${company}/${generation}`} company={company} mine={mine}
       write={company === write && canWrite} review={company === write && canReview} />
