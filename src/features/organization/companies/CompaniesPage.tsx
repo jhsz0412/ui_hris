@@ -1,3 +1,6 @@
+import { toast } from "@/components/ui/toast-manager"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Checkbox } from "@/components/ui/checkbox"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Pencil, Plus, Trash2 } from "lucide-react"
@@ -51,9 +54,9 @@ export default function CompaniesPage() {
     [company.code, company.displayName, company.legalName].some(value => value.toLowerCase().includes(search.trim().toLowerCase())))
   const save = useMutation({ mutationFn: (company: Company) => apiRequest("/api/companies" + (company.id ? "/" + company.id : ""), {
     method: company.id ? "PUT" : "POST", body: company,
-  }), onSuccess: async () => { setEditing(null); await client.invalidateQueries({ queryKey: ["companies"] }) } })
+  }), onSuccess: async () => { setEditing(null); toast.success("Company saved."); await client.invalidateQueries({ queryKey: ["companies"] }) } })
   const remove = useMutation({ mutationFn: (company: Company) => apiRequest("/api/companies/" + company.id, { method: "DELETE" }),
-    onSuccess: async () => { setDeleting(null); await client.invalidateQueries({ queryKey: ["companies"] }) } })
+    onSuccess: async () => { setDeleting(null); toast.success("Company deleted."); await client.invalidateQueries({ queryKey: ["companies"] }) } })
   const logoChange = useMutation({ mutationFn: changeCompanyLogo, onSuccess: (_result, { companyId, file }) => {
     const path = `/api/companies/${companyId}/logo`
     const logoUrl = file ? path : null
@@ -79,7 +82,7 @@ export default function CompaniesPage() {
   const saveDisabled = logoControlsDisabled || (logoChange.isSuccess && companies.isFetching)
   return <div className="space-y-6">
     <PageHeader title="Companies" description="Manage your companies and their authorized access." actions={canManage && canCreate && <Button onClick={() => { save.reset(); logoChange.reset(); setEditing({ ...blank }) }}><Plus size={16} aria-hidden="true"/> Add company</Button>} />
-    {companies.isPending && <p role="status">Loading companies…</p>}
+    {companies.isPending && <LoadingState className="p-0">Loading companies…</LoadingState>}
     {companies.isError && <Alert variant="destructive">{companies.error.message}<Button onClick={() => void companies.refetch()}>Retry</Button></Alert>}
     {companies.data && <DirectorySurface title="Company directory"
       summary={`${rows.length} of ${companies.data.length} companies`}
@@ -130,7 +133,7 @@ export default function CompaniesPage() {
           {logoChange.isPending && <p role="status" className="text-xs">{logoChange.variables.file ? "Uploading logo…" : "Removing logo…"}</p>}
           {logoChange.isSuccess && <p role="status" className="text-xs">{logoChange.variables.file ? "Logo uploaded successfully." : "Logo removed successfully."}</p>}
         </section>}
-        <label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={editing.isActive} onChange={event => setEditing({ ...editing, isActive: event.target.checked })} />Active — deactivation denies company access</label>
+        <label className="flex items-center gap-2 text-sm"><Checkbox checked={editing.isActive} onChange={event => setEditing({ ...editing, isActive: event.target.checked })} />Active — deactivation denies company access</label>
         {save.isError && <Alert variant="destructive">{save.error.message}</Alert>}
         <Button disabled={saveDisabled} type="submit">{save.isPending ? "Saving…" : "Save company"}</Button>
       </form>

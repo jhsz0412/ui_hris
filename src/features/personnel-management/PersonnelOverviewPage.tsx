@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { LayoutDashboard } from "lucide-react"
@@ -91,7 +92,7 @@ export default function PersonnelOverviewPage() {
           </div>
         }
       >
-        {overviewQuery.isPending ? <p className="p-5" role="status">Loading personnel overview…</p>
+        {overviewQuery.isPending ? <LoadingState rows={3} className="p-5">Loading personnel overview…</LoadingState>
           : overviewQuery.error ? <div className="p-5"><Alert variant="destructive">{overviewQuery.error.message}</Alert></div>
             : (
               <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
@@ -107,7 +108,7 @@ export default function PersonnelOverviewPage() {
 
       <DirectorySurface title="Upcoming contract expirations" summary={overview ? `${overview.upcomingExpirations.length} shown` : undefined}>
         {overviewQuery.isError ? <div className="p-5"><Alert variant="destructive">{overviewQuery.error.message}</Alert></div>
-          : overviewQuery.isPending ? <p className="p-5" role="status">Loading expirations…</p>
+          : overviewQuery.isPending ? <LoadingState rows={3} className="p-5">Loading expirations…</LoadingState>
             : overview?.upcomingExpirations.length ? (
               <DirectoryRows
                 label="Upcoming contract expirations"

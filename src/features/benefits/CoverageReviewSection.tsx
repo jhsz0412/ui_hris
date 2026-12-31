@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -39,7 +40,7 @@ export function CoverageReviewSection({ company, enrollments, manage, openEnroll
       </Select>
     </div>}>
       {query.error && <Alert variant="destructive">{query.error.message}</Alert>}
-      {query.isPending && <p role="status" className="p-4">Loading coverage reviews…</p>}
+      {query.isPending && <LoadingState rows={3}>Loading coverage reviews…</LoadingState>}
       {query.isSuccess && !coverage.length && <div className="p-4"><EmptyState title="No coverage matches this review window." /></div>}
       {!!coverage.length && <DirectoryRows label="Coverage review queue"
         rows={coverage.map(row => ({ ...row, id: row.enrollmentId }))} columns={[
@@ -100,7 +101,7 @@ function ReviewDialog({ company, selected, manage, close, openEnrollment, renew 
   return <Dialog title={"Coverage review · " + selected.employeeName} size="lg" onClose={close}>
     <div className="space-y-4">
       {references.error && <Alert variant="destructive">{references.error.message}</Alert>}
-      {references.isPending && <p role="status">Loading source records…</p>}
+      {references.isPending && <LoadingState className="p-0">Loading source records…</LoadingState>}
       {references.data?.length === 0 && <p>No related source records are available.</p>}
       {!!references.data?.length && <ul className="space-y-2 rounded-lg border border-border p-3">
         {references.data.map(item => <li className="text-sm" key={item.kind + item.id}>

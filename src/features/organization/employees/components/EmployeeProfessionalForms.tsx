@@ -1,3 +1,4 @@
+import { Textarea } from "@/components/ui/textarea"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { Alert } from "@/components/ui/alert"
@@ -21,7 +22,6 @@ import {
 } from "@/features/organization/employees/api/employee-profile-api"
 import {
   FormActions,
-  textareaClass,
   type FormCallbacks,
 } from "@/features/organization/employees/components/EmployeeProfileForms"
 import { useEmployeeProfileMutation } from "@/features/organization/employees/hooks/use-employee-profile"
@@ -169,8 +169,7 @@ export function WorkExperienceForm({
       </FormField>
       <FormField label="Responsibilities" htmlFor="profile-work-responsibilities"
         error={errors.responsibilities?.message} className="sm:col-span-2">
-        <textarea id="profile-work-responsibilities" rows={3} maxLength={2000} disabled={saving}
-          className={textareaClass} {...register("responsibilities")}/>
+        <Textarea id="profile-work-responsibilities" rows={3} maxLength={2000} disabled={saving} {...register("responsibilities")}/>
       </FormField>
     </section>
 
@@ -465,8 +464,7 @@ export function ReferenceForm({
       <FormField label="Contact details" htmlFor="profile-reference-contact"
         error={errors.contactDetails?.message} required className="sm:col-span-2"
         description="Include an email address, telephone number or both.">
-        <textarea id="profile-reference-contact" rows={2} maxLength={300} disabled={saving}
-          className={textareaClass} {...register("contactDetails")}/>
+        <Textarea id="profile-reference-contact" rows={2} maxLength={300} disabled={saving} {...register("contactDetails")}/>
       </FormField>
     </section>
 

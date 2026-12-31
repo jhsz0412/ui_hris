@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useMatch } from "react-router-dom"
@@ -47,7 +49,7 @@ function InternalWorkspace({ company, mine, canApply }: { company: string; mine:
   const offers = useQuery({ queryKey: [...key, "offers"], enabled: mine, queryFn: ({ signal }) => api.offers(signal) })
   if (mine) return <>
     <DirectorySurface title="Application history">
-      {applications.isPending ? <p className="p-4" role="status">Loading your applications…</p> : applications.error ? <Alert variant="destructive">{applications.error.message}</Alert>
+      {applications.isPending ? <LoadingState rows={3}>Loading your applications…</LoadingState> : applications.error ? <ErrorState className="p-4" message={applications.error.message} onRetry={() => void applications.refetch()} />
         : applications.data?.length ? <DirectoryRows rows={applications.data} label="My Applications" columns={[
           { key: "title", label: "Vacancy", primary: true, cell: x => <div>{x.vacancyTitle}<div className="text-xs text-muted-foreground">{x.number}</div></div> },
           { key: "status", label: "Status", cell: x => x.stage },
@@ -56,7 +58,7 @@ function InternalWorkspace({ company, mine, canApply }: { company: string; mine:
     </DirectorySurface>
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">Job offers</h2>
-      {offers.isPending ? <p role="status">Loading job offers…</p> : offers.error ? <Alert variant="destructive">{offers.error.message}</Alert>
+      {offers.isPending ? <LoadingState className="p-0">Loading job offers…</LoadingState> : offers.error ? <ErrorState className="p-4" message={offers.error.message} onRetry={() => void offers.refetch()} />
         : offers.data?.length ? <div className="divide-y rounded-lg border">
           {offers.data.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
             <div><p className="font-medium">{item.offer.vacancyTitle}</p>
@@ -73,7 +75,7 @@ function InternalWorkspace({ company, mine, canApply }: { company: string; mine:
   return <>
     <DirectorySurface title="Open to employees" toolbar={<JobFilters search={search} arrangement={arrangement}
       setSearch={value => { setSearch(value); setPage(0) }} setArrangement={value => { setArrangement(value); setPage(0) }} />}>
-      {jobs.isPending ? <p className="p-4" role="status">Loading opportunities…</p> : jobs.error ? <Alert variant="destructive">{jobs.error.message}</Alert>
+      {jobs.isPending ? <LoadingState rows={3}>Loading opportunities…</LoadingState> : jobs.error ? <ErrorState className="p-4" message={jobs.error.message} onRetry={() => void jobs.refetch()} />
         : jobs.data?.jobs.length ? <DirectoryRows rows={jobs.data.jobs.map(x => ({ ...x, id: x.postingId }))} label="Internal opportunities" columns={[
           { key: "title", label: "Vacancy", primary: true, cell: x => <Button variant="link" type="button" onClick={() => setPosting(x.postingId)}>{x.title}</Button> },
           { key: "arrangement", label: "Work arrangement", cell: x => arrangementName(x.workArrangement) },
@@ -147,10 +149,10 @@ function InternalApplication({ company, posting, canApply, onClose }: { company:
   }
 
   return <Dialog title={job.data?.job.title ?? "Internal opportunity"} onClose={() => { if (!busy) onClose() }}>
-    {job.isPending ? <p role="status">Loading opportunity…</p> : job.error ? <Alert variant="destructive">{job.error.message}</Alert> : job.data && <div className="space-y-4">
+    {job.isPending ? <LoadingState className="p-0">Loading opportunity…</LoadingState> : job.error ? <ErrorState className="p-4" message={job.error.message} onRetry={() => void job.refetch()} /> : job.data && <div className="space-y-4">
       <JobContent opening={job.data} />
       {received ? <Alert>Application received. Reference {received}.</Alert> : canApply && <>
-        {options.isPending ? <p role="status">Loading your application options…</p> : options.error ? <Alert variant="destructive">{options.error.message}</Alert> : options.data && <form onSubmit={apply} className="space-y-3">
+        {options.isPending ? <LoadingState className="p-0">Loading your application options…</LoadingState> : options.error ? <ErrorState className="p-4" message={options.error.message} onRetry={() => void options.refetch()} /> : options.data && <form onSubmit={apply} className="space-y-3">
           <p className="text-sm">Applying as {options.data.employeeName}</p>
           {options.data.documents.length > 0 && <fieldset className="space-y-2" disabled={busy}>
             <legend className="text-sm font-medium">Link existing verified documents (optional)</legend>

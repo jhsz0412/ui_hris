@@ -1,3 +1,4 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
 import { useId, useState, type FormEvent, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Pencil, Plus, Power, PowerOff } from "lucide-react"
@@ -92,12 +93,12 @@ export function ReferenceTypeFormDialog({ kind, itemLabel, item, companyId, onCl
         <span>Active</span>
       </label>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={busy}>
           {busy ? "Saving…" : item ? "Save " + itemLabel : capitalised}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }
@@ -118,7 +119,7 @@ export function ReferenceTypeDetailsDialog({ item, canManage, busy, onEdit, onTo
         {item.description && <div className="sm:col-span-2">
           <dt className="text-muted-foreground">Description</dt><dd>{item.description}</dd></div>}
       </dl>
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogActions>
         {canManage && <>
           <Button type="button" variant="outline" disabled={busy} onClick={onToggleStatus}>
             {item.isActive ? <PowerOff aria-hidden="true" /> : <Power aria-hidden="true" />}
@@ -129,7 +130,7 @@ export function ReferenceTypeDetailsDialog({ item, canManage, busy, onEdit, onTo
           </Button>
         </>}
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Close</Button>
-      </div>
+      </DialogActions>
     </div>
   </Dialog>
 }

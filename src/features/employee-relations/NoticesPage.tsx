@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -93,7 +96,7 @@ export default function NoticesPage({ my = false }: { my?: boolean }) {
       {error && <Alert variant="destructive">{error}</Alert>}
       <DirectorySurface title={my ? "Released Notices" : "Notice to Explain"} summary={notices.data ? `${rows.length} notices` : undefined}
         toolbar={<SearchInput label="Search notices" value={search} onChange={setSearch} />}>
-        {notices.isPending ? <p className="p-5" role="status">Loading notices…</p>
+        {notices.isPending ? <LoadingState rows={3} className="p-5">Loading notices…</LoadingState>
           : notices.error ? <div className="p-5"><Alert variant="destructive">{notices.error.message}</Alert></div>
             : rows.length ? <DirectoryRows label="Notices" rows={rows} columns={[
               { key: "number", label: "Notice", primary: true, cell: item => <button type="button" className="font-medium underline" onClick={() => setSelected(item)}>{item.noticeNumber}</button> },
@@ -154,10 +157,10 @@ function NoticeForm({ companyId, employees, onClose, onSaved }: {
         </FormField>
         <FormField label="Issuance date" htmlFor="nte-issued" required><Input id="nte-issued" type="date" required value={issuanceDate} onChange={e => setIssuanceDate(e.target.value)} /></FormField>
       </div>
-      <FormField label="Allegations" htmlFor="nte-allegations" required><textarea id="nte-allegations" required className="min-h-24 w-full rounded-md border border-input px-3 py-2 text-sm" value={allegations} onChange={e => setAllegations(e.target.value)} /></FormField>
-      <FormField label="Instructions" htmlFor="nte-instructions" required><textarea id="nte-instructions" required className="min-h-24 w-full rounded-md border border-input px-3 py-2 text-sm" value={instructions} onChange={e => setInstructions(e.target.value)} /></FormField>
+      <FormField label="Allegations" htmlFor="nte-allegations" required><Textarea id="nte-allegations" required className="min-h-24" value={allegations} onChange={e => setAllegations(e.target.value)} /></FormField>
+      <FormField label="Instructions" htmlFor="nte-instructions" required><Textarea id="nte-instructions" required className="min-h-24" value={instructions} onChange={e => setInstructions(e.target.value)} /></FormField>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save draft</Button></div>
+      <DialogActions><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save draft</Button></DialogActions>
     </form>
   </Dialog>
 }
@@ -193,7 +196,7 @@ function NoticeDetail({ notice, my, canIssue, busy, onClose, onIssue, onSubmit, 
       )}
       {my && ["Issued", "Served", "Acknowledged", "ExtensionGranted"].includes(notice.status) && (
         <div className="space-y-3">
-          <FormField label="Employee explanation" htmlFor="notice-explanation"><textarea id="notice-explanation" className="min-h-32 w-full rounded-md border border-input px-3 py-2 text-sm" value={text} onChange={e => setText(e.target.value)} /></FormField>
+          <FormField label="Employee explanation" htmlFor="notice-explanation"><Textarea id="notice-explanation" className="min-h-32" value={text} onChange={e => setText(e.target.value)} /></FormField>
           <div className="flex justify-end"><Button type="button" disabled={busy || !text.trim()} onClick={() => onExplanation(text)}>Submit explanation</Button></div>
         </div>
       )}

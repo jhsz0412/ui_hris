@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState, type DragEvent, type KeyboardEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import {
@@ -90,12 +92,12 @@ function ConfirmDeleteDialog({ pending, busy, onCancel, onConfirm }: {
         Delete <span className="font-semibold text-foreground">{label}</span>?
       </p>
       <p className="text-sm text-muted-foreground">{detail} This action cannot be undone.</p>
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>Cancel</Button>
         <Button type="button" variant="destructive" onClick={onConfirm} disabled={busy}>
           {busy ? "Deleting…" : "Delete"}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   </Dialog>
 }
@@ -262,7 +264,7 @@ export default function NavigationMenusPage() {
   if (!canRead) return <Alert variant="destructive">You do not have access to this page.</Alert>
 
   if (sectionsQuery.isPending || itemsQuery.isPending || optionsQuery.isPending)
-    return <p role="status">Loading navigation configuration…</p>
+    return <LoadingState className="p-0">Loading navigation configuration…</LoadingState>
 
   if (sectionsQuery.isError || itemsQuery.isError || optionsQuery.isError) {
     const message = sectionsQuery.error?.message || itemsQuery.error?.message || optionsQuery.error?.message ||

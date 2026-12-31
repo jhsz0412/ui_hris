@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -28,7 +29,7 @@ function Overview({ company }: { company: string }) {
   const query = useQuery({ queryKey: ["performance", company, "overview", period, department],
     queryFn: ({ signal }) => api.overview(company, period, department, signal), placeholderData: previous => previous })
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading performance overview…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading performance overview…</LoadingState>
   const data = query.data
   const evaluationLink = (status?: number) => {
     if (!evaluationsRead) return undefined

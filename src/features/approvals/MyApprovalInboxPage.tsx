@@ -1,3 +1,7 @@
+import { toast } from "@/components/ui/toast-manager"
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { Pager } from "@/components/ui/pager"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { useId, useState, type FormEvent } from "react"
@@ -60,6 +64,7 @@ function DecisionDialog({ row, task, decision, onClose, onSaved }: {
     setError("")
     try {
       await inboxApi.decide(row.companyId, row.requestId, task.id, decision, comment)
+      toast.success(rejecting ? "Rejection recorded." : "Approval recorded.")
       onSaved()
     } catch (cause) {
       setError(cause instanceof HttpError && cause.status === 403 ? "You can no longer decide this task in the selected company."
@@ -74,17 +79,16 @@ function DecisionDialog({ row, task, decision, onClose, onSaved }: {
     onClose={() => { if (!busy) onClose() }}>
     <form className="space-y-4" onSubmit={confirm}>
       <FormField label={rejecting ? "Rejection reason" : "Comment"} htmlFor={id} required={rejecting}>
-        <textarea id={id} rows={3} required={rejecting} maxLength={1000} disabled={busy} value={comment}
-          onChange={event => setComment(event.target.value)}
-          className="w-full rounded-lg border border-input bg-background px-3 py-2 text-sm focus-visible:outline-ring" />
+        <Textarea id={id} rows={3} required={rejecting} maxLength={1000} disabled={busy} value={comment}
+          onChange={event => setComment(event.target.value)} />
       </FormField>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Back</Button>
         <Button type="submit" variant={rejecting ? "destructive" : "default"} disabled={busy}>
           {busy ? "Recording…" : rejecting ? "Confirm rejection" : "Confirm approval"}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }
@@ -109,7 +113,7 @@ function RequestDetails({ row, onClose }: { row: InboxTask; onClose: () => void 
   const progress = data?.progress
   const approvers = new Map(data?.approvers.map(item => [item.id, item.name]))
   return <Dialog title={data?.workflowName ?? "Approval request"} onClose={onClose} size="lg">
-    {detail.isPending && <p role="status" className="text-sm">Loading request…</p>}
+    {detail.isPending && <LoadingState className="p-0">Loading request…</LoadingState>}
     {detail.error && <InboxError error={detail.error} retry={() => { void detail.refetch() }} />}
     {data && progress && <div className="space-y-5">
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -195,7 +199,7 @@ function Inbox({ companyIds }: { companyIds: string[] }) {
         options={[{ value: "pending", label: "Pending" }, { value: "history", label: "History" }]} />}
       footer={(offset > 0 || list.data?.hasMore) && <Pager canPrevious={offset > 0} canNext={!!list.data?.hasMore}
         onPrevious={() => setOffset(value => value - pageSize)} onNext={() => setOffset(value => value + pageSize)} />}>
-      {list.isPending ? <p role="status" className="p-5 text-sm">Loading approval tasks…</p>
+      {list.isPending ? <LoadingState rows={3} className="p-5">Loading approval tasks…</LoadingState>
         : list.error ? <div className="p-5"><InboxError error={list.error} retry={() => { void list.refetch() }} /></div>
         : list.data.items.length ? <DirectoryRows label={history ? "Decision history" : "Pending approval tasks"} rows={list.data.items}
           columns={[

@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { Textarea } from "@/components/ui/textarea"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import { Alert } from "@/components/ui/alert"
@@ -52,8 +54,6 @@ import {
   type PersonalInformationFormInput,
 } from "@/features/organization/employees/schemas/employee-profile-schema"
 
-export const textareaClass =
-  "w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30"
 
 export type FormCallbacks = {
   employeeId: string
@@ -66,10 +66,10 @@ export function FormActions({ saving, onCancel, submitLabel }: {
   onCancel: () => void
   submitLabel: string
 }) {
-  return <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+  return <DialogActions>
     <Button type="button" variant="outline" onClick={onCancel} disabled={saving}>Cancel</Button>
     <Button type="submit" disabled={saving}>{saving ? "Saving…" : submitLabel}</Button>
-  </div>
+  </DialogActions>
 }
 
 export function PersonalInformationForm({
@@ -325,8 +325,7 @@ export function EmergencyContactForm({
       </FormField>
       <FormField label="Address" htmlFor="profile-emergency-address" error={errors.address?.message}
         className="sm:col-span-2">
-        <textarea id="profile-emergency-address" rows={2} maxLength={500} disabled={saving}
-          className={textareaClass} {...register("address")}/>
+        <Textarea id="profile-emergency-address" rows={2} maxLength={500} disabled={saving} {...register("address")}/>
       </FormField>
     </section>
 

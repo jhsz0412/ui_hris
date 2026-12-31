@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useSearchParams } from "react-router-dom"
@@ -87,7 +90,7 @@ export default function DisciplinaryCasesPage() {
       {error && <Alert variant="destructive">{error}</Alert>}
       <DirectorySurface title="Cases" summary={list.data ? `${rows.length} cases` : undefined}
         toolbar={<SearchInput label="Search disciplinary cases" value={search} onChange={setSearch} />}>
-        {list.isPending ? <p className="p-5" role="status">Loading disciplinary cases…</p>
+        {list.isPending ? <LoadingState rows={3} className="p-5">Loading disciplinary cases…</LoadingState>
           : list.error ? <div className="p-5"><Alert variant="destructive">{list.error.message}</Alert></div>
             : rows.length ? <DirectoryRows label="Disciplinary cases" rows={rows} columns={[
               { key: "number", label: "Case", primary: true, cell: item => <button type="button" className="font-medium underline" onClick={() => setSelectedId(item.id)}>{item.caseNumber}</button> },
@@ -157,10 +160,10 @@ function CaseForm({ companyId, employees, item, onClose, onSaved }: {
         <FormField label="Opened date" htmlFor="case-opened" required><Input id="case-opened" type="date" required value={openedDate} onChange={e => setOpenedDate(e.target.value)} /></FormField>
         <FormField label="Target decision date" htmlFor="case-target"><Input id="case-target" type="date" value={targetDate} onChange={e => setTargetDate(e.target.value)} /></FormField>
       </div>
-      <FormField label="Allegations" htmlFor="case-allegations" required><textarea id="case-allegations" required className="min-h-28 w-full rounded-md border border-input px-3 py-2 text-sm" value={allegations} onChange={e => setAllegations(e.target.value)} /></FormField>
+      <FormField label="Allegations" htmlFor="case-allegations" required><Textarea id="case-allegations" required className="min-h-28" value={allegations} onChange={e => setAllegations(e.target.value)} /></FormField>
       <FormField label="Remarks" htmlFor="case-remarks"><Input id="case-remarks" value={remarks} onChange={e => setRemarks(e.target.value)} /></FormField>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save case</Button></div>
+      <DialogActions><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save case</Button></DialogActions>
     </form>
   </Dialog>
 }

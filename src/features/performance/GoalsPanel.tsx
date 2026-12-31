@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -22,7 +23,7 @@ export function GoalsPanel({ company, evaluation, self, writable, manage = false
   const key = ["performance", company, self ? "mine" : "evaluations", evaluation, "goals"]
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => api.list(company, evaluation, self, signal) })
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading goals and KPIs…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading goals and KPIs…</LoadingState>
   const view = query.data
   const mayEdit = writable && (self || manage || view.participant === 2)
   const mayAdd = mayEdit && view.mayPropose && view.criteria.some(criterion =>

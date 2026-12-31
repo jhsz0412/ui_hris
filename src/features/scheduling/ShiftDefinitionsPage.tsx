@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -438,10 +441,10 @@ export function ShiftEditor({ company, shift, close, saved }: {
           <Button type="button" variant="outline" onClick={() => update("breaks", [...input.breaks, { startMinute: 0, endMinute: 15, isPaid: false }])}>Add break</Button>
         </section>
       </fieldset>
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button>
         <Button type="submit" disabled={busy}>Save shift</Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }
@@ -535,8 +538,8 @@ function CompanyShifts({ company, write }: { company: string; write: boolean }) 
     queryFn: ({ signal }) => schedulingApi.shifts(company, signal) })
   return <>
     <DirectorySurface title="Company shifts" toolbar={write && <Button onClick={() => setEditor("new")}>New shift</Button>}>
-      {list.isPending ? <p className="p-4" role="status">Loading shifts…</p>
-        : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+      {list.isPending ? <LoadingState rows={3}>Loading shifts…</LoadingState>
+        : list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} />
         : !list.data.length ? <div className="p-4"><EmptyState title="No shifts configured." /></div>
         : <DirectoryRows label="Shifts" rows={list.data} columns={[
           { key: "name", label: "Shift", primary: true, cell: row => row.name },

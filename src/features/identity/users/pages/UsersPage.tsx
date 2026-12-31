@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { FormSearchableSelect } from "@/components/ui/form-searchable-select"
 import { DirectoryActions } from "@/components/directory/DirectoryActions"
@@ -261,8 +263,8 @@ function UserDetailPanel({ user, onChanged, onClose }: { user: User; onChanged: 
 
         {canManageSessions && <div className="space-y-3 border-t border-border pt-4">
           <h3 className="font-semibold text-foreground">User sessions</h3>
-          {sessions.isPending ? <p role="status">Loading sessions…</p> :
-            sessions.isError ? <Alert variant="destructive">{sessions.error.message}</Alert> :
+          {sessions.isPending ? <LoadingState className="p-0">Loading sessions…</LoadingState> :
+            sessions.isError ? <ErrorState className="p-4" message={sessions.error.message} onRetry={() => void sessions.refetch()} /> :
             <>
               <ul className="divide-y divide-border rounded-lg border border-border bg-card px-3">
                 {sessions.data.items.map(s => <li key={s.id} className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm">
@@ -369,7 +371,7 @@ export default function UsersPage() {
       }}
     />}
 
-    {users.isPending ? <p role="status">Loading users…</p> :
+    {users.isPending ? <LoadingState className="p-0">Loading users…</LoadingState> :
       users.isError ? <div className="space-y-3">
         <Alert variant="destructive">{users.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => users.refetch()} disabled={users.isFetching}>Retry</Button>

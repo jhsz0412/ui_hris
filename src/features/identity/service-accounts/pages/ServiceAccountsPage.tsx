@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { FormSearchableSelect } from "@/components/ui/form-searchable-select"
 import { DirectoryActions } from "@/components/directory/DirectoryActions"
@@ -189,7 +190,7 @@ function ServiceAccountDetailPanel({ accountId, onRotated, onChanged, onClose }:
       <div className="space-y-6">
         {notice && <Alert variant="success" role="status">{notice}</Alert>}
         {error && <Alert variant="destructive">{error}</Alert>}
-        {details.isPending ? <p role="status">Loading details…</p> : details.data && <>
+        {details.isPending ? <LoadingState className="p-0">Loading details…</LoadingState> : details.data && <>
           <div className="flex flex-wrap items-center justify-between gap-3 text-sm">
             <span>Client ID: <code className="font-mono">{details.data.account.clientId}</code></span>
             <Badge variant={details.data.account.isActive ? "success" : "destructive"} className="text-[10px] px-2 py-0.5">
@@ -303,7 +304,7 @@ export default function ServiceAccountsPage() {
     {selectedId && <ServiceAccountDetailPanel key={selectedId} accountId={selectedId}
       onRotated={setIssuedSecret} onChanged={refresh} onClose={() => setSelectedId(null)}/>}
 
-    {accounts.isPending ? <p role="status">Loading service accounts…</p> :
+    {accounts.isPending ? <LoadingState className="p-0">Loading service accounts…</LoadingState> :
       accounts.isError ? <div className="space-y-3">
         <Alert variant="destructive">{accounts.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => accounts.refetch()} disabled={accounts.isFetching}>Retry</Button>

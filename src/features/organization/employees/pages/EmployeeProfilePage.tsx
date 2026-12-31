@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useMemo, useState } from "react"
 import { Archive, ArrowLeft, Pencil, UserRound } from "lucide-react"
 import { Link, useNavigate, useParams, useSearchParams } from "react-router-dom"
@@ -362,7 +363,7 @@ export default function EmployeeProfilePage() {
 
       {(activeTab === "personal" || activeTab === "family" || activeTab === "qualifications") && (
         profileQuery.isPending ? (
-          <p role="status" className="text-sm text-muted-foreground">Loading 201 profile records…</p>
+          <LoadingState className="p-0">Loading 201 profile records…</LoadingState>
         ) : profileQuery.isError ? (
           <div className="space-y-3">
             <Alert variant="destructive">{profileQuery.error.message}</Alert>

@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState, type CSSProperties } from "react"
 import { NavLink, useLocation } from "react-router-dom"
 import { ChevronDown, ExternalLink as ExternalLinkIcon } from "lucide-react"
@@ -111,7 +112,7 @@ export default function SidebarNavigation({ enabled, collapsed = false, onNaviga
   const toggle = (id: string, currentlyOpen: boolean) =>
     setExpanded(current => ({ ...current, [id]: !currentlyOpen }))
 
-  if (tree.isPending) return <div className="px-3 py-4"><p role="status" className="border-border bg-muted text-muted-foreground">Loading navigation…</p></div>
+  if (tree.isPending) return <div className="px-3 py-4"><LoadingState className="p-0">Loading navigation…</LoadingState></div>
   if (tree.isError) return <div className="space-y-3 px-3 py-4">
     <Alert variant="destructive">{tree.error.message}</Alert>
     <Button type="button" variant="outline" size="xs" onClick={() => tree.refetch()}>Retry</Button>

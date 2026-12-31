@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useEffect, useRef } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Link, useNavigate } from "react-router-dom"
@@ -23,7 +24,7 @@ export default function SsoCompletePage({ mode }: { mode: "login" | "link" }) {
   return <main className="mx-auto mt-16 max-w-md px-4">
     <Card className="space-y-4 p-6 sm:p-8">
       <h1 className="text-xl font-semibold text-foreground">{mode === "login" ? "Completing single sign-on" : "Linking external account"}</h1>
-      {complete.isPending && <p role="status">Verifying external authentication…</p>}
+      {complete.isPending && <LoadingState className="p-0">Verifying external authentication…</LoadingState>}
       {complete.isError && <>
         <Alert variant="destructive">{complete.error.message}</Alert>
         <div className="flex flex-wrap items-center gap-3">

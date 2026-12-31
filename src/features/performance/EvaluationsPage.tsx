@@ -1,3 +1,6 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Checkbox } from "@/components/ui/checkbox"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
@@ -83,11 +86,11 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
       {employee && <Button variant="outline" onClick={() => setFilter("employee")}>Clear employee filter</Button>}
       {department && <Button variant="outline" onClick={() => setFilter("department")}>Clear department filter</Button>}
       {hasEmployment && <label className="flex items-center gap-2 text-sm">
-        <input type="checkbox" checked={assigned} onChange={e => setAssigned(e.target.checked)} />My review queue
+        <Checkbox checked={assigned} onChange={e => setAssigned(e.target.checked)} />My review queue
       </label>}
     </div>}>
-      {query.error ? <Alert variant="destructive">{query.error.message}</Alert>
-        : query.isPending ? <p role="status" className="p-4">Loading employee evaluations…</p>
+      {query.error ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} />
+        : query.isPending ? <LoadingState rows={3}>Loading employee evaluations…</LoadingState>
         : !rows.length ? <div className="p-4"><EmptyState title="No employee evaluations match this view." /></div>
         : <DirectoryRows label="Employee evaluations" rows={rows} columns={[
           { key: "employee", label: "Employee", primary: true, cell: row => <>{row.employment.employeeName}
@@ -114,7 +117,7 @@ function EvaluationWorkspace({ company, id, manage }: { company: string; id: str
   const key = ["performance", company, "evaluations", id]
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => api.detail(company, id, signal) })
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading evaluation…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading evaluation…</LoadingState>
   const { evaluation, template, deadlines, history } = query.data
   return <div className="space-y-5">
     <div>

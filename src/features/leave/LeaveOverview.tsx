@@ -1,7 +1,8 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState, type FormEvent } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
-import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import { Card } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
@@ -42,8 +43,8 @@ export function LeaveOverview({ company, options }: {
       <SearchableSelect aria-label="Department" value={department} onValueChange={setDepartment} placeholder="All departments"
         options={(options.departments ?? []).map(item => ({ value: item.id, label: item.name }))} />
     </div>}>
-      {overview.error ? <Alert variant="destructive">{overview.error.message}</Alert>
-        : !counts ? <p className="p-4" role="status">Loading leave overview…</p>
+      {overview.error ? <ErrorState className="p-4" message={overview.error.message} onRetry={() => void overview.refetch()} />
+        : !counts ? <LoadingState rows={3}>Loading leave overview…</LoadingState>
         : <dl className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
           {metrics.map(([label, value]) => <Card key={label} className="p-4">
             <dt className="text-sm text-muted-foreground">{label}</dt>
@@ -56,7 +57,7 @@ export function LeaveOverview({ company, options }: {
       <label className="text-sm">Calendar through<Input name="to" type="date" required defaultValue={options.localToday} /></label>
       <Button type="submit" variant="outline">View approved leave</Button>
     </form>}>
-      {calendar.error ? <Alert variant="destructive">{calendar.error.message}</Alert>
+      {calendar.error ? <ErrorState className="p-4" message={calendar.error.message} onRetry={() => void calendar.refetch()} />
         : calendar.data?.length ? <DirectoryRows label="Approved leave dates"
           rows={calendar.data.map(row => ({ ...row, id: `${row.employeeId}/${row.workDate}` }))}
           columns={[

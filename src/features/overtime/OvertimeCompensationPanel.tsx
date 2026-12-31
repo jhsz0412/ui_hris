@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useRef, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -99,7 +100,7 @@ export function OvertimeCompensationPanel({ company, verification }: { company: 
   return <section className="space-y-3 rounded-lg border p-3" aria-label="Compensation disposition">
     <h3 className="font-medium">Compensation disposition</h3>
     {(history.error || save.error) && <Alert variant="destructive">{(history.error ?? save.error)?.message}</Alert>}
-    {history.isPending && <p role="status">Loading compensation history…</p>}
+    {history.isPending && <LoadingState className="p-0">Loading compensation history…</LoadingState>}
     {history.data?.length ? <ol className="space-y-2">{history.data.map(entry => <li key={`${entry.id}:${entry.version}`}>
       <p>{kinds[entry.kind]} · {compensationStatuses[entry.status]} · {entry.source.eligibleMinutes} eligible minutes
         {entry.source.ctoDays !== null && ` · ${entry.source.ctoDays} Leave days`}{entry.expiresOn && ` · Expires ${entry.expiresOn}`}</p>

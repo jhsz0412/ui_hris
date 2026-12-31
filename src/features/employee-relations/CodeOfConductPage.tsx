@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -106,7 +109,7 @@ export default function CodeOfConductPage() {
       {tab === "policies" && (
         <DirectorySurface title="Policies" summary={policies.data ? `${policyRows.length} policies` : undefined}
           toolbar={<SearchInput label="Search policies" value={search} onChange={setSearch} />}>
-          {policies.isPending ? <p className="p-5" role="status">Loading policies…</p>
+          {policies.isPending ? <LoadingState rows={3} className="p-5">Loading policies…</LoadingState>
             : policies.error ? <div className="p-5"><Alert variant="destructive">{policies.error.message}</Alert></div>
             : policyRows.length ? <DirectoryRows label="Code of Conduct policies" rows={policyRows} columns={[
               { key: "policy", label: "Policy", primary: true, cell: item => <div>
@@ -191,9 +194,9 @@ function PolicyForm({ companyId, item, onClose, onSaved }: { companyId: string; 
       </div>
       <FormField label="Description" htmlFor="policy-description"><Input id="policy-description" value={description} onChange={e => setDescription(e.target.value)} /></FormField>
       <FormField label="Version title" htmlFor="policy-title" required><Input id="policy-title" required value={title} onChange={e => setTitle(e.target.value)} /></FormField>
-      <FormField label="Policy text" htmlFor="policy-text"><textarea id="policy-text" className="min-h-32 w-full rounded-md border border-input px-3 py-2 text-sm" value={policyText} onChange={e => setPolicyText(e.target.value)} /></FormField>
+      <FormField label="Policy text" htmlFor="policy-text"><Textarea id="policy-text" className="min-h-32" value={policyText} onChange={e => setPolicyText(e.target.value)} /></FormField>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save draft"}</Button></div>
+      <DialogActions><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save draft"}</Button></DialogActions>
     </form>
   </Dialog>
 }
@@ -220,7 +223,7 @@ function CategoryForm({ companyId, item, onClose, onSaved }: { companyId: string
       <FormField label="Name" htmlFor="category-name" required><Input id="category-name" required value={name} onChange={e => setName(e.target.value)} /></FormField>
       <FormField label="Description" htmlFor="category-description"><Input id="category-description" value={description} onChange={e => setDescription(e.target.value)} /></FormField>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save</Button></div>
+      <DialogActions><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save</Button></DialogActions>
     </form>
   </Dialog>
 }
@@ -276,7 +279,7 @@ function OffenseForm({ companyId, categories, policies, onClose, onSaved }: {
       </div>
       <FormField label="Description" htmlFor="offense-description"><Input id="offense-description" value={description} onChange={e => setDescription(e.target.value)} /></FormField>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save</Button></div>
+      <DialogActions><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save</Button></DialogActions>
     </form>
   </Dialog>
 }

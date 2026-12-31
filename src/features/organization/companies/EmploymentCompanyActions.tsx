@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -60,7 +61,7 @@ function EmploymentDialog({ mode, employee, onClose }: { mode: Mode; employee: E
       }}
         aria-label="Destination company" placeholder="Select destination"
         options={companies.data?.filter(c => c.id !== selected).map(c => ({ value: c.id, label: `${c.displayName} (${c.code})` }))} /></label>}
-      {target && lookups.isPending && <p role="status">Loading destination organization…</p>}
+      {target && lookups.isPending && <LoadingState className="p-0">Loading destination organization…</LoadingState>}
       {lookups.isError && <Alert variant="destructive">{lookups.error.message}</Alert>}
       {!additional && <label className="block space-y-1 text-sm">Destination employee number<Input required maxLength={50} value={form.employeeNumber} onChange={event => setForm({ ...form, employeeNumber: event.target.value })} /></label>}
       {optionField("departmentId", "Department", lookups.data?.departments)}

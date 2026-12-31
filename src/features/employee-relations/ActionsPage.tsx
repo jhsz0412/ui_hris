@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState, type FormEvent } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { BadgeAlert } from "lucide-react"
@@ -43,7 +45,7 @@ export default function ActionsPage() {
         actions={canManage && <Button type="button" onClick={() => setForm(true)}>New action</Button>} />
       {error && <Alert variant="destructive">{error}</Alert>}
       <DirectorySurface title="Actions">
-        {list.isPending ? <p className="p-5">Loading actions…</p>
+        {list.isPending ? <LoadingState rows={3} className="p-5">Loading actions…</LoadingState>
           : list.error ? <div className="p-5"><Alert variant="destructive">{list.error.message}</Alert></div>
             : (list.data ?? []).length ? <DirectoryRows label="Disciplinary actions" rows={list.data ?? []} columns={[
               { key: "number", label: "Action", primary: true, cell: item => <button type="button" className="font-medium underline" onClick={() => setSelected(item)}>{item.actionNumber}</button> },
@@ -95,7 +97,7 @@ function ActionForm({ companyId, onClose, onSaved }: { companyId: string; onClos
       </div>
       <FormField label="Reason" htmlFor="action-reason" required><Input id="action-reason" required value={reason} onChange={e => setReason(e.target.value)} /></FormField>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save action</Button></div>
+      <DialogActions><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save action</Button></DialogActions>
     </form>
   </Dialog>
 }
@@ -116,11 +118,11 @@ function ActionDetail({ item, canExecute, busy, onClose, onExecute }: {
       {canExecute && item.status !== "Executed" && item.status !== "Cancelled" && (
         <div className="space-y-3">
           <FormField label="Execution notes" htmlFor="action-notes"><Input id="action-notes" value={notes} onChange={e => setNotes(e.target.value)} /></FormField>
-          <div className="flex flex-wrap justify-end gap-2">
+          <DialogActions>
             <Button size="sm" variant="outline" disabled={busy} onClick={() => onExecute("Scheduled", notes)}>Schedule</Button>
             <Button size="sm" disabled={busy} onClick={() => onExecute("Executed", notes)}>Mark executed</Button>
             <Button size="sm" variant="destructive" disabled={busy} onClick={() => onExecute("Cancelled", notes)}>Cancel</Button>
-          </div>
+          </DialogActions>
         </div>
       )}
       <div className="flex justify-end"><Button type="button" variant="outline" onClick={onClose}>Close</Button></div>

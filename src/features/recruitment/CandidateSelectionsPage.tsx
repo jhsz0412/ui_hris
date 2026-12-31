@@ -1,3 +1,7 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -91,16 +95,16 @@ function Workspace({ companyId, canManage }: { companyId: string; canManage: boo
         {vacancy.compensationMin !== null && vacancy.compensationMax !== null
           ? ` Approved compensation range: ${vacancy.currency} ${vacancy.compensationMin}–${vacancy.compensationMax}.` : ""}
       </p>}
-      {options.isPending ? <p role="status">Loading vacancies…</p>
-        : options.error ? <Alert variant="destructive">{options.error.message}</Alert>
+      {options.isPending ? <LoadingState className="p-0">Loading vacancies…</LoadingState>
+        : options.error ? <ErrorState className="p-4" message={options.error.message} onRetry={() => void options.refetch()} />
           : options.data?.vacancies.length === 0 ? <EmptyState icon={<Award />} title="No open vacancies" />
             : null}
     </section>
 
     {vacancyId && <section className="space-y-3">
       <h2 className="text-lg font-semibold">Candidate comparison</h2>
-      {comparison.isPending ? <p role="status">Loading candidate evidence…</p>
-        : comparison.error ? <Alert variant="destructive">{comparison.error.message}</Alert>
+      {comparison.isPending ? <LoadingState className="p-0">Loading candidate evidence…</LoadingState>
+        : comparison.error ? <ErrorState className="p-4" message={comparison.error.message} onRetry={() => void comparison.refetch()} />
           : comparison.data?.length === 0 ? <EmptyState icon={<ClipboardList />} title="No candidates ready for final selection" />
             : <div className="overflow-x-auto rounded-lg border">
               <table className="w-full min-w-[1050px] text-left text-sm">
@@ -153,8 +157,8 @@ function Workspace({ companyId, canManage }: { companyId: string; canManage: boo
 
     {vacancyId && <section className="space-y-3">
       <h2 className="text-lg font-semibold">Selection and approval tracking</h2>
-      {selections.isPending ? <p role="status">Loading recommendations…</p>
-        : selections.error ? <Alert variant="destructive">{selections.error.message}</Alert>
+      {selections.isPending ? <LoadingState className="p-0">Loading recommendations…</LoadingState>
+        : selections.error ? <ErrorState className="p-4" message={selections.error.message} onRetry={() => void selections.refetch()} />
           : selections.data?.length === 0 ? <p className="text-sm text-muted-foreground">No recommendations have been saved.</p>
             : <div className="divide-y rounded-lg border">
               {selections.data?.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
@@ -252,8 +256,8 @@ function SelectionEditor({ item, options, vacancy, onClose, save, submit }: {
           </FormField>
         </div>
         <FormField label="Selection justification" htmlFor={`${field}-reason`} required>
-          <textarea id={`${field}-reason`} required maxLength={3000} rows={4} value={justification}
-            onChange={event => setJustification(event.target.value)} className="w-full rounded-md border bg-background p-2 text-sm" />
+          <Textarea id={`${field}-reason`} required maxLength={3000} rows={4} value={justification}
+            onChange={event => setJustification(event.target.value)} />
         </FormField>
         <div className="grid gap-4 sm:grid-cols-2">
           <FormField label="Proposed start date" htmlFor={`${field}-start`}>
@@ -276,7 +280,7 @@ function SelectionEditor({ item, options, vacancy, onClose, save, submit }: {
       {saved?.selection.status === "PendingApproval" && <Alert>Selection submitted for centralized approval.</Alert>}
       {saved?.selection.status === "Approved" && <Alert>Candidate selected; one approved vacancy slot is reserved.</Alert>}
       {saved?.selection.status === "Alternate" && <Alert>Alternate candidate saved without reserving headcount.</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Close</Button>
         <Button type="submit" disabled={busy || ["PendingApproval", "Approved"].includes(saved?.selection.status ?? existing?.status ?? "")}>
           {busy ? "Saving…" : "Save recommendation"}
@@ -285,7 +289,7 @@ function SelectionEditor({ item, options, vacancy, onClose, save, submit }: {
           role === 1 && <Button type="button" disabled={busy || !saved} onClick={submitSelection}>
             {item.requiresApproval ? "Submit for approval" : "Finalize primary selection"}
           </Button>}
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

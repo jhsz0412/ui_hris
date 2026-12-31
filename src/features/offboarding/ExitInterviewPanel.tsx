@@ -1,3 +1,4 @@
+import { Textarea } from "@/components/ui/textarea"
 import { useState, type FormEvent } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -130,18 +131,15 @@ export default function ExitInterviewPanel({ record, company, canEdit, self = fa
         Provide at least one structured feedback field before submitting or recording the interview.
       </p>
       <label className="grid gap-1 text-sm">What went well
-        <textarea rows={3} maxLength={2000} disabled={!editable} value={whatWentWell}
-          className="min-h-20 w-full rounded-md border border-input px-3 py-2 text-sm disabled:opacity-50"
+        <Textarea rows={3} maxLength={2000} disabled={!editable} value={whatWentWell}
           onChange={event => setWhatWentWell(event.target.value)} />
       </label>
       <label className="grid gap-1 text-sm">What could improve
-        <textarea rows={3} maxLength={2000} disabled={!editable} value={whatCouldImprove}
-          className="min-h-20 w-full rounded-md border border-input px-3 py-2 text-sm disabled:opacity-50"
+        <Textarea rows={3} maxLength={2000} disabled={!editable} value={whatCouldImprove}
           onChange={event => setWhatCouldImprove(event.target.value)} />
       </label>
       <label className="grid gap-1 text-sm">Suggestions
-        <textarea rows={3} maxLength={2000} disabled={!editable} value={suggestions}
-          className="min-h-20 w-full rounded-md border border-input px-3 py-2 text-sm disabled:opacity-50"
+        <Textarea rows={3} maxLength={2000} disabled={!editable} value={suggestions}
           onChange={event => setSuggestions(event.target.value)} />
       </label>
       <div className="grid gap-3 sm:grid-cols-3">
@@ -168,13 +166,13 @@ export default function ExitInterviewPanel({ record, company, canEdit, self = fa
         </label>
       </div>
       <label className="grid gap-1 text-sm">Additional comments
-        <textarea rows={2} maxLength={2000} disabled={!editable} value={comments}
-          className="min-h-16 w-full rounded-md border border-input px-3 py-2 text-sm disabled:opacity-50"
+        <Textarea rows={2} maxLength={2000} disabled={!editable} value={comments}
+          className="min-h-16"
           onChange={event => setComments(event.target.value)} />
       </label>
       {confidential && <label className="grid gap-1 text-sm">Restricted HR notes (confidential)
-        <textarea rows={2} maxLength={2000} disabled={!editable} value={hrNotes}
-          className="min-h-16 w-full rounded-md border border-input px-3 py-2 text-sm disabled:opacity-50"
+        <Textarea rows={2} maxLength={2000} disabled={!editable} value={hrNotes}
+          className="min-h-16"
           onChange={event => setHrNotes(event.target.value)} />
       </label>}
       {!self && !confidential && interview?.hasHrNotes && <p className="text-sm text-muted-foreground">

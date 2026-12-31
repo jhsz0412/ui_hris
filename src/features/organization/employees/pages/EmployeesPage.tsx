@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useMemo, useState } from "react"
 import { Archive, ContactRound, Pencil, Plus, SlidersHorizontal } from "lucide-react"
@@ -169,7 +170,7 @@ export default function EmployeesPage() {
     {notice && <Alert variant="success" role="status">{notice}</Alert>}
     {actionError && <Alert variant="destructive">{actionError}</Alert>}
 
-    {directoryQuery.isPending ? <p role="status">Loading employees…</p> :
+    {directoryQuery.isPending ? <LoadingState className="p-0">Loading employees…</LoadingState> :
       directoryQuery.isError && !directoryQuery.data ? <div className="space-y-3">
         <Alert variant="destructive">{directoryQuery.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => directoryQuery.refetch()}

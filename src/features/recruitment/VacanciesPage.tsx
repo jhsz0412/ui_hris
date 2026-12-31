@@ -1,3 +1,7 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Briefcase, Plus } from "lucide-react"
@@ -45,8 +49,8 @@ function VacancyWorkspace({ company, canEdit }: { company: string; canEdit: bool
 
   return <>
     <DirectorySurface title="Approved requisitions">
-      {options.isPending ? <p role="status" className="p-4">Loading approved requests…</p>
-        : options.error ? <Alert variant="destructive">{options.error.message}</Alert>
+      {options.isPending ? <LoadingState rows={3}>Loading approved requests…</LoadingState>
+        : options.error ? <ErrorState className="p-4" message={options.error.message} onRetry={() => void options.refetch()} />
         : options.data?.requisitions.length ? <DirectoryRows label="Approved requisitions" rows={options.data.requisitions} columns={[
           { key: "request", label: "Requisition", primary: true, cell: x => <span>{x.number}<br /><span className="text-muted-foreground">{position(x) ?? "Unavailable position"}</span></span> },
           { key: "approved", label: "Approved", cell: x => x.approved },
@@ -57,8 +61,8 @@ function VacancyWorkspace({ company, canEdit }: { company: string; canEdit: bool
         ]} /> : <EmptyState icon={<Briefcase />} title="No approved requisitions" />}
     </DirectorySurface>
     <DirectorySurface title="Vacancies">
-      {list.isPending ? <p role="status" className="p-4">Loading vacancies…</p>
-        : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+      {list.isPending ? <LoadingState rows={3}>Loading vacancies…</LoadingState>
+        : list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} />
         : list.data?.length ? <DirectoryRows label="Vacancies" rows={list.data} columns={[
           { key: "title", label: "Vacancy", primary: true, cell: x => <div><Button type="button" variant="link" onClick={() => setSelected(x.id)}>{x.title}</Button>
             <div className="text-xs text-muted-foreground">{x.number} · {x.requisitionNumber}</div></div> },
@@ -106,7 +110,7 @@ function VacancyDetail({ id, company, options, canEdit, onClose, onEdit }: {
   }
 
   return <Dialog title={item?.summary.title ?? "Vacancy"} onClose={() => { if (!busy) onClose() }}>
-    {query.isPending ? <p role="status">Loading vacancy…</p> : query.error ? <Alert variant="destructive">{query.error.message}</Alert> : item && <div className="space-y-4">
+    {query.isPending ? <LoadingState className="p-0">Loading vacancy…</LoadingState> : query.error ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} /> : item && <div className="space-y-4">
       <p className="text-sm">{item.summary.number} · {item.summary.requisitionNumber} · <Badge variant="outline">{statusLabel(item.summary.status)}</Badge></p>
       <div className="grid grid-cols-2 gap-2 text-sm">
         <div>Allocated: {item.summary.headcount}</div><div>Remaining: {item.summary.remaining}</div>
@@ -171,7 +175,7 @@ function VacancyEditor({ options, source, onClose, save }: {
           ["skills", "Required skills", 2000], ["experience", "Required experience", 1000], ["education", "Required education", 1000] ] as const).map(([key, label, max]) => {
           const required = key === "description" || key === "responsibilities" || key === "qualifications"
           return <FormField key={key} label={label} htmlFor={`${field}-${key}`} required={required}>
-            <textarea id={`${field}-${key}`} className="min-h-20 w-full rounded-md border bg-background p-2 text-sm" required={required}
+            <Textarea id={`${field}-${key}`} required={required}
               maxLength={max} value={value[key] ?? ""} onChange={event => set(key, event.target.value)} />
           </FormField>
         })}
@@ -192,8 +196,8 @@ function VacancyEditor({ options, source, onClose, save }: {
           onChange={event => set("showCompensation", event.target.checked)} /> Show approved compensation on postings</label>}
       </fieldset>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
-        <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save vacancy"}</Button></div>
+      <DialogActions><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save vacancy"}</Button></DialogActions>
     </form>
   </Dialog>
 }

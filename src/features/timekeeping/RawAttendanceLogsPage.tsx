@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -111,7 +112,7 @@ function RawAttendanceForCompany({ company }: { company: string }) {
       <p className="border-b border-border bg-muted/20 px-5 py-3 text-xs text-muted-foreground sm:px-6">
         Read-only raw transactions. Punch timestamps are shown in the source time zone ({timeZoneId}).
       </p>
-      {list.isPending ? <p className="p-5 sm:p-6" role="status">Loading raw attendance…</p>
+      {list.isPending ? <LoadingState rows={3} className="p-5 sm:p-6">Loading raw attendance…</LoadingState>
         : list.isError && !list.data ? <div className="space-y-3 p-5 sm:p-6">
           <Alert variant="destructive">{list.error.message}</Alert>
           <Button type="button" variant="outline" onClick={() => list.refetch()}

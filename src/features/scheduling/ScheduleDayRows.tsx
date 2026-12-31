@@ -1,7 +1,8 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { DirectoryRows } from "@/components/directory/DirectorySurface"
-import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
 import { schedulesApi, type AssignmentPreviewDay, type ReconciliationItem, type ScheduleDay } from "./scheduling-api"
@@ -59,14 +60,14 @@ function PublicationHistory({ company, day }: { company: string; day: ScheduleDa
   })
   return <div className="mt-4 space-y-2">
     {!requested ? <Button variant="outline" onClick={() => setRequested(true)}>View publication history</Button>
-      : history.error ? <Alert variant="destructive">{history.error.message}</Alert>
+      : history.error ? <ErrorState className="p-4" message={history.error.message} onRetry={() => void history.refetch()} />
       : history.data ? <div className="space-y-2">
         <h3 className="font-medium">Publication history</h3>
         {history.data.map(item => <details key={item.revisionId} className="rounded-md border p-2">
           <summary className="cursor-pointer">Revision {item.revision} · {item.isCurrent ? "Current" : "Superseded"} · {item.status === 2 ? "Rest day" : <ScheduleShiftSummary day={item} />}</summary>
           {item.status === 1 && <ScheduleShiftDetails day={item} />}
         </details>)}
-      </div> : <p role="status">Loading history…</p>}
+      </div> : <LoadingState className="p-0">Loading history…</LoadingState>}
   </div>
 }
 

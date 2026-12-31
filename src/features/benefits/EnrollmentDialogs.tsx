@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -227,8 +229,8 @@ export function NewEnrollmentDialog({ company, employees, plans, onClose, renewa
               This plan does not allow dependent coverage.
             </p>
               : !employeeId ? <p className="text-sm text-muted-foreground">Select an employee to load dependents.</p>
-                : dependents.isPending ? <p role="status" className="text-sm">Loading dependents…</p>
-                  : dependents.error ? <Alert variant="destructive">{dependents.error.message}</Alert>
+                : dependents.isPending ? <LoadingState className="p-0">Loading dependents…</LoadingState>
+                  : dependents.error ? <ErrorState className="p-4" message={dependents.error.message} onRetry={() => void dependents.refetch()} />
                     : options.length ? <div className="space-y-2">
                       {allowedRelationships(selectedPlan).length > 0 && <p className="text-xs text-muted-foreground">
                         Allowed relationships: {allowedRelationships(selectedPlan).join(", ")}.
@@ -554,7 +556,7 @@ export function EnrollmentDetailDialog({ company, enrollment, manage, onClose, p
       <section className="space-y-2">
         <h3 className="text-sm font-semibold">Enrollment history</h3>
         {history.error && <Alert variant="destructive">{history.error.message}</Alert>}
-        {history.isPending ? <p role="status" className="text-sm">Loading history…</p>
+        {history.isPending ? <LoadingState className="p-0">Loading history…</LoadingState>
           : history.data?.length ? <ul aria-label="Enrollment history"
             className="divide-y divide-border rounded-lg border border-border text-sm">
             {history.data.map(item => <li key={item.id} className="space-y-1 p-3">

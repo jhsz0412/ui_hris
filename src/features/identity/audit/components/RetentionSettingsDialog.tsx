@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import type { FormEvent } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -93,10 +95,10 @@ function RetentionForm({ policy, onClose, onSaved }: {
 
     {update.error && <Alert variant="destructive">{update.error.message}</Alert>}
 
-    <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+    <DialogActions>
       <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
       <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save retention settings"}</Button>
-    </div>
+    </DialogActions>
   </form>
 }
 
@@ -112,7 +114,7 @@ export default function RetentionSettingsDialog({ onClose, onSaved }: {
     onClose={onClose}
     size="md"
   >
-    {retention.isPending ? <p role="status">Loading retention settings…</p> :
+    {retention.isPending ? <LoadingState className="p-0">Loading retention settings…</LoadingState> :
       retention.isError ? <div className="space-y-3">
         <Alert variant="destructive">{retention.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => void retention.refetch()} disabled={retention.isFetching}>

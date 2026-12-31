@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { ArrowRightLeft, History, Pencil } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -89,7 +90,7 @@ export default function EmploymentTab({
           Assignment history requires employees.history.read.
         </Alert>
       ) : assignmentsQuery.isPending ? (
-        <p role="status" className="text-sm text-muted-foreground">Loading assignment history…</p>
+        <LoadingState className="p-0">Loading assignment history…</LoadingState>
       ) : assignmentsQuery.isError ? (
         <div className="space-y-3">
           <Alert variant="destructive">{assignmentsQuery.error.message}</Alert>
@@ -146,7 +147,7 @@ export default function EmploymentTab({
           Employment status history requires employees.history.read.
         </Alert>
       ) : historyQuery.isPending ? (
-        <p role="status" className="text-sm text-muted-foreground">Loading employment status history…</p>
+        <LoadingState className="p-0">Loading employment status history…</LoadingState>
       ) : historyQuery.isError ? (
         <div className="space-y-3">
           <Alert variant="destructive">{historyQuery.error.message}</Alert>

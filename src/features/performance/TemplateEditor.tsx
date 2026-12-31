@@ -1,3 +1,4 @@
+import { Checkbox } from "@/components/ui/checkbox"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -73,9 +74,9 @@ export function TemplateEditor({ template, types, scales, options, save }: {
         <label className="grid gap-1">Description<Input maxLength={2000} value={draft.description ?? ""} onChange={e => update({ description: e.target.value })} /></label>
       </div>
       <div className="flex flex-wrap gap-4">
-        <label className="flex items-center gap-2"><input type="checkbox" checked={draft.requiresSelfAssessment} onChange={e => update({ requiresSelfAssessment: e.target.checked })} />Require self-assessment</label>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={draft.requiresFinalReview} onChange={e => update({ requiresFinalReview: e.target.checked })} />Require final review</label>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={draft.requiresCentralApproval ?? false}
+        <label className="flex items-center gap-2"><Checkbox checked={draft.requiresSelfAssessment} onChange={e => update({ requiresSelfAssessment: e.target.checked })} />Require self-assessment</label>
+        <label className="flex items-center gap-2"><Checkbox checked={draft.requiresFinalReview} onChange={e => update({ requiresFinalReview: e.target.checked })} />Require final review</label>
+        <label className="flex items-center gap-2"><Checkbox checked={draft.requiresCentralApproval ?? false}
           onChange={e => update({ requiresCentralApproval: e.target.checked })} />Require Centralized Approvals</label>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
@@ -124,7 +125,7 @@ function CriterionFields({ criterion, index, update, actions }: {
       <label className="grid gap-1 sm:col-span-2">Measurable expectations<Input required maxLength={2000}
         value={criterion.expectations} onChange={e => update({ expectations: e.target.value })} /></label>
     </div>
-    <label className="flex items-center gap-2"><input type="checkbox" checked={criterion.requiresRemarks} onChange={e => update({ requiresRemarks: e.target.checked })} />Require remarks</label>
+    <label className="flex items-center gap-2"><Checkbox checked={criterion.requiresRemarks} onChange={e => update({ requiresRemarks: e.target.checked })} />Require remarks</label>
     {actions}
   </fieldset>
 }

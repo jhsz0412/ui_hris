@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useQuery } from "@tanstack/react-query"
 import { ArrowUpRight, FileText, History } from "lucide-react"
 import { Link } from "react-router-dom"
@@ -33,7 +35,7 @@ function OwnedAttachmentList({
   error?: string
   onRetry: () => void
 }) {
-  if (isPending) return <p role="status" className="text-xs text-muted-foreground">Loading source documents…</p>
+  if (isPending) return <LoadingState className="p-0 text-xs">Loading source documents…</LoadingState>
   if (error) return <div className="space-y-2">
     <Alert variant="destructive">{error}</Alert>
     <Button type="button" variant="outline" size="xs" onClick={onRetry}>Retry source documents</Button>
@@ -88,8 +90,8 @@ function ContractsTab({ employeeId, companyId }: { employeeId: string; companyId
       </div>
       <SourceLink to="/personnel/contracts">Open contract management</SourceLink>
     </div>
-    {!companyId ? <CompanyRequired/> : query.isPending ? <p role="status">Loading contracts…</p>
-      : query.isError ? <Alert variant="destructive">{query.error.message}</Alert>
+    {!companyId ? <CompanyRequired/> : query.isPending ? <LoadingState className="p-0">Loading contracts…</LoadingState>
+      : query.isError ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} />
         : query.data?.length ? <ul className="space-y-2">{query.data.map(contract =>
           <li key={contract.id} className="flex flex-wrap items-start justify-between gap-3 rounded-lg border border-border bg-card p-3">
             <div>
@@ -123,8 +125,8 @@ function MovementsTab({ employeeId, companyId }: { employeeId: string; companyId
       </div>
       <SourceLink to="/personnel/movements">Open movement management</SourceLink>
     </div>
-    {!companyId ? <CompanyRequired/> : query.isPending ? <p role="status">Loading movements…</p>
-      : query.isError ? <Alert variant="destructive">{query.error.message}</Alert>
+    {!companyId ? <CompanyRequired/> : query.isPending ? <LoadingState className="p-0">Loading movements…</LoadingState>
+      : query.isError ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} />
         : query.data?.length ? <ol className="space-y-2">{query.data.map(movement =>
           <li key={movement.id} className="space-y-1 rounded-lg border border-border bg-card p-3">
             <div className="flex flex-wrap items-start justify-between gap-2">
@@ -160,8 +162,8 @@ function RelationsTab({ employeeId, companyId }: { employeeId: string; companyId
       </div>
       <SourceLink to="/employee-relations/case-history">Open case history</SourceLink>
     </div>
-    {!companyId ? <CompanyRequired/> : query.isPending ? <p role="status">Loading case history…</p>
-      : query.isError ? <Alert variant="destructive">{query.error.message}</Alert>
+    {!companyId ? <CompanyRequired/> : query.isPending ? <LoadingState className="p-0">Loading case history…</LoadingState>
+      : query.isError ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} />
         : query.data?.length ? <ol className="space-y-2">{query.data.map(event =>
           <li key={event.id} className="space-y-1 rounded-lg border border-border bg-card p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">

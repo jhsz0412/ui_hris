@@ -1,3 +1,6 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { Pager } from "@/components/ui/pager"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useRef, useState, type FormEvent } from "react"
@@ -71,7 +74,7 @@ function VerificationWorkspace({ company, manage, review }: { company: string; m
       {manage && <Button onClick={() => { setSelection(null); setEditing("record") }}>Record unapproved actual work</Button>}
       <PayrollHandoffExport company={company} />
     </div>}>
-      {list.error ? <Alert variant="destructive">{list.error.message}</Alert> : list.isPending ? <p className="p-4" role="status">Loading verification queue…</p>
+      {list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} /> : list.isPending ? <LoadingState rows={3}>Loading verification queue…</LoadingState>
         : list.data.length ? <DirectoryRows label="Overtime verification queue" rows={list.data} columns={[
           { key: "employee", label: "Employment", primary: true, cell: row => row.employeeName },
           { key: "date", label: "Work date", cell: row => row.workDate },
@@ -84,8 +87,8 @@ function VerificationWorkspace({ company, manage, review }: { company: string; m
         onPrevious={() => setOffset(x => x - 50)} onNext={() => setOffset(x => x + 50)} />}
     </DirectorySurface>
     {selection !== undefined && <Dialog title="Actual overtime verification" size="lg" onClose={() => { setSelection(undefined); setEditing(undefined) }}>
-      {selection && detail.error ? <Alert variant="destructive">{detail.error.message}</Alert>
-        : selection && detail.isPending ? <p role="status">Loading verification…</p>
+      {selection && detail.error ? <ErrorState className="p-4" message={detail.error.message} onRetry={() => void detail.refetch()} />
+        : selection && detail.isPending ? <LoadingState className="p-0">Loading verification…</LoadingState>
           : editing ? <VerificationForm company={company} detail={detail.data} resolve={editing === "resolve"} updated={updated} />
             : detail.data && <VerificationHistory company={company} detail={detail.data} manage={manage} review={review}
               edit={setEditing} updated={updated} />}
@@ -188,7 +191,7 @@ function VerificationForm({ company, detail, resolve, updated }: {
         <label>Actual unpaid break minutes<Input type="number" name="break" required min={0} max={1439} defaultValue={latest?.snapshot.breakMinutes ?? 0} /></label>
       </div>}
       {detail && !resolve && <label className="flex items-center gap-2"><Checkbox name="review" /> Send for independent review</label>}
-      <label className="grid gap-1">Verification remarks<textarea className="rounded-md border border-border bg-background p-2"
+      <label className="grid gap-1">Verification remarks<Textarea
         name="remarks" required maxLength={1000} /></label>
       {punches.data?.length ? <fieldset className="space-y-1"><legend className="font-medium">Raw attendance evidence</legend>
         {punches.data.map(x => <label key={JSON.stringify(x.reference)} className="flex items-center gap-2">

@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { DirectoryActions } from "@/components/directory/DirectoryActions"
 import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -90,7 +91,7 @@ export default function PermissionsPage() {
       You have read-only access to permissions. Contact an administrator to make changes.
     </Alert>}
 
-    {query.isPending ? <p role="status">Loading permissions…</p> :
+    {query.isPending ? <LoadingState className="p-0">Loading permissions…</LoadingState> :
       query.isError ? <div className="space-y-3">
         <Alert variant="destructive">{query.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching}>

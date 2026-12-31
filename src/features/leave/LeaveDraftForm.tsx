@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { Textarea } from "@/components/ui/textarea"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { Alert } from "@/components/ui/alert"
@@ -99,7 +101,7 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, o
           </FormField>
         </div>
         <FormField label="Reason" htmlFor={id + "reason"} required>
-          <textarea className="min-h-20 w-full rounded-lg border border-input bg-background p-2 text-sm" id={id + "reason"}
+          <Textarea id={id + "reason"}
             required maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} />
         </FormField>
         {policy?.requiresAttachment &&
@@ -133,12 +135,12 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, o
           })}
         </section> : <p className="text-sm text-muted-foreground">Calculate the working days to select a full shift or half of its working time.</p>}
       </fieldset>
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button type="button" variant="outline" disabled={busy || !type || !start || !end || incompleteHours}
           onClick={() => { void calculateOrSave(false) }}>Calculate</Button>
         <Button type="submit" disabled={busy || incompleteHours || (policy?.allowFullDay === false && !selected)}>Save draft</Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

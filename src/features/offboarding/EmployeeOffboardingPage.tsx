@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
@@ -74,8 +76,8 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
   return <>
     <DirectorySurface title={employee ? "Employee separation history" : view ? "Filtered clearance records" : "Clearance records"}
       toolbar={manage && <Button onClick={() => setCreate(true)}>Initialize offboarding</Button>}>
-      {list.isPending ? <p role="status" className="p-4">Loading employee records…</p>
-        : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+      {list.isPending ? <LoadingState rows={3}>Loading employee records…</LoadingState>
+        : list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} />
         : !rows.length ? <div className="p-4"><EmptyState title="No employee offboarding records match this view." /></div>
         : <DirectoryRows label="Employee offboarding" rows={rows} columns={[
           { key: "employee", label: "Employee", primary: true, cell: item => <Button variant="link" onClick={() => open(item.id)}>{item.employeeName ?? "Employee"}</Button> },
@@ -87,8 +89,8 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
     </DirectorySurface>
     {manage && <section className="space-y-2 rounded-lg border p-4" aria-label="Due separations">
       <h2 className="font-semibold">Due effective separations</h2>
-      {due.isPending ? <p role="status">Loading due separations…</p>
-        : due.error ? <Alert variant="destructive">{due.error.message}</Alert>
+      {due.isPending ? <LoadingState className="p-0">Loading due separations…</LoadingState>
+        : due.error ? <ErrorState className="p-4" message={due.error.message} onRetry={() => void due.refetch()} />
         : !due.data.length ? <p className="text-sm text-muted-foreground">No approved separations are due for execution.</p>
         : <ul className="space-y-2">{due.data.map(item => <li key={item.id} className="flex flex-wrap items-center justify-between gap-2 rounded border p-3">
           <span>{item.employeeName ?? "Employee"} · effective {item.effectiveDate}</span>
@@ -96,7 +98,7 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
         </li>)}</ul>}
     </section>}
     {id && <Dialog title={detail.data?.employeeName ?? "Offboarding details"} size="xl" onClose={() => open()}>
-      {detail.isPending ? <p role="status">Loading clearance…</p> : detail.error ? <Alert variant="destructive">{detail.error.message}</Alert>
+      {detail.isPending ? <LoadingState className="p-0">Loading clearance…</LoadingState> : detail.error ? <ErrorState className="p-4" message={detail.error.message} onRetry={() => void detail.refetch()} />
         : <CaseDetails key={detail.data.id} item={detail.data} company={company} manage={manage} canAct={canAct}
             employeeId={account.data?.employeeId ?? null} changed={changed} />}
     </Dialog>}
@@ -211,7 +213,7 @@ function Initialize({ company, saved }: { company: string; saved: (item: Offboar
   const mutation = useMutation({ mutationFn: async () => saved(await api.initialize(company, { ...input, templateId: selected || null })) })
   const update = (partial: Partial<OffboardingInput>) => setInput(previous => ({ ...previous, ...partial }))
   function submit(event: FormEvent) { event.preventDefault(); mutation.mutate() }
-  if (options.isPending) return <p role="status">Loading sources…</p>
+  if (options.isPending) return <LoadingState className="p-0">Loading sources…</LoadingState>
   if (options.error) return <Alert variant="destructive">{options.error.message}</Alert>
   function selectSource(value: string) {
     const source = options.data?.sources.find(item => item.id === value)

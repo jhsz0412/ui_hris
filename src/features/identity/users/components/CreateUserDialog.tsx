@@ -1,3 +1,4 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
 import { useMemo, type FormEvent } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -139,10 +140,10 @@ export default function CreateUserDialog({ onClose, onCreated }: {
 
       {create.error && <Alert variant="destructive">{create.error.message}</Alert>}
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
         <Button type="submit" disabled={saving}>{saving ? "Creating…" : "Create user"}</Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

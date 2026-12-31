@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useRef, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -77,7 +79,7 @@ function Policies({ company, manage }: { company: string; manage: boolean }) {
       setSelected(policies.data?.[0])
       setEditing(true)
     }}>New revision</Button>}>
-      {policies.isPending ? <p role="status" className="p-4">Loading policies…</p>
+      {policies.isPending ? <LoadingState rows={3}>Loading policies…</LoadingState>
         : policies.data?.length ? <DirectoryRows rows={policies.data} label="Overtime policy revisions" columns={[
           { key: "name", label: "Policy", primary: true, cell: policy => policy.name },
           { key: "date", label: "Effective from", cell: policy => policy.effectiveFrom ?? "Starter template" },
@@ -88,13 +90,13 @@ function Policies({ company, manage }: { company: string; manage: boolean }) {
     </DirectorySurface>
     {(editing || selected) && <Dialog title={editing ? "Publish overtime policy revision" : selected!.name}
       size="lg" onClose={() => { setEditing(false); setSelected(undefined) }}>
-      {options.error ? <Alert variant="destructive">{options.error.message}</Alert>
+      {options.error ? <ErrorState className="p-4" message={options.error.message} onRetry={() => void options.refetch()} />
         : options.data ? <PolicyForm source={selected} options={options.data} editing={editing} save={async input => {
           await overtimeApi.publishPolicy(company, input)
           await client.invalidateQueries({ queryKey: key })
           setEditing(false)
           setSelected(undefined)
-        }} /> : <p role="status">Loading policy options…</p>}
+        }} /> : <LoadingState className="p-0">Loading policy options…</LoadingState>}
     </Dialog>}
   </>
 }

@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { CalendarRange, Pencil, Plus, Trash2 } from "lucide-react"
@@ -118,10 +120,10 @@ export function HolidayFormDialog({ holiday, companyId, onClose, onSaved }: {
           onChange={event => setName(event.target.value)} />
       </FormField>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={busy}>{busy ? "Saving…" : holiday ? "Save holiday" : "Add holiday"}</Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }
@@ -153,12 +155,12 @@ export function DeleteHolidayDialog({ holiday, companyId, onClose, onDeleted }: 
         Delete <span className="font-medium text-foreground">{holiday.name}</span> on {holiday.date}?
       </p>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button type="button" variant="destructive" disabled={busy} onClick={() => void remove()}>
           {busy ? "Deleting…" : "Delete holiday"}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   </Dialog>
 }
@@ -184,7 +186,7 @@ function CompanyLeaveCalendar({ companyId }: { companyId: string }) {
       : "Define the working week and holidays used to calculate leave."} />
     {notify && <Alert variant="success" role="status">{notify}</Alert>}
     {actionError && <Alert variant="destructive">{actionError}</Alert>}
-    {calendar.isPending ? <p role="status" className="text-sm">Loading working calendar…</p>
+    {calendar.isPending ? <LoadingState className="p-0">Loading working calendar…</LoadingState>
       : calendar.error ? <Alert variant="destructive">
         {calendar.error instanceof HttpError && calendar.error.status === 403
           ? "You do not have working calendar access in this company." : calendar.error.message}

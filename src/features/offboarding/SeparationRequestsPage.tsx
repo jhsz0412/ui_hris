@@ -1,3 +1,6 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
@@ -54,7 +57,7 @@ export function SeparationWorkspace({ company, manage, self = false }: { company
       </Select>
       {manage && <Button onClick={() => setEditor("new")}>{self ? "New resignation request" : "New separation request"}</Button>}
     </div>}>
-      {list.isPending ? <p role="status" className="p-4">Loading requests…</p> : list.error ?
+      {list.isPending ? <LoadingState rows={3}>Loading requests…</LoadingState> : list.error ?
         <Alert variant="destructive">{list.error.message}</Alert> : rows.length === 0 ? <div className="p-4"><EmptyState title="No matching requests." /></div> :
         <DirectoryRows label="Separation requests" rows={rows} columns={[
           { key: "employee", label: self ? "Requested" : "Employee", primary: true, cell: row =>
@@ -64,7 +67,7 @@ export function SeparationWorkspace({ company, manage, self = false }: { company
         ]} />}
     </DirectorySurface>
     {id && !editor && <Dialog title="Separation request" onClose={() => setId(null)} size="xl">
-      {detail.isPending ? <p role="status">Loading request…</p> : detail.error ? <Alert variant="destructive">{detail.error.message}</Alert>
+      {detail.isPending ? <LoadingState className="p-0">Loading request…</LoadingState> : detail.error ? <ErrorState className="p-4" message={detail.error.message} onRetry={() => void detail.refetch()} />
         : <div className="space-y-4">
           <dl className="grid gap-2 sm:grid-cols-2">
             <div><dt className="text-sm text-muted-foreground">Origin</dt><dd>{detail.data.employeeInitiated ? "Employee resignation" : "HR initiated"}</dd></div>
@@ -116,7 +119,7 @@ function RequestForm({ company, self, current, updated }: {
   }, current?.id)) })
   const update = (edit: Partial<SeparationInput>) => setDraft(previous => ({ ...previous, ...edit }))
   function submit(event: FormEvent) { event.preventDefault(); mutation.mutate() }
-  if (options.isPending) return <p role="status">Loading request options…</p>
+  if (options.isPending) return <LoadingState className="p-0">Loading request options…</LoadingState>
   if (options.error) return <Alert variant="destructive">{options.error.message}</Alert>
   const notice = options.data.noticeDays[draft.reasonId || (self ? options.data.reasons[0]?.id ?? "" : "")] ?? 0
   return <form onSubmit={submit} className="grid gap-3">
@@ -130,9 +133,9 @@ function RequestForm({ company, self, current, updated }: {
         aria-label="Separation type" placeholder="Select type"
         options={options.data.reasons.map(item => ({ value: item.id, label: item.name }))} /></label>
     </>}
-    <label className="grid gap-1">Reason<textarea className="rounded-lg border bg-background p-2" required maxLength={2000} value={draft.reason}
+    <label className="grid gap-1">Reason<Textarea required maxLength={2000} value={draft.reason}
       onChange={e => update({ reason: e.target.value })} /></label>
-    {confidential && <label className="grid gap-1">Confidential remarks<textarea className="rounded-lg border bg-background p-2" maxLength={2000}
+    {confidential && <label className="grid gap-1">Confidential remarks<Textarea maxLength={2000}
       value={draft.confidentialRemarks ?? ""} onChange={e => update({ confidentialRemarks: e.target.value || null })} /></label>}
     <div className="grid gap-3 sm:grid-cols-2">
       <label className="grid gap-1">Last working day<Input required type="date" value={draft.lastWorkingDay} onChange={e => update({ lastWorkingDay: e.target.value })} /></label>

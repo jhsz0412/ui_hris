@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useMemo, useState } from "react"
 import { Building2, Pencil, Plus, Power, PowerOff, Trash2 } from "lucide-react"
@@ -55,12 +57,12 @@ function ConfirmDeleteDialog({
         Assignments referenced by employee records cannot be deleted. Deactivate them instead to preserve history.
       </p>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>Cancel</Button>
         <Button type="button" variant="destructive" onClick={onConfirm} disabled={busy}>
           {busy ? "Deleting…" : "Delete assignment"}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   </Dialog>
 }
@@ -212,7 +214,7 @@ export default function DepartmentAssignmentsPanel() {
     {notice && <Alert variant="success" role="status">{notice}</Alert>}
     {actionError && <Alert variant="destructive">{actionError}</Alert>}
 
-    {loading ? <p role="status">Loading department assignments…</p> :
+    {loading ? <LoadingState className="p-0">Loading department assignments…</LoadingState> :
       hasError ? <div className="space-y-3">
         <Alert variant="destructive">{loadError}</Alert>
         <Button type="button" variant="outline"

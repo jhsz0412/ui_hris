@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { Pager } from "@/components/ui/pager"
 import { useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -58,7 +61,7 @@ function Details({ company, id, canWrite, canCancel, close, onEdit, onCopy }: {
   const pendingCancellation = canCancel && detail?.isApplicant && awaitingApproval(status) && progress.data?.status === "Pending"
   const confirmedCancellation = progress.data?.status === "Cancelled" && awaitingApproval(status)
   return <Dialog title={detail?.application.leaveTypeName ?? "Leave application"} size="lg" onClose={() => { if (!busy) close() }}>
-    {data.isPending ? <p role="status">Loading application…</p> : data.error ? <Alert variant="destructive">{data.error.message}</Alert>
+    {data.isPending ? <LoadingState className="p-0">Loading application…</LoadingState> : data.error ? <ErrorState className="p-4" message={data.error.message} onRetry={() => void data.refetch()} />
       : detail && <div className="space-y-4">
         <p>{detail.application.startDate} to {detail.application.endDate} · {detail.application.totalDays} days · {statusLabel(detail.application.status)}</p>
         {detail.submissionError && <Alert variant="destructive">{detail.submissionError}</Alert>}
@@ -98,7 +101,7 @@ function Details({ company, id, canWrite, canCancel, close, onEdit, onCopy }: {
         {confirm || confirmFile ? <div className="space-y-3">
           <p>{confirmFile ? `Remove ${confirmFile.fileName}?` : confirm === "submit" ? "Submit this application for approval?"
             : confirm === "cancel" ? "Cancel this pending leave application?" : "Delete this draft and its attachments?"}</p>
-          <div className="flex justify-end gap-2">
+          <DialogActions>
             <Button variant="outline" disabled={busy} onClick={() => { setConfirm(undefined); setConfirmFile(undefined) }}>Back</Button>
             <Button variant={confirm === "submit" ? "default" : "destructive"} disabled={busy} onClick={() => { void act(async () => {
               if (confirmFile) {
@@ -124,7 +127,7 @@ function Details({ company, id, canWrite, canCancel, close, onEdit, onCopy }: {
                 close()
               }
             }) }}>{confirm === "submit" ? "Submit application" : confirm === "cancel" ? "Confirm cancellation" : "Delete"}</Button>
-          </div>
+          </DialogActions>
         </div> : <div className="flex justify-end gap-2">
           {draft && <>
             <Button variant="outline" disabled={busy} onClick={() => setConfirm("delete")}>Delete draft</Button>
@@ -157,8 +160,8 @@ function CompanyLeave({ company, generation, canWrite, canCancel, canReadBalance
     <DirectorySurface title="Leave applications" toolbar={canCreate && <Button onClick={() => setEditing({})}>New draft</Button>}
       footer={(offset > 0 || list.data?.length === pageSize) && <Pager canPrevious={!!offset} canNext={list.data?.length === pageSize}
         onPrevious={() => setOffset(offset - pageSize)} onNext={() => setOffset(offset + pageSize)} />}>
-      {list.isPending ? <p role="status" className="p-4">Loading leave applications…</p>
-        : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+      {list.isPending ? <LoadingState rows={3}>Loading leave applications…</LoadingState>
+        : list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} />
         : !list.data.length ? <EmptyState icon={<CalendarDays />} title="No leave applications" />
         : <DirectoryRows label="Leave applications" rows={list.data} columns={[
           { key: "type", label: "Leave type", primary: true, cell: row => row.leaveTypeName },

@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -79,7 +81,7 @@ function Workspace({ company, manage, employeesRead, employeesManage }: {
   return <>
     {error && <Alert variant="destructive">{error.message}</Alert>}
     <DirectorySurface title="Benefit plans" toolbar={manage && <Button onClick={() => setEditor({ kind: "plan" })}>New plan</Button>}>
-      {plans.isPending ? <p role="status" className="p-4">Loading benefit plans…</p>
+      {plans.isPending ? <LoadingState rows={3}>Loading benefit plans…</LoadingState>
         : plans.data?.length ? <DirectoryRows label="Benefit plans" rows={plans.data} columns={[
           { key: "name", label: "Plan", sortValue: row => row.definition.name, primary: true, cell: row => <>{row.definition.name}<div className="text-muted-foreground">{row.code}</div></> },
           { key: "category", label: "Category", cell: row => categories.find(x => x.id === row.definition.categoryId)?.name ?? "—" },
@@ -101,7 +103,7 @@ function Workspace({ company, manage, employeesRead, employeesManage }: {
         ]} /> : !plans.error && <div className="p-4"><EmptyState title="No benefit plans." /></div>}
     </DirectorySurface>
     <DirectorySurface title="Benefit categories" toolbar={manage && <Button onClick={() => setEditor({ kind: "category" })}>New category</Button>}>
-      {options.isPending ? <p role="status" className="p-4">Loading benefit categories…</p>
+      {options.isPending ? <LoadingState rows={3}>Loading benefit categories…</LoadingState>
         : categories.length ? <DirectoryRows label="Benefit categories" rows={categories} columns={[
           { key: "name", label: "Category", sortValue: row => row.name, primary: true, cell: row => row.name },
           { key: "code", label: "Code", cell: row => row.code },
@@ -112,7 +114,7 @@ function Workspace({ company, manage, employeesRead, employeesManage }: {
         ]} /> : !options.error && <div className="p-4"><EmptyState title="No benefit categories." /></div>}
     </DirectorySurface>
     <DirectorySurface title="Benefit types" toolbar={manage && <Button onClick={() => setEditor({ kind: "type" })}>New type</Button>}>
-      {options.isPending ? <p role="status" className="p-4">Loading benefit types…</p>
+      {options.isPending ? <LoadingState rows={3}>Loading benefit types…</LoadingState>
         : types.length ? <DirectoryRows label="Benefit types" rows={types} columns={[
           { key: "name", label: "Type", sortValue: row => row.name, primary: true, cell: row => row.name },
           { key: "code", label: "Code", cell: row => row.code },
@@ -123,12 +125,12 @@ function Workspace({ company, manage, employeesRead, employeesManage }: {
         ]} /> : !options.error && <div className="p-4"><EmptyState title="No benefit types." /></div>}
     </DirectorySurface>
     {editor?.kind === "plan" && <Dialog title={editor.record?.definition.name ?? "New benefit plan"} size="xl" onClose={() => setEditor(null)}>
-      {options.error ? <Alert variant="destructive">{options.error.message}</Alert>
+      {options.error ? <ErrorState className="p-4" message={options.error.message} onRetry={() => void options.refetch()} />
         : options.data ? <PlanEditorBody company={company} plan={editor.record} options={options.data}
           readOnly={editor.readOnly} save={async (code, definition) => {
             await api.savePlan(company, code, definition, editor.record)
             await closeAndRefresh()
-          }} /> : <p role="status">Loading plan options…</p>}
+          }} /> : <LoadingState className="p-0">Loading plan options…</LoadingState>}
     </Dialog>}
     {editor?.kind === "preview" && <EligibilityPreviewDialog company={company} plan={editor.record}
       onClose={() => setEditor(null)} />}
@@ -164,7 +166,7 @@ function PlanEditorBody({ company, plan, options, readOnly, save }: {
     queryFn: ({ signal }) => api.eligibilityOptions(company, signal),
   })
   if (directory.error) return <Alert variant="destructive">{directory.error.message}</Alert>
-  if (directory.isPending) return <p role="status">Loading eligibility options…</p>
+  if (directory.isPending) return <LoadingState className="p-0">Loading eligibility options…</LoadingState>
   return <PlanEditor plan={plan} options={options} directory={directory.data} readOnly={readOnly} save={save} />
 }
 
@@ -178,7 +180,7 @@ function RevisionHistory({ company, record, options }: {
     queryFn: ({ signal }) => api.revisions(company, record.id, signal),
   })
   if (history.error) return <Alert variant="destructive">{history.error.message}</Alert>
-  if (history.isPending) return <p role="status">Loading revisions…</p>
+  if (history.isPending) return <LoadingState className="p-0">Loading revisions…</LoadingState>
   if (!history.data.length) return <p>No published revisions.</p>
   return <div className="space-y-3">{history.data.map(revision => <details key={revision.number} className="rounded-lg border p-3">
     <summary>Revision {revision.number} · {new Date(revision.publishedAtUtc).toLocaleDateString()}</summary>

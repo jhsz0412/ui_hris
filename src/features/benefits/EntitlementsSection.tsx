@@ -1,3 +1,5 @@
+import { LoadingState } from "@/components/ui/loading-state"
+import { Checkbox } from "@/components/ui/checkbox"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -31,7 +33,7 @@ export function EntitlementsSection({ company, enrollments, manage }: {
     toolbar={manage && openEnrollments.length > 0
       ? <Button onClick={() => setCreating(true)}>New entitlement</Button> : undefined}>
     {query.error && <Alert variant="destructive">{query.error.message}</Alert>}
-    {query.isPending && <p className="p-4" role="status">Loading entitlements…</p>}
+    {query.isPending && <LoadingState rows={3}>Loading entitlements…</LoadingState>}
     {query.data?.length === 0 && <div className="p-4"><EmptyState title="No entitlements recorded." /></div>}
     {!!query.data?.length && <DirectoryRows label="Benefit entitlements" rows={query.data} columns={[
       { key: "employee", label: "Employee", primary: true, cell: row => row.employeeName },
@@ -103,8 +105,8 @@ function NewEntitlement({ company, enrollments, close }: {
           min={enrollment?.coverageStartDate} max={enrollment?.coverageEndDate ?? undefined} /></label>
         <label className="grid gap-1">Effective to<Input name="effectiveTo" type="date" required
           min={enrollment?.coverageStartDate} max={enrollment?.coverageEndDate ?? undefined} /></label>
-        <label className="flex items-center gap-2"><input name="prorate" type="checkbox" />Prorate by covered days</label>
-        <label className="flex items-center gap-2"><input type="checkbox" checked={carryover}
+        <label className="flex items-center gap-2"><Checkbox name="prorate" />Prorate by covered days</label>
+        <label className="flex items-center gap-2"><Checkbox checked={carryover}
           onChange={event => setCarryover(event.target.checked)} />Carry over unused balance</label>
         {carryover && <>
           <label className="grid gap-1">Maximum carryover<Input name="carryoverLimit" required type="number" min="0.01" step="0.01" /></label>
@@ -159,7 +161,7 @@ function EntitlementLedger({ company, entitlement, manage, close }: {
         { key: "available", label: "Available", cell: row => amount.format(row.availableAmount) },
       ]} />
       {ledger.error && <Alert variant="destructive">{ledger.error.message}</Alert>}
-      {ledger.isPending && <p role="status">Loading transactions…</p>}
+      {ledger.isPending && <LoadingState className="p-0">Loading transactions…</LoadingState>}
       {ledger.data?.length === 0 && <p>No transactions recorded.</p>}
       {!!ledger.data?.length && <DirectoryRows label="Entitlement transactions" rows={ledger.data} columns={[
         { key: "type", label: "Transaction", primary: true, cell: row => entryTypes[row.entryType] ?? row.entryType },

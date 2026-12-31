@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
 import { PageHeader } from "@/components/ui/page-header"
@@ -23,7 +24,7 @@ function MyRecords({ company, writable }: { company: string; writable: boolean }
   const client = useQueryClient()
   const key = ["offboarding", company, "mine"]
   const query = useQuery({ queryKey: key, queryFn: ({ signal }) => api.mine(company, signal) })
-  if (query.isPending) return <p role="status">Loading your offboarding…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading your offboarding…</LoadingState>
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
   if (!query.data.length) return <p>No offboarding is assigned to your company employment.</p>
 

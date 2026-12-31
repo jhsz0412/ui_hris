@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { DirectoryActions } from "@/components/directory/DirectoryActions"
 import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { useState } from "react"
@@ -84,7 +85,7 @@ export default function AuditPage() {
       You have read-only access to the audit log. Deleting logs and changing retention settings require audit management access.
     </Alert>}
 
-    {audit.isPending ? <p role="status">Loading audit log…</p> :
+    {audit.isPending ? <LoadingState className="p-0">Loading audit log…</LoadingState> :
       audit.isError ? <div className="space-y-3">
         <Alert variant="destructive">{audit.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => void audit.refetch()} disabled={audit.isFetching}>

@@ -1,3 +1,7 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -91,8 +95,8 @@ function InterviewWorkspace({ company, mine, canManage, canEvaluate }: {
         </div>
         {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
       </div>}>
-      {rows.isPending ? <p role="status" className="p-4">Loading interviews…</p>
-        : rows.isError ? <Alert variant="destructive">{rows.error.message}</Alert>
+      {rows.isPending ? <LoadingState rows={3}>Loading interviews…</LoadingState>
+        : rows.isError ? <ErrorState className="p-4" message={rows.error.message} onRetry={() => void rows.refetch()} />
           : rows.data?.length ? <DirectoryRows rows={rows.data} label="Recruitment interviews" columns={[
             { key: "candidate", label: "Candidate", primary: true, cell: row => <div>
               <Button type="button" variant="link" onClick={() => setSelectedId(row.id)}>{row.candidateName}</Button>
@@ -187,14 +191,13 @@ function ScheduleDialog({ api, options, onClose, onSaved }: {
         <FormField label="Physical location" htmlFor="interview-location"><Input id="interview-location" maxLength={300} value={location} onChange={event => setLocation(event.target.value)} /></FormField>
         <FormField label="Online meeting URL (HTTPS)" htmlFor="interview-url"><Input id="interview-url" type="url" maxLength={1000} value={meetingUrl} onChange={event => setMeetingUrl(event.target.value)} /></FormField>
       </div>
-      <FormField label="Instructions" htmlFor="interview-instructions"><textarea id="interview-instructions" maxLength={2000}
-        className="min-h-20 w-full rounded-md border border-border bg-background p-2 text-sm"
+      <FormField label="Instructions" htmlFor="interview-instructions"><Textarea id="interview-instructions" maxLength={2000}
         value={instructions} onChange={event => setInstructions(event.target.value)} /></FormField>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+      <DialogActions><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={busy || !applicationId || !typeId || !start || !end || interviewerIds.length === 0}>
           {busy ? "Scheduling…" : "Schedule interview"}
-        </Button></div>
+        </Button></DialogActions>
     </form>
   </Dialog>
 }
@@ -317,8 +320,8 @@ function InterviewDialog({ api, company, id, mine, canManage, canEvaluate, onClo
   const meetingUrl = editMeetingUrl ?? interview?.meetingUrl ?? ""
   const instructions = editInstructions ?? interview?.instructions ?? ""
   return <Dialog title={interview?.candidateName ?? "Interview"} size="lg" onClose={() => { if (!busy) onClose() }}>
-    {query.isPending ? <p role="status">Loading interview…</p>
-      : query.isError ? <Alert variant="destructive">{query.error.message}</Alert>
+    {query.isPending ? <LoadingState className="p-0">Loading interview…</LoadingState>
+      : query.isError ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} />
         : detail && interview && <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             <Badge variant={interview.status === "Cancelled" ? "muted" : "outline"}>{interview.status}</Badge>
@@ -389,8 +392,7 @@ function InterviewDialog({ api, company, id, mine, canManage, canEvaluate, onClo
                   })} /></FormField>
               </div>
             })}
-            <FormField label="Overall summary" htmlFor="evaluation-summary"><textarea id="evaluation-summary" maxLength={2000} disabled={submitted}
-              className="min-h-20 w-full rounded-md border border-border bg-background p-2 text-sm"
+            <FormField label="Overall summary" htmlFor="evaluation-summary"><Textarea id="evaluation-summary" maxLength={2000} disabled={submitted}
               value={summary} onChange={event => setSummary(event.target.value)} /></FormField>
             <FormField label="Recommendation" htmlFor="evaluation-recommendation"><Select id="evaluation-recommendation" disabled={submitted}
               value={recommendation} onChange={event => setRecommendation(event.target.value)}>

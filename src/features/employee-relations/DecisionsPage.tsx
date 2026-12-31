@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { useState, type FormEvent } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Scale } from "lucide-react"
@@ -34,7 +37,7 @@ export default function DecisionsPage() {
       <PageHeader title="Notice of Decision" description="Draft and track Notices of Decision."
         actions={canManage && <Button type="button" onClick={() => setForm(true)}>New decision</Button>} />
       <DirectorySurface title="Decisions">
-        {list.isPending ? <p className="p-5">Loading decisions…</p>
+        {list.isPending ? <LoadingState rows={3} className="p-5">Loading decisions…</LoadingState>
           : list.error ? <div className="p-5"><Alert variant="destructive">{list.error.message}</Alert></div>
             : (list.data ?? []).length ? <DirectoryRows label="Decisions" rows={list.data ?? []} columns={[
               { key: "number", label: "Decision", primary: true, cell: item => item.decisionNumber },
@@ -77,9 +80,9 @@ function DecisionForm({ companyId, onClose, onSaved }: { companyId: string; onCl
         <FormField label="Case ID" htmlFor="decision-case" required><Input id="decision-case" required value={caseId} onChange={e => setCaseId(e.target.value)} /></FormField>
         <FormField label="Respondent employee ID" htmlFor="decision-respondent" required><Input id="decision-respondent" required value={respondent} onChange={e => setRespondent(e.target.value)} /></FormField>
       </div>
-      <FormField label="Decision text" htmlFor="decision-text" required><textarea id="decision-text" required className="min-h-32 w-full rounded-md border border-input px-3 py-2 text-sm" value={decisionText} onChange={e => setDecisionText(e.target.value)} /></FormField>
+      <FormField label="Decision text" htmlFor="decision-text" required><Textarea id="decision-text" required className="min-h-32" value={decisionText} onChange={e => setDecisionText(e.target.value)} /></FormField>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save draft</Button></div>
+      <DialogActions><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save draft</Button></DialogActions>
     </form>
   </Dialog>
 }

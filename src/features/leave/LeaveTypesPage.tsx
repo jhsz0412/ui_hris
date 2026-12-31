@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -230,12 +232,12 @@ export function LeaveTypeFormDialog({ leaveType, options, companyId, onClose, on
       </fieldset>
 
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={busy}>
           {busy ? "Saving…" : leaveType ? "Save leave type" : "Create leave type"}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }
@@ -420,7 +422,7 @@ function CompanyLeaveTypes({ companyId }: { companyId: string }) {
     {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
     <DirectorySurface title="Leave policies" summary={list.data ? rows.length + " leave types" : undefined}
       toolbar={<SearchInput label="Search leave types" value={search} onChange={setSearch} />}>
-      {list.isPending ? <p role="status" className="p-5 text-sm">Loading leave types…</p>
+      {list.isPending ? <LoadingState rows={3} className="p-5">Loading leave types…</LoadingState>
         : list.error ? <div className="p-5"><Alert variant="destructive">
           {list.error instanceof HttpError && list.error.status === 403
             ? "You do not have leave policy access in this company." : list.error.message}

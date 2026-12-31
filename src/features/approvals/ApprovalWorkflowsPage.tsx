@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { ListTree, Pencil, Plus, Route, Trash2 } from "lucide-react"
@@ -93,7 +95,7 @@ function WorkflowDetailsDialog({ details, options, companyId, canManage, onEdit,
       </div>
       {confirmArchive && <Alert>Archive this workflow? It will stop routing new submissions. Existing approval history is retained.</Alert>}
       {error && <Alert variant="destructive">{error}</Alert>}
-      {canManage && <div className="flex flex-wrap justify-end gap-2">
+      {canManage && <DialogActions>
         {confirmArchive ? <>
           <Button type="button" variant="outline" disabled={busy} onClick={() => setConfirmArchive(false)}>Cancel</Button>
           <Button type="button" variant="destructive" disabled={busy} onClick={() => void change(true)}>Archive workflow</Button>
@@ -106,7 +108,7 @@ function WorkflowDetailsDialog({ details, options, companyId, canManage, onEdit,
           </Button>
           <Button type="button" disabled={busy} onClick={onEdit}><Pencil aria-hidden="true" /> Edit</Button>
         </>}
-      </div>}
+      </DialogActions>}
     </div>
   </Dialog>
 }
@@ -148,7 +150,7 @@ function CompanyWorkflows({ companyId }: { companyId: string }) {
     {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
     <DirectorySurface title="Workflows" summary={list.data ? rows.length + " workflows" : undefined}
       toolbar={<SearchInput label="Search workflows" value={search} onChange={setSearch} />}>
-      {list.isPending ? <p role="status" className="p-5 text-sm">Loading workflows…</p>
+      {list.isPending ? <LoadingState rows={3} className="p-5">Loading workflows…</LoadingState>
         : list.error ? <div className="p-5"><Alert variant="destructive">
           {list.error instanceof HttpError && list.error.status === 403 ? "You do not have workflow access in this company." : list.error.message}
         </Alert></div>
@@ -176,7 +178,7 @@ function CompanyWorkflows({ companyId }: { companyId: string }) {
     }} />}
     {selected && (!details.data || !options.data) && <Dialog title="Workflow details" onClose={close}>
       {details.error || options.error ? <Alert variant="destructive">{details.error?.message ?? options.error?.message}</Alert>
-        : <p role="status" className="text-sm">Loading workflow…</p>}
+        : <LoadingState className="p-0">Loading workflow…</LoadingState>}
     </Dialog>}
     {open?.kind === "view" && details.data && options.data && <WorkflowDetailsDialog key={details.data.rowVersion}
       details={details.data} options={options.data} companyId={companyId} canManage={canManage} onEdit={() => setOpen({ kind: "edit", id: open.id })}

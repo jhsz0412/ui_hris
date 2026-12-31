@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import { Alert } from "@/components/ui/alert"
@@ -15,7 +16,7 @@ export function PerformanceHistoryPanel({ company, employee }: { company: string
   const query = useQuery({ queryKey: ["performance", company, "history", employee],
     queryFn: ({ signal }) => api.employee(company, employee, signal) })
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading performance history…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading performance history…</LoadingState>
   const history = query.data
 
   return <section className="space-y-4" aria-label="Performance history">

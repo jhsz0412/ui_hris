@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -36,7 +37,7 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
   return <>
     {providers.error && <Alert variant="destructive">{providers.error.message}</Alert>}
     <DirectorySurface title="Providers" toolbar={manage && <Button onClick={() => setRecord(null)}>New provider</Button>}>
-      {providers.isPending ? <p role="status" className="p-4">Loading benefit providers…</p>
+      {providers.isPending ? <LoadingState rows={3}>Loading benefit providers…</LoadingState>
         : providers.data?.length ? <DirectoryRows label="Benefit providers" rows={providers.data} columns={[
           { key: "name", label: "Provider", sortValue: row => row.name, primary: true, cell: row => <>{row.name}<div className="text-muted-foreground">{row.code}</div></> },
           { key: "kind", label: "Kind", cell: row => PROVIDER_KINDS[row.kind] },

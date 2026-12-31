@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useMemo, useState } from "react"
 import { Pencil, Plus, Power, PowerOff, ShieldCheck, Trash2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
@@ -51,12 +53,12 @@ function ConfirmDeleteDialog({
         Deactivate them instead to preserve history.
       </p>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>Cancel</Button>
         <Button type="button" variant="destructive" onClick={onConfirm} disabled={busy}>
           {busy ? "Deleting…" : "Delete employment status"}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   </Dialog>
 }
@@ -188,7 +190,7 @@ export default function EmploymentStatusesPanel() {
     {notice && <Alert variant="success" role="status">{notice}</Alert>}
     {actionError && <Alert variant="destructive">{actionError}</Alert>}
 
-    {statusesQuery.isPending ? <p role="status">Loading employment statuses…</p> :
+    {statusesQuery.isPending ? <LoadingState className="p-0">Loading employment statuses…</LoadingState> :
       statusesQuery.isError ? <div className="space-y-3">
         <Alert variant="destructive">{statusesQuery.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => statusesQuery.refetch()}

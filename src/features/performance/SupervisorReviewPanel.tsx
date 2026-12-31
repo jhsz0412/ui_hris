@@ -1,3 +1,5 @@
+import { LoadingState } from "@/components/ui/loading-state"
+import { Checkbox } from "@/components/ui/checkbox"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -24,7 +26,7 @@ export function SupervisorReviewPanel({ company, id, writable, manage }: {
     onSuccess: async () => { setReturning(false); setReason(""); await refresh() },
   })
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading supervisor review…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading supervisor review…</LoadingState>
   const view = query.data
   const version = view.rowVersion
   return <section className="space-y-4" aria-label="Supervisor review">
@@ -99,7 +101,7 @@ function SupervisorEditor({ view, score, save }: {
               <label className="grid gap-1">Remarks<Input maxLength={2000} value={rating?.remarks ?? ""}
                 onChange={e => update(c, i, { remarks: e.target.value })} /></label>
             </div>
-            <label className="flex items-center gap-2"><input type="checkbox" checked={rating?.notApplicable ?? false}
+            <label className="flex items-center gap-2"><Checkbox checked={rating?.notApplicable ?? false}
               onChange={e => update(c, i, { notApplicable: e.target.checked, rating: null, exclusionReason: null })} />Not applicable</label>
             {rating?.notApplicable && <label className="grid gap-1">Reason for exclusion<Input maxLength={2000} value={rating.exclusionReason ?? ""}
               onChange={e => update(c, i, { exclusionReason: e.target.value })} /></label>}

@@ -1,3 +1,4 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
 import { useId, useState, type FormEvent } from "react"
 import { Button } from "@/components/ui/button"
 import { Alert } from "@/components/ui/alert"
@@ -58,8 +59,8 @@ export default function CandidateEditor({ item, options, onClose, onSave }: {
         <BackgroundFields value={profile.background} onChange={value => set("background", value)} field={field} />
       </fieldset>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
-        <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save candidate"}</Button></div>
+      <DialogActions><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save candidate"}</Button></DialogActions>
     </form>
   </Dialog>
 }

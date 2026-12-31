@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { Textarea } from "@/components/ui/textarea"
 import { FormSearchableSelect } from "@/components/ui/form-searchable-select"
 import { useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -128,13 +130,12 @@ export default function DepartmentFormDialog({ department, departments, onClose,
           </FormField>
         </div>
         <FormField label="Description" htmlFor="department-description" error={errors.description?.message}>
-          <textarea
+          <Textarea
             id="department-description"
             rows={3}
             maxLength={500}
             disabled={saving}
             placeholder="Purpose, responsibilities and scope of the department."
-            className="w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30"
             {...register("description")}
           />
         </FormField>
@@ -185,12 +186,12 @@ export default function DepartmentFormDialog({ department, departments, onClose,
 
       {save.error && <Alert variant="destructive">{save.error.message}</Alert>}
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
         <Button type="submit" disabled={saving}>
           {saving ? "Saving…" : department ? "Save department" : "Create department"}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

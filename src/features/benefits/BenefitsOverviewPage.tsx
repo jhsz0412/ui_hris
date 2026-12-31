@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { Table } from "@/components/ui/table"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
@@ -68,7 +69,7 @@ function Workspace({ company }: { company: string }) {
       <Button type="submit" variant="outline">Apply filters</Button>
     </form>
     {overview.error && <Alert variant="destructive">{overview.error.message}</Alert>}
-    {overview.isPending && <p role="status">Loading company benefits…</p>}
+    {overview.isPending && <LoadingState className="p-0">Loading company benefits…</LoadingState>}
     {data && <>
       <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {metrics.map(metric => <div className="rounded-xl border border-border bg-card p-4" key={metric.title}>
@@ -165,7 +166,7 @@ function Handoffs({ company }: { company: string }) {
       <Button type="submit" disabled={!source || prepare.isPending}>Prepare handoff</Button>
     </form>}
     {prepare.isSuccess && <p className="px-4 pb-3" role="status">Handoff prepared.</p>}
-    {handoffs.isPending && <p className="p-4" role="status">Loading handoffs…</p>}
+    {handoffs.isPending && <LoadingState rows={3}>Loading handoffs…</LoadingState>}
     {handoffs.data?.length === 0 && <div className="p-4"><EmptyState title="No handoffs prepared." /></div>}
     {!!handoffs.data?.length && <DirectoryRows label="Benefit handoffs" rows={handoffs.data} columns={[
       { key: "kind", label: "Type", primary: true, cell: row => handoffKinds[row.kind] },

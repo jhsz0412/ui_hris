@@ -1,3 +1,6 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Checkbox } from "@/components/ui/checkbox"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -57,8 +60,8 @@ export function ImprovementPlans({ company, self, writable, manage = false }: {
       </Select>
       {manage && <Button onClick={() => setSelected("new")}>New improvement plan</Button>}
     </div>}>
-      {query.error ? <Alert variant="destructive">{query.error.message}</Alert> : query.isPending ?
-        <p role="status" className="p-4">Loading improvement plans…</p> : rows.length ?
+      {query.error ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} /> : query.isPending ?
+        <LoadingState rows={3}>Loading improvement plans…</LoadingState> : rows.length ?
         <DirectoryRows label="Improvement plans" rows={rows} columns={[
           { key: "plan", label: "Plan", primary: true, cell: row => <>{row.title}
             {!self && <div className="text-sm text-muted-foreground">{row.employeeNumber} · {row.employeeName}</div>}</> },
@@ -90,7 +93,7 @@ function PlanWorkspace({ company, id, self, writable, manage }: {
     await client.invalidateQueries({ queryKey: ["performance", company] })
   }
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading plan…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading plan…</LoadingState>
   const view = query.data
   const { plan, definition } = view
   if (action === "edit") return <ImprovementPlanEditor company={company} current={view} save={async input => {
@@ -174,7 +177,7 @@ function PlanActionForm({ action, company, plan, changed, close }: {
       return <div className="rounded-lg border p-2" key={index}>
         <label className="grid gap-1">{objective.area} progress<Input maxLength={2000} value={current?.progress ?? ""}
           onChange={e => updateObjective(index, { progress: e.target.value })} /></label>
-        <label className="mt-2 flex items-center gap-2"><input type="checkbox" checked={current?.met ?? false}
+        <label className="mt-2 flex items-center gap-2"><Checkbox checked={current?.met ?? false}
           onChange={e => updateObjective(index, { met: e.target.checked })} />Objective met</label>
       </div>
     })}

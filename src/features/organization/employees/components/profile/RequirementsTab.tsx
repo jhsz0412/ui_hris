@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -86,7 +88,7 @@ export default function RequirementsTab({
         Derived from the existing company document types and employee file records.
       </p>
     </div>
-    {isPending ? <p role="status">Loading document requirements…</p>
+    {isPending ? <LoadingState className="p-0">Loading document requirements…</LoadingState>
       : error ? <div className="space-y-2">
         <Alert variant="destructive">{error}</Alert>
         <Button type="button" variant="outline" size="sm" onClick={onRetry}>Retry</Button>
@@ -148,13 +150,13 @@ export default function RequirementsTab({
                   <Input id={`exemption-expiration-${item.documentTypeId}`} type="date" value={expiresOn}
                     onChange={event => setExpiresOn(event.target.value)} disabled={exemptionMutation.isPending}/>
                 </FormField>
-                <div className="flex justify-end gap-2">
+                <DialogActions>
                   <Button type="button" size="xs" variant="outline" onClick={() => setExemptingId(null)}
                     disabled={exemptionMutation.isPending}>Cancel</Button>
                   <Button type="submit" size="xs" disabled={exemptionMutation.isPending || !reason.trim()}>
                     {exemptionMutation.isPending ? "Saving…" : "Save exemption"}
                   </Button>
-                </div>
+                </DialogActions>
               </form>}
             </li>)}
           </ul>}

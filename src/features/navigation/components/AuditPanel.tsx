@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState, type FormEvent } from "react"
 import { Filter, RotateCcw } from "lucide-react"
 import { DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -79,7 +80,7 @@ export default function AuditPanel({ canAudit }: { canAudit: boolean }) {
     </form>}
     footer={audit.data && !audit.isError && <Pagination page={page} pageSize={pageSize} total={audit.data.total} onChange={setPage} />}>
 
-    {audit.isPending ? <p role="status" className="p-5 sm:p-6">Loading audit history…</p> :
+    {audit.isPending ? <LoadingState rows={3} className="p-5 sm:p-6">Loading audit history…</LoadingState> :
       audit.isError ? <div className="space-y-3 p-5 sm:p-6">
         <Alert variant="destructive">{audit.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => audit.refetch()} disabled={audit.isFetching}>Retry</Button>

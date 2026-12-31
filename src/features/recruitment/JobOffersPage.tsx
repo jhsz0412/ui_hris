@@ -1,3 +1,7 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -75,8 +79,8 @@ function Workspace({ company, canManage }: { company: string; canManage: boolean
     {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
     <section className="space-y-3">
       <h2 className="text-lg font-semibold">Offers and history</h2>
-      {list.isPending ? <p role="status">Loading offers…</p>
-        : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+      {list.isPending ? <LoadingState className="p-0">Loading offers…</LoadingState>
+        : list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} />
           : list.data?.length ? <div className="divide-y rounded-lg border">
             {list.data.map(item => <div key={item.id} className="flex flex-wrap items-center justify-between gap-3 p-3">
               <div><div className="font-medium">{item.candidateName} · {item.vacancyTitle}</div>
@@ -91,7 +95,7 @@ function Workspace({ company, canManage }: { company: string; canManage: boolean
           </div> : <EmptyState icon={<FileSignature />} title="No job offers yet" />}
     </section>
     {linkedOffer && detail.error && <Alert variant="destructive">{detail.error.message}</Alert>}
-    {linkedOffer && detail.isPending && <p role="status">Loading linked offer…</p>}
+    {linkedOffer && detail.isPending && <LoadingState className="p-0">Loading linked offer…</LoadingState>}
     {selection && options.data && <OfferDialog key={`${selection.id}:${selection.rowVersion}`} company={company}
       offer={selection} options={options.data} detail={selection.id ? detail.data ?? null : null}
       canManage={canManage} onClose={close} onChanged={refresh} />}
@@ -226,19 +230,19 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
             </FormField>
           </div>
           <FormField label="Benefits summary" htmlFor={`${field}-benefits`}>
-            <textarea id={`${field}-benefits`} maxLength={3000} rows={2} value={benefits}
-              onChange={event => setBenefits(event.target.value)} className="w-full rounded-md border bg-background p-2 text-sm" />
+            <Textarea id={`${field}-benefits`} maxLength={3000} rows={2} value={benefits}
+              onChange={event => setBenefits(event.target.value)} />
           </FormField>
           <FormField label="Terms and conditions" htmlFor={`${field}-terms`} required>
-            <textarea id={`${field}-terms`} required maxLength={5000} rows={5} value={terms}
-              onChange={event => setTerms(event.target.value)} className="w-full rounded-md border bg-background p-2 text-sm" />
+            <Textarea id={`${field}-terms`} required maxLength={5000} rows={5} value={terms}
+              onChange={event => setTerms(event.target.value)} />
           </FormField>
         </fieldset>
         {error && <Alert variant="destructive">{error}</Alert>}
         {item.status === "PendingApproval" && <Alert>Offer is awaiting centralized approval.</Alert>}
         {item.status === "Approved" && <Alert>Offer is approved and ready to issue.</Alert>}
         {item.status === "Issued" && <Alert>Offer has been issued. Candidate response remains open through {item.validThrough}.</Alert>}
-        <div className="flex flex-wrap justify-end gap-2">
+        <DialogActions>
           {editable && <Button type="submit" disabled={busy || !options.canEditCompensation}>
             {busy ? "Saving…" : item.id ? "Save draft" : "Save offer draft"}
           </Button>}
@@ -255,7 +259,7 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
           {item.status === "Issued" && canManage && <Button type="button" variant="outline" disabled={busy}
             onClick={() => void act(() => api.resend(company, item))}>Resend notification</Button>}
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Close</Button>
-        </div>
+        </DialogActions>
       </form>
       {currentDetail?.approval && <section className="space-y-2 border-t pt-3">
         <h3 className="font-semibold">Centralized approval</h3>
@@ -275,8 +279,8 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
       {item.status === "Accepted" && <section className="space-y-3 border-t pt-3">
         <h3 className="font-semibold">Complete hiring</h3>
         {!canReadEmployees ? <Alert>Employee directory access is required to link this candidate to HRIS.</Alert>
-          : hiringOptions.isPending ? <p role="status">Loading eligible HRIS employments…</p>
-            : hiringOptions.error ? <Alert variant="destructive">{hiringOptions.error.message}</Alert>
+          : hiringOptions.isPending ? <LoadingState className="p-0">Loading eligible HRIS employments…</LoadingState>
+            : hiringOptions.error ? <ErrorState className="p-4" message={hiringOptions.error.message} onRetry={() => void hiringOptions.refetch()} />
               : hiringOptions.data?.isComplete
                 ? <div className="space-y-2">
                   <Alert>Hiring is complete. Candidate is linked to an HRIS employment.</Alert>
@@ -298,9 +302,8 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
                           options={hiringOptions.data.employees.map(employee => ({ value: employee.id, label: `${employee.employeeNumber} · ${employee.name}` }))} />
                       </FormField>
                       <FormField label="Identity verification reason" htmlFor={`${field}-identity-reason`} required>
-                        <textarea id={`${field}-identity-reason`} required minLength={20} maxLength={500} rows={3}
-                          value={identityVerificationReason} onChange={event => setIdentityVerificationReason(event.target.value)}
-                          className="w-full rounded-md border bg-background p-2 text-sm" />
+                        <Textarea id={`${field}-identity-reason`} required minLength={20} maxLength={500} rows={3}
+                          value={identityVerificationReason} onChange={event => setIdentityVerificationReason(event.target.value)} />
                       </FormField>
                       <label className="flex items-start gap-2 text-sm">
                         <Checkbox checked={identityVerified} onChange={event => setIdentityVerified(event.target.checked)} />
@@ -315,8 +318,8 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
       </section>}
       {item.status === "Accepted" && <section className="space-y-2 border-t pt-3">
         <h3 className="font-semibold">Pre-employment employee documents</h3>
-        {employeeDocuments.isPending ? <p role="status">Loading linked documents…</p>
-          : employeeDocuments.error ? <Alert variant="destructive">{employeeDocuments.error.message}</Alert>
+        {employeeDocuments.isPending ? <LoadingState className="p-0">Loading linked documents…</LoadingState>
+          : employeeDocuments.error ? <ErrorState className="p-4" message={employeeDocuments.error.message} onRetry={() => void employeeDocuments.refetch()} />
             : employeeDocuments.data?.length ? <ul className="space-y-2">
               {employeeDocuments.data.map(document => {
                 const key = `${document.documentId}:${document.versionId}`

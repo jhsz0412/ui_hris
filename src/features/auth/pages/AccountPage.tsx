@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -49,7 +50,7 @@ function SessionsSection() {
     footer={sessions.data && !sessions.isError && <Pagination page={page} pageSize={sessionPageSize} total={sessions.data.total} onChange={setPage} />}>
     {logoutAll.error && <Alert variant="destructive" className="m-5">{logoutAll.error.message}</Alert>}
     {revoke.error && <Alert variant="destructive" className="m-5">{revoke.error.message}</Alert>}
-    {sessions.isPending ? <p role="status" className="p-5 sm:p-6">Loading sessions…</p> :
+    {sessions.isPending ? <LoadingState rows={3} className="p-5 sm:p-6">Loading sessions…</LoadingState> :
       sessions.isError ? <div className="space-y-3 p-5 sm:p-6">
         <Alert variant="destructive">{sessions.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => sessions.refetch()} disabled={sessions.isFetching}>Retry</Button>

@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Checkbox } from "@/components/ui/checkbox"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -845,14 +848,14 @@ export default function EmployeeDocumentsSection({
           onChange={event => pickUploadFile(event.target.files?.[0] ?? null)} disabled={uploadMutation.isPending}/>
       </FormField>
       {uploadProgress !== null && <UploadProgress percent={uploadProgress} label="Uploading document"/>}
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={closeUploadPanel} disabled={uploadMutation.isPending}>
           Cancel
         </Button>
         <Button type="submit" disabled={uploadMutation.isPending || Boolean(uploadFileError)}>
           {uploadMutation.isPending ? "Uploading…" : allowDuplicateUpload ? "Upload separate copy" : "Upload file"}
         </Button>
-      </div>
+      </DialogActions>
     </form>}
 
     {editable && typesOpen && <section aria-label="Document type management"
@@ -936,7 +939,7 @@ export default function EmployeeDocumentsSection({
             </FormField>
           </div>
           <label className="flex items-center gap-2 text-sm text-foreground">
-            <input type="checkbox" className="size-4 accent-primary" checked={typeForm.allowsExemption}
+            <Checkbox checked={typeForm.allowsExemption}
               onChange={event => setTypeForm({ ...typeForm, allowsExemption: event.target.checked })}
               disabled={typeMutation.isPending}/>
             Authorized exemptions allowed
@@ -948,7 +951,7 @@ export default function EmployeeDocumentsSection({
             disabled={typeMutation.isPending}/>
         </FormField>
         <label className="flex items-center gap-2 text-sm text-foreground">
-          <input type="checkbox" className="size-4 accent-primary" checked={typeForm.allowsEmployeeSelfService}
+          <Checkbox checked={typeForm.allowsEmployeeSelfService}
             onChange={event => setTypeForm({ ...typeForm, allowsEmployeeSelfService: event.target.checked })}
             disabled={typeMutation.isPending}/>
           Employees may submit this document type for themselves
@@ -983,7 +986,7 @@ export default function EmployeeDocumentsSection({
         </FormField>
         <div className="flex flex-wrap gap-4">
           <label className="flex items-center gap-2 text-sm text-foreground">
-            <input type="checkbox" className="size-4 accent-primary" checked={typeForm.isRequired}
+            <Checkbox checked={typeForm.isRequired}
               onChange={event => setTypeForm({
                 ...typeForm,
                 isRequired: event.target.checked,
@@ -1001,7 +1004,7 @@ export default function EmployeeDocumentsSection({
             Required document type
           </label>
           <label className="flex items-center gap-2 text-sm text-foreground">
-            <input type="checkbox" className="size-4 accent-primary" checked={typeForm.requiresExpiration}
+            <Checkbox checked={typeForm.requiresExpiration}
               onChange={event => setTypeForm({
                 ...typeForm,
                 requiresExpiration: event.target.checked,
@@ -1011,23 +1014,23 @@ export default function EmployeeDocumentsSection({
             Expiration date required
           </label>
           <label className="flex items-center gap-2 text-sm text-foreground">
-            <input type="checkbox" className="size-4 accent-primary" checked={typeForm.isActive}
+            <Checkbox checked={typeForm.isActive}
               onChange={event => setTypeForm({ ...typeForm, isActive: event.target.checked })}
               disabled={typeMutation.isPending}/>
             Active
           </label>
         </div>
-        <div className="flex flex-wrap justify-end gap-2">
+        <DialogActions>
           <Button type="button" variant="outline" onClick={() => setTypeForm(null)} disabled={typeMutation.isPending}>
             Cancel
           </Button>
           <Button type="submit" disabled={typeMutation.isPending}>
             {typeMutation.isPending ? "Saving…" : "Save document type"}
           </Button>
-        </div>
+        </DialogActions>
       </form>}
       {typesQuery.isPending
-        ? <p role="status">Loading document types…</p>
+        ? <LoadingState className="p-0">Loading document types…</LoadingState>
         : typesQuery.isError
           ? <Alert variant="destructive">{typesQuery.error.message}</Alert>
           : types.length === 0
@@ -1081,7 +1084,7 @@ export default function EmployeeDocumentsSection({
           Authorized references to original Recruitment files. Files remain owned by Recruitment and are not copied into Employee Files.
         </p>
       </div>
-      {recruitmentCandidateFilesQuery.isPending ? <p role="status">Loading source documents…</p>
+      {recruitmentCandidateFilesQuery.isPending ? <LoadingState className="p-0">Loading source documents…</LoadingState>
         : recruitmentCandidateFilesQuery.error ? <div className="space-y-2">
           <Alert variant="destructive">{errorMessage(recruitmentCandidateFilesQuery.error, "Unable to load source documents.")}</Alert>
           <Button type="button" variant="outline" size="sm"
@@ -1102,7 +1105,7 @@ export default function EmployeeDocumentsSection({
     </section>}
 
     {documentsQuery.isPending
-      ? <p role="status">Loading personnel documents…</p>
+      ? <LoadingState className="p-0">Loading personnel documents…</LoadingState>
       : documentsQuery.isError
         ? <div className="space-y-3">
           <Alert variant="destructive">{documentsQuery.error.message}</Alert>
@@ -1277,14 +1280,14 @@ export default function EmployeeDocumentsSection({
                       onChange={event => setReviewReason(event.target.value)}
                       disabled={reviewMutation.isPending}/>
                   </FormField>}
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <DialogActions>
                     <Button type="button" variant="outline" onClick={() => setReviewingId(null)}
                       disabled={reviewMutation.isPending}>Cancel</Button>
                     <Button type="submit" disabled={reviewMutation.isPending ||
                       (reviewDecision !== "Verified" && !reviewReason.trim())}>
                       {reviewMutation.isPending ? "Saving…" : "Save decision"}
                     </Button>
-                  </div>
+                  </DialogActions>
                 </form>}
 
                 {((editable && doc.status !== "Archived") || (selfService && canReplaceSelf(doc))) &&
@@ -1327,14 +1330,14 @@ export default function EmployeeDocumentsSection({
                       disabled={replaceMutation.isPending}/>
                   </FormField>
                   {replaceProgress !== null && <UploadProgress percent={replaceProgress} label="Uploading replacement"/>}
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <DialogActions>
                     <Button type="button" variant="outline" onClick={closeReplacePanel}
                       disabled={replaceMutation.isPending}>Cancel</Button>
                     <Button type="submit" disabled={replaceMutation.isPending || Boolean(replaceFileError)}>
                       {replaceMutation.isPending ? "Replacing…" :
                         allowDuplicateReplace ? "Save separate version" : "Replace file"}
                     </Button>
-                  </div>
+                  </DialogActions>
                 </form>}
 
                 {editable && editingMetaId === doc.id && <form onSubmit={event => handleMetadata(event, doc)}
@@ -1371,13 +1374,13 @@ export default function EmployeeDocumentsSection({
                       onChange={event => setMetaRemarks(event.target.value)}
                       disabled={metadataMutation.isPending}/>
                   </FormField>
-                  <div className="flex flex-wrap justify-end gap-2">
+                  <DialogActions>
                     <Button type="button" variant="outline" onClick={() => setEditingMetaId(null)}
                       disabled={metadataMutation.isPending}>Cancel</Button>
                     <Button type="submit" disabled={metadataMutation.isPending}>
                       {metadataMutation.isPending ? "Saving…" : "Save document details"}
                     </Button>
-                  </div>
+                  </DialogActions>
                 </form>}
 
               </li>

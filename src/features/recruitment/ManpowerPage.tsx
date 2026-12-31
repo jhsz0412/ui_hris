@@ -1,3 +1,7 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { Pager } from "@/components/ui/pager"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
@@ -50,8 +54,8 @@ function ManpowerWorkspace({ company, mine, canEdit }: { company: string; mine: 
 
   return <>
     <DirectorySurface title="Manpower requests" toolbar={canEdit && <Button type="button" disabled={!options.isSuccess} onClick={() => setEditor("new")}><Plus /> New request</Button>}>
-      {list.isPending ? <p className="p-5" role="status">Loading requests…</p>
-        : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+      {list.isPending ? <LoadingState rows={3} className="p-5">Loading requests…</LoadingState>
+        : list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} />
         : list.data?.length ? <DirectoryRows rows={list.data} label="Manpower requests" columns={[
           { key: "number", label: "Request", primary: true, cell: item => <Button type="button" variant="link" onClick={() => setSelected(item.id)}>{item.number}</Button> },
           { key: "position", label: "Position", cell: item => options.data?.positions.find(x => x.departmentId === item.departmentId && x.positionId === item.positionId)?.name ?? "Unavailable" },
@@ -103,7 +107,7 @@ function RequestDetail({ id, api, queryKey, options, mine, canEdit, onClose, onE
   }
 
   return <Dialog title={item?.summary.number ?? "Manpower request"} onClose={() => { if (!busy) onClose() }}>
-    {query.isPending ? <p role="status">Loading request…</p> : query.error ? <Alert variant="destructive">{query.error.message}</Alert> : item && <div className="space-y-4">
+    {query.isPending ? <LoadingState className="p-0">Loading request…</LoadingState> : query.error ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} /> : item && <div className="space-y-4">
       <div className="flex flex-wrap gap-2"><Badge variant="outline">{statusName(item.summary.status)}</Badge>
         {item.pendingClosure && <Badge variant="outline">{item.pendingClosure === "Returned" ? "Return pending" : "Cancellation pending"}</Badge>}</div>
       <dl className="grid gap-3 text-sm sm:grid-cols-2">
@@ -122,7 +126,7 @@ function RequestDetail({ id, api, queryKey, options, mine, canEdit, onClose, onE
       <p className="whitespace-pre-wrap text-sm">{item.details.justification}</p>
       {item.approvalRequestId && <section className="space-y-1 text-sm">
         <h3 className="font-medium">Approval progress{item.approvalWorkflowVersion ? ` · workflow v${item.approvalWorkflowVersion}` : ""}</h3>
-        {approval.isPending ? <p role="status">Loading approval progress…</p> : approval.error ? <Alert variant="destructive">{approval.error.message}</Alert>
+        {approval.isPending ? <LoadingState className="p-0">Loading approval progress…</LoadingState> : approval.error ? <ErrorState className="p-4" message={approval.error.message} onRetry={() => void approval.refetch()} />
           : approval.data?.levels?.map(level => <p key={level.number}>{level.name} · {level.status} · {level.approvedTasks}/{level.totalTasks} approved</p>)}
       </section>}
       <section className="space-y-2"><h3 className="font-medium">Attachments</h3>
@@ -227,7 +231,7 @@ function RequestForm({ item, options, onClose, onSave }: { item?: ManpowerReques
             required value={draft.targetHiringDate} onChange={event => setDraft({ ...draft, targetHiringDate: event.target.value })} /></FormField>
         </div>
         <FormField label="Hiring justification" htmlFor={`${formId}-justification`} required>
-          <textarea id={`${formId}-justification`} className="min-h-24 w-full rounded-md border bg-background p-2 text-sm" required
+          <Textarea id={`${formId}-justification`} className="min-h-24" required
             maxLength={3000} value={draft.justification} onChange={event => setDraft({ ...draft, justification: event.target.value })} />
         </FormField>
         {options.canEditCompensation && <div className="grid gap-3 sm:grid-cols-3">
@@ -237,10 +241,10 @@ function RequestForm({ item, options, onClose, onSave }: { item?: ManpowerReques
         </div>}
       </fieldset>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save request"}</Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

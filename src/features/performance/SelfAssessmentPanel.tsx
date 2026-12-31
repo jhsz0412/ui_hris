@@ -1,3 +1,6 @@
+import { LoadingState } from "@/components/ui/loading-state"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Textarea } from "@/components/ui/textarea"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -24,7 +27,7 @@ export function SelfAssessmentPanel({ company, evaluation, writable }: { company
   const query = useQuery({ queryKey: ["performance", company, "mine", evaluation, "assessment"],
     queryFn: ({ signal }) => api.own(company, evaluation, signal) })
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading self-assessment…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading self-assessment…</LoadingState>
   const assessment = query.data
   return <section className="space-y-4" aria-label="Self-assessment">
     <div className="flex flex-wrap justify-between gap-2">
@@ -60,7 +63,7 @@ function AssessmentEditor({ view, save }: { view: OwnAssessment; save: (content:
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     <fieldset disabled={mutation.isPending} className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">{labels.map(field => <label key={field.key} className="grid gap-1">
-        {field.label}<textarea className="min-h-20 rounded-lg border border-input bg-background p-2 text-sm" maxLength={4000}
+        {field.label}<Textarea maxLength={4000}
           value={draft[field.key] ?? ""} onChange={event => setDraft(current => ({ ...current, [field.key]: event.target.value }))} />
       </label>)}</div>
       {view.template.categories.map((category, categoryIndex) => <fieldset key={categoryIndex} className="space-y-3 rounded-lg border p-3">
@@ -90,7 +93,7 @@ function AssessmentEditor({ view, save }: { view: OwnAssessment; save: (content:
         <div className="max-h-48 space-y-2 overflow-y-auto">{view.evidence.map(item => {
           const checked = draft.documents.some(x => x.versionId === item.versionId)
           return <label className="flex items-center gap-2" key={item.versionId}>
-            <input type="checkbox" checked={checked} disabled={!checked && draft.documents.length >= 10} onChange={e =>
+            <Checkbox checked={checked} disabled={!checked && draft.documents.length >= 10} onChange={e =>
               setDraft(current => ({ ...current, documents: e.target.checked
                 ? [...current.documents, { documentId: item.documentId, versionId: item.versionId }]
                 : current.documents.filter(x => x.versionId !== item.versionId) }))} />{item.name}
@@ -119,7 +122,7 @@ export function ReviewerSelfAssessmentPanel({ company, id, template, writable, m
     onSuccess: async () => { setReturning(false); setReason(""); await client.invalidateQueries({ queryKey: ["performance", company] }) },
   })
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading employee self-assessment…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading employee self-assessment…</LoadingState>
   const view = query.data
   const version = view.rowVersion
   return <section className="space-y-4" aria-label="Employee self-assessment">

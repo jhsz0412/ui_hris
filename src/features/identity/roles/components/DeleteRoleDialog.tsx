@@ -1,3 +1,4 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
@@ -26,7 +27,7 @@ export default function DeleteRoleDialog({ role, onClose, onDeleted }: {
         assigned to a user.
       </p>
       {remove.error && <Alert variant="destructive">{remove.error.message}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={remove.isPending}>Cancel</Button>
         <Button
           type="button"
@@ -36,7 +37,7 @@ export default function DeleteRoleDialog({ role, onClose, onDeleted }: {
         >
           {remove.isPending ? "Deleting…" : "Delete role"}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   </Dialog>
 }

@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -117,7 +118,7 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
         <Button onClick={() => setNewEnrollment(true)}>New enrollment</Button>
         <Button variant="outline" onClick={() => setBulkEnrollment(true)}>Bulk enrollment</Button>
       </div> : undefined}>
-      {enrollments.isPending ? <p role="status" className="p-4">Loading enrollments…</p>
+      {enrollments.isPending ? <LoadingState rows={3}>Loading enrollments…</LoadingState>
         : filteredEnrollments.length ? <DirectoryRows label="Benefit enrollments" rows={filteredEnrollments} columns={[
           { key: "employee", label: "Employee", primary: true, cell: row => <>
             {row.employeeName}<div className="text-muted-foreground">{row.employeeNumber}</div></> },
@@ -140,7 +141,7 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
       renew={canEnroll ? value => { setRenewal(value); setNewEnrollment(true) } : undefined}
       renewablePlanIds={publishedPlans.map(plan => plan.id)} />}
     {readEmployees && !coverageFilter && <DirectorySurface title="Employees and benefit eligibility" summary="Review active employments and discover eligible published plans.">
-      {employees.isPending ? <p role="status" className="p-4">Loading employees…</p>
+      {employees.isPending ? <LoadingState rows={3}>Loading employees…</LoadingState>
         : employees.data?.length ? <DirectoryRows label="Employee benefits directory" rows={employees.data.map(employee => ({
           ...employee, id: employee.employeeId,
         }))} columns={[
@@ -157,7 +158,7 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
     {readMemberships && !coverageFilter && <DirectorySurface title="Statutory memberships"
       summary="Metadata-only tracking linked to Organization government IDs. No contribution amounts or rates are calculated."
       toolbar={manageMemberships && employees.data?.length ? <Button onClick={() => setMembershipEditor(null)}>New membership</Button> : undefined}>
-      {memberships.isPending ? <p role="status" className="p-4">Loading statutory memberships…</p>
+      {memberships.isPending ? <LoadingState rows={3}>Loading statutory memberships…</LoadingState>
         : memberships.data?.length ? <DirectoryRows label="Statutory memberships" rows={memberships.data} columns={[
           { key: "employee", label: "Employee", primary: true, cell: row => <>
             {row.employeeName}<div className="text-muted-foreground">{row.employeeNumber}</div></> },
@@ -217,7 +218,7 @@ function EmployeeEligibility({ company, employee }: { company: string; employee:
     queryFn: ({ signal }) => api.eligiblePlans(company, employee.employeeId, signal),
   })
   if (plans.error) return <Alert variant="destructive">{plans.error.message}</Alert>
-  if (plans.isPending) return <p role="status">Loading eligible plans…</p>
+  if (plans.isPending) return <LoadingState className="p-0">Loading eligible plans…</LoadingState>
   if (!plans.data.length) return <p>No published benefit plans are available for this company.</p>
   return <div className="space-y-3">
     <p className="text-sm text-muted-foreground">{employee.employeeNumber} · {employee.departmentName}

@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { Checkbox } from "@/components/ui/checkbox"
+import { Textarea } from "@/components/ui/textarea"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -174,7 +177,7 @@ function CreateDialog({ api, options, verification, onClose, onSaved }: {
       </FormField>
       {verification ? <>
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={consentObtained} onChange={event => setConsentObtained(event.target.checked)} />
+          <Checkbox checked={consentObtained} onChange={event => setConsentObtained(event.target.checked)} />
           Candidate consent has been obtained
         </label>
         {consentObtained && <FormField label="Consent record or evidence reference" htmlFor="check-consent" required>
@@ -189,15 +192,15 @@ function CreateDialog({ api, options, verification, onClose, onSaved }: {
           <FormField label="Passing score" htmlFor="check-pass"><Input id="check-pass" type="number" min={0} step="0.01" value={passingScore} onChange={event => setPassingScore(event.target.value)} /></FormField>
         </div>
         <FormField label="Instructions" htmlFor="check-instructions">
-          <textarea id="check-instructions" maxLength={2000} className="min-h-20 w-full rounded-md border border-border bg-background p-2 text-sm"
+          <Textarea id="check-instructions" maxLength={2000}
             value={instructions} onChange={event => setInstructions(event.target.value)} />
         </FormField>
       </>}
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+      <DialogActions><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={busy || !applicationId || !typeId || verification && !employeeId}>
           {busy ? "Saving…" : "Save"}
-        </Button></div>
+        </Button></DialogActions>
     </form>
   </Dialog>
 }
@@ -283,7 +286,7 @@ function AssessmentDetails({ api, item, options, canManage, canSensitive, busy, 
         <Input id="assessment-score" type="number" min={0} max={item.maximumScore} step="0.01" value={score} onChange={event => setScore(event.target.value)} required />
       </FormField>}
       {canSensitive && <FormField label="Evaluator remarks" htmlFor="assessment-remarks">
-        <textarea id="assessment-remarks" maxLength={2000} className="min-h-20 w-full rounded-md border border-border bg-background p-2 text-sm"
+        <Textarea id="assessment-remarks" maxLength={2000}
           value={remarks} onChange={event => setRemarks(event.target.value)} />
       </FormField>}
       {!canSensitive && <p className="text-xs text-muted-foreground">Sensitive score details and remarks are hidden by permission.</p>}
@@ -331,7 +334,7 @@ function VerificationDetails({ api, item, options, canManage, canSensitive, busy
       </FormField>
       {!item.consentObtained && <div className="space-y-2">
         <label className="flex items-center gap-2 text-sm">
-          <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
+          <Checkbox checked={consent} onChange={event => setConsent(event.target.checked)} />
           Candidate consent has been obtained
         </label>
         {consent && <FormField label="Consent record or evidence reference" htmlFor="verification-consent" required>
@@ -339,7 +342,7 @@ function VerificationDetails({ api, item, options, canManage, canSensitive, busy
         </FormField>}
       </div>}
       {canSensitive && <FormField label="Sensitive findings" htmlFor="verification-findings">
-        <textarea id="verification-findings" maxLength={3000} className="min-h-24 w-full rounded-md border border-border bg-background p-2 text-sm"
+        <Textarea id="verification-findings" maxLength={3000} className="min-h-24"
           value={findings} onChange={event => setFindings(event.target.value)} />
       </FormField>}
       {!canSensitive && <p className="text-xs text-muted-foreground">Findings and attachments are restricted to sensitive verification access.</p>}

@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -67,7 +69,7 @@ function CompanySettings({ companyId, canEdit }: { companyId: string; canEdit: b
         <Plus /> {isPipeline ? "New pipeline" : "New value"}
       </Button>}
     </div>}>
-      {query.isPending || isPipeline && stages.isPending ? <p role="status" className="p-5">Loading settings…</p>
+      {query.isPending || isPipeline && stages.isPending ? <LoadingState rows={3} className="p-5">Loading settings…</LoadingState>
         : query.error || isPipeline && stages.error ? <div className="p-5"><Alert variant="destructive">{(query.error ?? stages.error)?.message}</Alert></div>
         : rows.length === 0 ? <EmptyState icon={<Settings />} title={`No ${label.toLowerCase()}`} />
         : <DirectoryRows label={label} rows={rows} columns={[
@@ -183,10 +185,10 @@ function SettingsForm({ editor, stages, onClose, save }: {
         </FormField>}
       </fieldset>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={busy || pipeline && stageIds.length === 0}>{busy ? "Saving…" : "Save"}</Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

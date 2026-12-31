@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -40,7 +41,7 @@ function Workspace({ company }: { company: string }) {
   })
   const refresh = () => client.invalidateQueries({ queryKey: ["benefits", company, "mine"] })
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading your benefits…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading your benefits…</LoadingState>
   const mine = query.data
   const request = mine.requests.find(row => row.id === selected)
   const enrollment = mine.enrollments.find(row => row.id === enrollmentId)

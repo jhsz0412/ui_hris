@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { Archive, ArrowRightLeft, History, IdCard, Pencil } from "lucide-react"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -84,7 +85,7 @@ export default function EmployeeDetailsDialog({
     size="lg"
   >
     <div className="space-y-5">
-      {employeeQuery.isPending ? <p role="status">Loading employee details…</p> :
+      {employeeQuery.isPending ? <LoadingState className="p-0">Loading employee details…</LoadingState> :
         employeeQuery.isError ? <div className="space-y-3">
           <Alert variant="destructive">{employeeQuery.error.message}</Alert>
           <Button type="button" variant="outline" onClick={() => employeeQuery.refetch()}
@@ -162,7 +163,7 @@ export default function EmployeeDetailsDialog({
 
             {canReadContracts && contractCompanyId && <section className="space-y-3">
               <h3 className="text-sm font-semibold text-foreground">Employment contracts</h3>
-              {contractsQuery.isPending ? <p>Loading contracts…</p> : contractsQuery.error
+              {contractsQuery.isPending ? <LoadingState className="p-0">Loading contracts…</LoadingState> : contractsQuery.error
                 ? <Alert variant="destructive">{contractsQuery.error.message}</Alert>
                 : contractsQuery.data?.length ? <ul className="space-y-2">{contractsQuery.data.map(contract =>
                   <li key={contract.id} className="rounded-lg border border-border p-3 text-sm">
@@ -181,7 +182,7 @@ export default function EmployeeDetailsDialog({
                   Effective-dated department, position, supervisor and employment type records.
                 </p>
               </div>
-              {assignmentsQuery.isPending ? <p role="status">Loading assignment history…</p> :
+              {assignmentsQuery.isPending ? <LoadingState className="p-0">Loading assignment history…</LoadingState> :
                 assignmentsQuery.isError ? <div className="space-y-3">
                   <Alert variant="destructive">{assignmentsQuery.error.message}</Alert>
                   <Button type="button" variant="outline" onClick={() => assignmentsQuery.refetch()}
@@ -224,7 +225,7 @@ export default function EmployeeDetailsDialog({
                   Effective-dated employment status transitions with reasons and audit details.
                 </p>
               </div>
-              {employmentHistoryQuery.isPending ? <p role="status">Loading employment status history…</p> :
+              {employmentHistoryQuery.isPending ? <LoadingState className="p-0">Loading employment status history…</LoadingState> :
                 employmentHistoryQuery.isError ? <div className="space-y-3">
                   <Alert variant="destructive">{employmentHistoryQuery.error.message}</Alert>
                   <Button type="button" variant="outline" onClick={() => employmentHistoryQuery.refetch()}

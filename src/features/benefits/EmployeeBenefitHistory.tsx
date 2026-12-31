@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -44,7 +45,7 @@ export function EmployeeBenefitHistory({ company, employee, canReadDocuments }: 
         <ul>{enrollments.data.map(row => <li key={row.id}>{row.planName} · {ENROLLMENT_STATUSES[row.status]}
           {" · "}{row.coverageStartDate} to {row.coverageEndDate ?? "open"}</li>)}</ul>
       </PrintableReport> : undefined}>
-      {enrollments.isPending && <p role="status" className="p-4">Loading coverage history…</p>}
+      {enrollments.isPending && <LoadingState rows={3}>Loading coverage history…</LoadingState>}
       {enrollments.data?.length === 0 && <div className="p-4"><EmptyState title="No benefit enrollments recorded." /></div>}
       {!!enrollments.data?.length && <DirectoryRows label="Employee benefit enrollment history" rows={enrollments.data} columns={[
         { key: "plan", label: "Plan", primary: true, cell: row => row.planName },
@@ -62,7 +63,7 @@ export function EmployeeBenefitHistory({ company, employee, canReadDocuments }: 
             {" · Used "}{period.utilizedAmount} · Reserved {period.reservedAmount} · Available {period.availableAmount}</li>)}</ul>
         </section>)}
       </PrintableReport> : undefined}>
-      {entitlements.isPending && <p className="p-4" role="status">Loading entitlement history…</p>}
+      {entitlements.isPending && <LoadingState rows={3}>Loading entitlement history…</LoadingState>}
       {entitlements.data?.length === 0 && <div className="p-4"><EmptyState title="No entitlement history recorded." /></div>}
       {!!entitlements.data?.length && <DirectoryRows label="Employee entitlement history" rows={entitlements.data} columns={[
         { key: "name", label: "Entitlement", primary: true, cell: row => row.name },
@@ -71,7 +72,7 @@ export function EmployeeBenefitHistory({ company, employee, canReadDocuments }: 
       ]} />}
     </DirectorySurface>}
     {readMemberships && <DirectorySurface title="Statutory membership verification">
-      {memberships.isPending && <p role="status" className="p-4">Loading statutory verification…</p>}
+      {memberships.isPending && <LoadingState rows={3}>Loading statutory verification…</LoadingState>}
       {memberships.data?.length === 0 && <div className="p-4"><EmptyState title="No statutory memberships recorded." /></div>}
       {!!memberships.data?.length && <DirectoryRows label="Employee statutory membership verification" rows={memberships.data} columns={[
         { key: "program", label: "Program", primary: true, cell: row => STATUTORY_PROGRAMS[row.program] },
@@ -81,7 +82,7 @@ export function EmployeeBenefitHistory({ company, employee, canReadDocuments }: 
     </DirectorySurface>}
     {readRequests && <DirectorySurface title="Benefit claims and requests"
       toolbar={canReadDocuments ? <Link className="text-sm underline" to={files}>Employee Files</Link> : undefined}>
-      {requests.isPending && <p role="status" className="p-4">Loading benefit requests…</p>}
+      {requests.isPending && <LoadingState rows={3}>Loading benefit requests…</LoadingState>}
       {requests.data?.length === 0 && <div className="p-4"><EmptyState title="No benefit requests recorded." /></div>}
       {!!requests.data?.length && <DirectoryRows label="Employee benefit requests" rows={requests.data} columns={[
         { key: "plan", label: "Plan", primary: true, cell: row => row.planName },

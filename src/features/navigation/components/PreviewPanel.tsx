@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
@@ -24,7 +26,7 @@ export default function PreviewPanel({ options, canPreview }: { options: Navigat
         <h2 className="text-xl font-semibold text-foreground">Live navigation</h2>
         <p className="text-sm text-muted-foreground">Reflects the saved menu configuration for your current permissions.</p>
       </div>
-      {live.isPending ? <p role="status">Loading live navigation…</p> :
+      {live.isPending ? <LoadingState className="p-0">Loading live navigation…</LoadingState> :
         live.isError ? <div className="space-y-3">
           <Alert variant="destructive">{live.error.message}</Alert>
           <Button type="button" variant="outline" size="sm" onClick={() => live.refetch()}
@@ -56,7 +58,7 @@ export default function PreviewPanel({ options, canPreview }: { options: Navigat
       {!options.roles.length && <p role="status">No active roles are available to preview.</p>}
       {!selectedRoles.length ? <p role="status">Select at least one role to preview its navigation.</p> :
         preview.isPending ? <p role="status">Building role preview…</p> :
-          preview.isError ? <Alert variant="destructive">{preview.error.message}</Alert> :
+          preview.isError ? <ErrorState className="p-4" message={preview.error.message} onRetry={() => void preview.refetch()} /> :
             preview.data && <>
               <div className="space-y-1 rounded-lg border border-border bg-muted/60 p-3 text-sm">
                 <p><span className="font-medium text-foreground">Roles:</span> {preview.data.roles.join(", ")}</p>

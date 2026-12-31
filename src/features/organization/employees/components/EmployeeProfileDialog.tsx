@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { DataTable } from "@/features/organization/employees/components/profile/ProfileShared"
 import { useState } from "react"
 import { Pencil, Plus, Trash2 } from "lucide-react"
@@ -715,15 +717,15 @@ export default function EmployeeProfileDialog({
         {`Remove the ${deleting.label} from this employee profile? This change is audited and cannot be undone.`}
       </Alert>
       {deleteMutation.error && <Alert variant="destructive">{deleteMutation.error.message}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={() => setDeleting(null)} disabled={deletingBusy}>
           Cancel
         </Button>
         <Button type="button" variant="destructive" onClick={confirmDelete} disabled={deletingBusy}>
           {deletingBusy ? "Removing…" : "Remove"}
         </Button>
-      </div>
-    </div> : profileQuery.isPending ? <p role="status">Loading employee profile…</p> :
+      </DialogActions>
+    </div> : profileQuery.isPending ? <LoadingState className="p-0">Loading employee profile…</LoadingState> :
       profileQuery.isError ? <div className="space-y-3">
         <Alert variant="destructive">{profileQuery.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => profileQuery.refetch()}

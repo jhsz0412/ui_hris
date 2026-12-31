@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { Textarea } from "@/components/ui/textarea"
 import { useState } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -104,13 +106,12 @@ export default function EmploymentStatusFormDialog({
           </FormField>
         </div>
         <FormField label="Description" htmlFor="employment-status-description" error={errors.description?.message}>
-          <textarea
+          <Textarea
             id="employment-status-description"
             rows={3}
             maxLength={500}
             disabled={saving}
             placeholder="Describe when this employment status applies."
-            className="w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30"
             {...register("description")}
           />
         </FormField>
@@ -170,12 +171,12 @@ export default function EmploymentStatusFormDialog({
 
       {save.error && <Alert variant="destructive">{save.error.message}</Alert>}
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
         <Button type="submit" disabled={saving}>
           {saving ? "Saving…" : employmentStatus ? "Save employment status" : "Create employment status"}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

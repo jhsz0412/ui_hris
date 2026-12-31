@@ -1,3 +1,4 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Plus, Tags } from "lucide-react"
@@ -170,10 +171,10 @@ function ReferenceForm({ kind, companyId, item, busy, onClose, onSaved }: {
         </FormField>
         <label className="flex items-center gap-2 text-sm"><Checkbox checked={isActive} disabled={saving} onChange={event => setIsActive(event.target.checked)} /> Active</label>
         {error && <Alert variant="destructive">{error}</Alert>}
-        <div className="flex justify-end gap-2">
+        <DialogActions>
           <Button type="button" variant="outline" disabled={saving} onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={saving}>{saving ? "Saving…" : "Save"}</Button>
-        </div>
+        </DialogActions>
       </form>
     </Dialog>
   )

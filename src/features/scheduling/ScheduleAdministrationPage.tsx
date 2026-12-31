@@ -1,3 +1,5 @@
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { SearchableSelect, SearchableMultiSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -221,8 +223,7 @@ function AssignmentEditor({ company, options, editing, targets, run, onSaved }: 
       </section>}
 
       <section className="space-y-3" aria-label="Assignment notes and actions">
-        <label>Remarks<textarea rows={2} maxLength={1000} value={draft.remarks} placeholder="Optional assignment remarks"
-          className="flex w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm text-foreground shadow-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 dark:bg-input/30"
+        <label>Remarks<Textarea rows={2} maxLength={1000} value={draft.remarks} placeholder="Optional assignment remarks"
           onChange={event => updateDraft({ remarks: event.target.value })} /></label>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" disabled={false} onClick={previewAssignment}>Preview assignment</Button>
@@ -329,7 +330,7 @@ function CompanySchedules({ company, write }: { company: string; write: boolean 
     void client.invalidateQueries({ queryKey: [...base, "assignments"] })
   }
 
-  if (options.isPending) return <p role="status">Loading schedule options…</p>
+  if (options.isPending) return <LoadingState className="p-0">Loading schedule options…</LoadingState>
   if (options.error) return <Alert variant="destructive">{options.error.message}</Alert>
   return <div className="space-y-5">
     {error && <Alert variant="destructive">{error}</Alert>}

@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { FormSearchableSelect } from "@/components/ui/form-searchable-select"
 import { useMemo } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -100,7 +102,7 @@ export default function DepartmentAssignmentFormDialog({ assignment, positions, 
 
   if (canReadDepartments && departments.isPending) {
     return <Dialog title={title} description={description} onClose={onClose} size="lg">
-      <p role="status">Loading departments…</p>
+      <LoadingState className="p-0">Loading departments…</LoadingState>
     </Dialog>
   }
 
@@ -170,12 +172,12 @@ export default function DepartmentAssignmentFormDialog({ assignment, positions, 
 
       {save.error && <Alert variant="destructive">{save.error.message}</Alert>}
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
         <Button type="submit" disabled={saving}>
           {saving ? "Saving…" : assignment ? "Save assignment" : "Create assignment"}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

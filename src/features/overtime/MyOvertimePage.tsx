@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -30,8 +32,8 @@ function RecentOvertime({ company }: { company: string }) {
   const activity = useQuery({ queryKey: ["overtime", company, "mine", "activity"],
     queryFn: ({ signal }) => myOvertimeApi.activity(company, signal) })
   return <DirectorySurface title="Recent actual overtime and compensation">
-    {activity.error ? <Alert variant="destructive">{activity.error.message}</Alert>
-      : activity.isPending ? <p className="p-4" role="status">Loading overtime history…</p>
+    {activity.error ? <ErrorState className="p-4" message={activity.error.message} onRetry={() => void activity.refetch()} />
+      : activity.isPending ? <LoadingState rows={3}>Loading overtime history…</LoadingState>
         : activity.data.length ? <DirectoryRows label="Recent actual overtime history"
           rows={activity.data.map(entry => ({ ...entry, id: entry.verificationId }))} columns={[
             { key: "date", label: "Work date", primary: true, cell: entry => entry.workDate },

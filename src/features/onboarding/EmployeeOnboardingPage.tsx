@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
@@ -77,8 +79,8 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
       </Select>
       {manage && <Button onClick={() => setInitializing(true)}>Initialize onboarding</Button>}
     </div>}>
-      {list.isPending ? <p role="status" className="p-4">Loading onboarding…</p>
-        : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+      {list.isPending ? <LoadingState rows={3}>Loading onboarding…</LoadingState>
+        : list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} />
         : rows.length === 0 ? <div className="p-4"><EmptyState title="No onboarding records match these filters." /></div>
         : <DirectoryRows label="Employee onboarding" rows={rows} columns={[
           { key: "employee", label: "Employee", primary: true, cell: row => <Button variant="link" onClick={() => openRecord(row.id)}>{row.employeeName ?? "Employee record"}</Button> },
@@ -89,8 +91,8 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
         ]} />}
     </DirectorySurface>
     {id && <Dialog title={detail.data?.employeeName ?? "Onboarding details"} onClose={() => openRecord()} size="xl">
-      {detail.isPending ? <p role="status">Loading details…</p>
-        : detail.error ? <Alert variant="destructive">{detail.error.message}</Alert>
+      {detail.isPending ? <LoadingState className="p-0">Loading details…</LoadingState>
+        : detail.error ? <ErrorState className="p-4" message={detail.error.message} onRetry={() => void detail.refetch()} />
         : <div className="space-y-4">
           <dl className="grid gap-2 sm:grid-cols-2">
             <div><dt className="text-sm text-muted-foreground">Employment start</dt><dd>{detail.data.startDate}</dd></div>
@@ -145,7 +147,7 @@ function InitializationForm({ company, onCreated }: { company: string; onCreated
     mutation.mutate()
   }
 
-  if (options.isPending) return <p role="status">Loading hiring options…</p>
+  if (options.isPending) return <LoadingState className="p-0">Loading hiring options…</LoadingState>
   if (options.error) return <Alert variant="destructive">{options.error.message}</Alert>
   return <form onSubmit={submit} className="grid gap-3">
     {(mutation.error || applicable.error) && <Alert variant="destructive">{(mutation.error ?? applicable.error)?.message}</Alert>}

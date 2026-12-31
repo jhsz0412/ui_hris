@@ -1,3 +1,4 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
@@ -32,12 +33,12 @@ export default function EmployeeArchiveDialog({
         {" "}({employee.employeeNumber})? Archived employees cannot be edited or assigned to new records.
       </p>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>Cancel</Button>
         <Button type="button" variant="destructive" onClick={onConfirm} disabled={busy}>
           {busy ? "Archiving…" : "Archive employee"}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   </Dialog>
 }

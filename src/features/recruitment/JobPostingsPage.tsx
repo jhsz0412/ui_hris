@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { FileText, Plus } from "lucide-react"
@@ -44,8 +47,8 @@ function PostingWorkspace({ company, canEdit }: { company: string; canEdit: bool
   const posts = useQuery({ queryKey: [...key, "list", page], queryFn: ({ signal }) => api.postings(page * size, signal) })
   return <>
     <DirectorySurface title="Postings by channel" toolbar={canEdit && <Button type="button" onClick={() => setCreating(true)}><Plus /> New posting</Button>}>
-      {posts.isPending ? <p role="status" className="p-4">Loading postings…</p>
-        : posts.error ? <Alert variant="destructive">{posts.error.message}</Alert>
+      {posts.isPending ? <LoadingState rows={3}>Loading postings…</LoadingState>
+        : posts.error ? <ErrorState className="p-4" message={posts.error.message} onRetry={() => void posts.refetch()} />
         : posts.data?.length ? <DirectoryRows rows={posts.data} label="Job postings" columns={[
           { key: "title", label: "Posting", primary: true, cell: x => <div><Button type="button" variant="link" onClick={() => setSelected(x.id)}>{x.title}</Button>
             <div className="text-xs text-muted-foreground">{x.number} · {x.vacancyNumber}</div></div> },
@@ -94,7 +97,7 @@ function CreatePosting({ company, onClose, save }: {
   return <Dialog title="New posting" onClose={() => { if (!busy) onClose() }}>
     <form className="space-y-4" onSubmit={create}>
       <fieldset className="space-y-4" disabled={busy}>
-        {vacancies.isPending ? <p role="status">Loading vacancies…</p> : vacancies.error ? <Alert variant="destructive">{vacancies.error.message}</Alert>
+        {vacancies.isPending ? <LoadingState className="p-0">Loading vacancies…</LoadingState> : vacancies.error ? <ErrorState className="p-4" message={vacancies.error.message} onRetry={() => void vacancies.refetch()} />
           : <RecruitmentChoice id={`${field}-vacancy`} label="Vacancy" value={vacancyId} change={setVacancy}
             options={(vacancies.data ?? []).map(x => ({ id: x.id, name: `${x.title} · ${x.number}` }))} />}
         <RecruitmentPages page={page} size={size} canAdvance={vacancies.data?.length === size} onChange={next => { setVacancy(""); setPage(next) }} />
@@ -105,8 +108,8 @@ function CreatePosting({ company, onClose, save }: {
         </FormField>
       </fieldset>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
-        <Button type="submit" disabled={!vacancyId || busy}>Create draft</Button></div>
+      <DialogActions><Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
+        <Button type="submit" disabled={!vacancyId || busy}>Create draft</Button></DialogActions>
     </form>
   </Dialog>
 }
@@ -130,8 +133,8 @@ function PreviewPosting({ company, id, canEdit, onClose }: { company: string; id
   }
 
   return <Dialog title={item?.content.title ?? "Posting preview"} onClose={() => { if (!busy) onClose() }}>
-    {preview.isPending ? <p role="status">Loading preview…</p>
-      : preview.error ? <Alert variant="destructive">{preview.error.message}</Alert>
+    {preview.isPending ? <LoadingState className="p-0">Loading preview…</LoadingState>
+      : preview.error ? <ErrorState className="p-4" message={preview.error.message} onRetry={() => void preview.refetch()} />
       : item && <div className="space-y-4">
         <div className="flex flex-wrap gap-2"><Badge variant="outline">{item.posting.audience}</Badge><Badge variant="outline">{item.posting.channel}</Badge>
           <Badge variant="outline">{item.posting.status}</Badge></div>

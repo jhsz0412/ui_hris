@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import { Alert } from "@/components/ui/alert"
@@ -18,8 +20,8 @@ export default function OffboardingOverviewPage() {
   return <div className="space-y-6">
     <PageHeader title="Offboarding Overview" />
     {!company ? <Alert>Select one company to view its offboarding overview.</Alert>
-      : query.isPending ? <p role="status">Loading offboarding overview…</p>
-      : query.error ? <Alert variant="destructive">{query.error.message}</Alert>
+      : query.isPending ? <LoadingState className="p-0">Loading offboarding overview…</LoadingState>
+      : query.error ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} />
       : <div className="space-y-5">
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
           <Metric label="Pending separation requests" value={query.data.pendingRequests} href="/offboarding/requests" />

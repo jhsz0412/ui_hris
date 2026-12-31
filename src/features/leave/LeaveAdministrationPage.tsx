@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { Pager } from "@/components/ui/pager"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
@@ -61,7 +63,7 @@ function AdminDetails({ company, id, write, close }: { company: string; id: stri
   }
 
   return <Dialog title="Leave application" size="lg" onClose={() => { if (!busy) close() }}>
-    {detail.isPending ? <p role="status">Loading leave application…</p> : detail.error ? <Alert variant="destructive">{detail.error.message}</Alert>
+    {detail.isPending ? <LoadingState className="p-0">Loading leave application…</LoadingState> : detail.error ? <ErrorState className="p-4" message={detail.error.message} onRetry={() => void detail.refetch()} />
       : <div className="space-y-4">
         <div><strong>{detail.data.item.employeeName} · {detail.data.item.application.leaveTypeName}</strong>
           <p>{detail.data.item.application.startDate} to {detail.data.item.application.endDate} · {detail.data.item.application.totalDays} days · {label(detail.data.item.application.status)}</p>
@@ -133,8 +135,8 @@ function Administration({ company, write }: { company: string; write: boolean })
     </div>} footer={(offset > 0 || list.data?.length === pageSize) && <Pager canPrevious={!!offset} canNext={list.data?.length === pageSize}
       onPrevious={() => setOffset(offset - pageSize)} onNext={() => setOffset(offset + pageSize)} />}>
       {filters.from && filters.to && filters.from > filters.to ? <Alert variant="destructive">The end date must be on or after the start date.</Alert>
-        : list.isPending ? <p role="status" className="p-4">Loading leave applications…</p>
-        : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+        : list.isPending ? <LoadingState rows={3}>Loading leave applications…</LoadingState>
+        : list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} />
         : !list.data.length ? <EmptyState icon={<CalendarRange />} title="No matching applications" />
         : <DirectoryRows label="Company leave applications" rows={list.data.map(row => ({ ...row, id: row.application.id }))} columns={[
           { key: "employee", label: "Employee", primary: true, cell: row => row.employeeName },

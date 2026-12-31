@@ -1,6 +1,7 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useQuery } from "@tanstack/react-query"
 import { LayoutDashboard } from "lucide-react"
-import { Alert } from "@/components/ui/alert"
 import { EmptyState } from "@/components/ui/empty-state"
 import { PageHeader } from "@/components/ui/page-header"
 import { useCompanyIds, useWriteCompanyId } from "@/services/company-context"
@@ -30,8 +31,8 @@ export default function OverviewPage() {
   return (
     <div className="space-y-6">
       <PageHeader title="Employee Relations Overview" description="Authorized summary cards for incidents, cases, due-process deadlines and actions." />
-      {overview.isPending ? <p role="status">Loading overview…</p>
-        : overview.error ? <Alert variant="destructive">{overview.error.message}</Alert>
+      {overview.isPending ? <LoadingState className="p-0">Loading overview…</LoadingState>
+        : overview.error ? <ErrorState className="p-4" message={overview.error.message} onRetry={() => void overview.refetch()} />
           : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             {cards.map(([label, value]) => <section key={label} className="rounded-md border border-border p-4">
               <h2 className="text-sm text-muted-foreground">{label}</h2>

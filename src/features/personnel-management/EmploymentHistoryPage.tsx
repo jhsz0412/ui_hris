@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { History } from "lucide-react"
@@ -73,7 +74,7 @@ export default function EmploymentHistoryPage() {
           </div>
         }
       >
-        {historyQuery.isPending ? <p className="p-5" role="status">Loading employment history…</p>
+        {historyQuery.isPending ? <LoadingState rows={3} className="p-5">Loading employment history…</LoadingState>
           : historyQuery.error ? <div className="p-5"><Alert variant="destructive">{historyQuery.error.message}</Alert></div>
             : rows.length ? (
               <DirectoryRows

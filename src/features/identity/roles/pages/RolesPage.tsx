@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { DirectoryActions } from "@/components/directory/DirectoryActions"
 import { DirectoryRows, DirectoryState, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { useState } from "react"
@@ -74,7 +75,7 @@ export default function RolesPage() {
       You can create roles. Editing, deleting and assigning permissions require grant management access.
     </Alert>}
 
-    {query.isPending ? <p role="status">Loading roles…</p> :
+    {query.isPending ? <LoadingState className="p-0">Loading roles…</LoadingState> :
       query.isError ? <div className="space-y-3">
         <Alert variant="destructive">{query.error.message}</Alert>
         <Button type="button" variant="outline" onClick={() => void query.refetch()} disabled={query.isFetching}>

@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -42,7 +44,7 @@ export default function InvestigationsPage() {
       <PageHeader title="Investigations" description="Manage investigator assignments, interviews, findings and evidence."
         actions={canManage && <Button type="button" onClick={() => setForm(true)}>New investigation</Button>} />
       <DirectorySurface title="Investigation Records">
-        {list.isPending ? <p className="p-5" role="status">Loading investigations…</p>
+        {list.isPending ? <LoadingState rows={3} className="p-5">Loading investigations…</LoadingState>
           : list.error ? <div className="p-5"><Alert variant="destructive">{list.error.message}</Alert></div>
             : (list.data ?? []).length ? <DirectoryRows label="Investigations" rows={list.data ?? []} columns={[
               { key: "case", label: "Case", primary: true, cell: item => item.caseId },
@@ -93,7 +95,7 @@ function InvestigationForm({ companyId, employees, onClose, onSaved }: {
       <FormField label="Scope" htmlFor="investigation-scope" required><Input id="investigation-scope" required value={scope} onChange={e => setScope(e.target.value)} /></FormField>
       <FormField label="Started date" htmlFor="investigation-started" required><Input id="investigation-started" type="date" required value={startedDate} onChange={e => setStartedDate(e.target.value)} /></FormField>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save investigation</Button></div>
+      <DialogActions><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>Save investigation</Button></DialogActions>
     </form>
   </Dialog>
 }

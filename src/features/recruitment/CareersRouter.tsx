@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useEffect, useId, useState, type FormEvent } from "react"
 import { Link, Route, Routes, useNavigate, useParams } from "react-router-dom"
 import { useQuery } from "@tanstack/react-query"
@@ -62,7 +64,7 @@ function PublicJobs() {
       </div>} />
     <JobFilters search={search} arrangement={arrangement} setSearch={value => { setSearch(value); setPage(0) }}
       setArrangement={value => { setArrangement(value); setPage(0) }} />
-    {jobs.isPending ? <p role="status">Loading jobs…</p> : jobs.error ? <Alert variant="destructive">{jobs.error.message}</Alert>
+    {jobs.isPending ? <LoadingState className="p-0">Loading jobs…</LoadingState> : jobs.error ? <ErrorState className="p-4" message={jobs.error.message} onRetry={() => void jobs.refetch()} />
       : jobs.data?.jobs.length ? <ul className="divide-y rounded-xl border bg-card">{jobs.data.jobs.map(job =>
         <li className="space-y-2 p-4" key={job.postingId}>
           <Link className="font-medium underline" to={`${pathFor(company)}/jobs/${job.postingId}`}>{job.title}</Link>
@@ -83,7 +85,7 @@ function PublicJob() {
   const job = usePublicOpening(company, posting)
   return <>
     <Link className="text-sm underline" to={pathFor(company)}>Back to open jobs</Link>
-    {job.isPending ? <p role="status">Loading job…</p> : job.error ? <Alert variant="destructive">{job.error.message}</Alert> : job.data && <>
+    {job.isPending ? <LoadingState className="p-0">Loading job…</LoadingState> : job.error ? <ErrorState className="p-4" message={job.error.message} onRetry={() => void job.refetch()} /> : job.data && <>
       <PageHeader title={job.data.job.title} />
       <JobContent opening={job.data} />
       {job.data.applicationsEnabled ? <Link className="inline-flex rounded-md bg-primary px-4 py-2 text-sm font-medium text-primary-foreground"
@@ -143,14 +145,14 @@ function PublicApply() {
           onChange={event => setResume(event.target.files?.[0] ?? null)} disabled={busy} /></FormField>
         <Button type="submit" disabled={!resume || busy}>Attach resume</Button>
       </form> : <Alert>Resume received.</Alert>}
-    </section> : job.isPending ? <p role="status">Loading application…</p>
+    </section> : job.isPending ? <LoadingState className="p-0">Loading application…</LoadingState>
       : job.data && !job.data.applicationsEnabled ? <Alert>Online applications are currently unavailable.</Alert>
       : job.data && !verification ? <form className="max-w-lg space-y-3" onSubmit={event => void act(event, async () => { await api.verify(posting, email); setSent(true) })}>
         <FormField label="Email address" htmlFor={`${field}-email`} required><Input id={`${field}-email`} type="email" autoComplete="email"
           required value={email} onChange={event => setEmail(event.target.value)} /></FormField>
         <Button type="submit" disabled={busy}>{sent ? "Request another verification link" : "Request verification link"}</Button>
         {sent && <Alert>Check your inbox for a verification link. Wait two minutes before requesting another.</Alert>}
-      </form> : job.data && verification && contact.isPending ? <p role="status">Checking your verification link…</p>
+      </form> : job.data && verification && contact.isPending ? <LoadingState className="p-0">Checking your verification link…</LoadingState>
         : contact.error ? <Alert variant="destructive">This verification link is unavailable. Return to the posting to request a new link.</Alert>
         : job.data && contact.data && <form className="max-w-xl space-y-4" onSubmit={event => void act(event, async () => {
           if (!job.data) return

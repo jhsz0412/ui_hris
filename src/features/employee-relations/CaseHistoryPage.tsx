@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useQuery } from "@tanstack/react-query"
 import { History } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
@@ -21,7 +22,7 @@ export default function CaseHistoryPage() {
     <div className="space-y-6">
       <PageHeader title="Case History" description="Chronological authorized Employee Relations timeline." />
       <DirectorySurface title="Timeline">
-        {history.isPending ? <p className="p-5">Loading case history…</p>
+        {history.isPending ? <LoadingState rows={3} className="p-5">Loading case history…</LoadingState>
           : history.error ? <div className="p-5"><Alert variant="destructive">{history.error.message}</Alert></div>
             : (history.data ?? []).length ? <DirectoryRows label="Case history" rows={history.data ?? []} columns={[
               { key: "date", label: "Occurred", primary: true, cell: item => new Date(item.occurredAtUtc).toLocaleString() },

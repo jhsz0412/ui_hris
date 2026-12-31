@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useSearchParams } from "react-router-dom"
@@ -200,10 +202,10 @@ function MovementForm({ companyId, item, initialOptions, handoff, onClose, onSav
         </FormField>
 
         {error && <Alert variant="destructive">{error}</Alert>}
-        <div className="flex justify-end gap-2">
+        <DialogActions>
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
           <Button type="submit" disabled={busy}>{busy ? "Saving..." : item ? "Save draft" : "Create draft"}</Button>
-        </div>
+        </DialogActions>
       </form>
     </Dialog>
   )
@@ -368,7 +370,7 @@ function MovementDetails({ companyId, item, canManage, onClose, onEdit, onChange
         </div>
 
         {error && <Alert variant="destructive">{error}</Alert>}
-        <div className="flex flex-wrap justify-end gap-2">
+        <DialogActions>
           {canManage && current.status === "Draft" && (
             <>
               <Button type="button" disabled={busy} onClick={submitMovement}>Submit for approval</Button>
@@ -382,7 +384,7 @@ function MovementDetails({ companyId, item, canManage, onClose, onEdit, onChange
             <Button type="button" variant="destructive" disabled={busy} onClick={cancelMovement}>Cancel movement</Button>
           )}
           <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Close</Button>
-        </div>
+        </DialogActions>
       </div>
     </Dialog>
   )
@@ -482,7 +484,7 @@ export default function EmployeeMovementsPage() {
         }
       >
         {listQuery.isPending ? (
-          <p className="p-5">Loading employee movements…</p>
+          <LoadingState rows={3} className="p-5">Loading employee movements…</LoadingState>
         ) : listQuery.error ? (
           <div className="p-5"><Alert variant="destructive">{errorText(listQuery.error)}</Alert></div>
         ) : rows.length > 0 ? (

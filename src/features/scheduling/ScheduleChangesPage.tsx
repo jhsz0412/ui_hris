@@ -1,3 +1,7 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Checkbox } from "@/components/ui/checkbox"
 import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
@@ -71,7 +75,7 @@ function ChangeForm({ company, hr, options, draft, close, saved }: {
             { value: "rest", label: "Rest day" },
             ...options.shifts.map(row => ({ value: row.revisionId, label: `${row.code} · ${row.name}` })),
           ]} /></label>
-        {hr && !isRest && <label className="flex gap-2"><input type="checkbox" checked={permission}
+        {hr && !isRest && <label className="flex gap-2"><Checkbox checked={permission}
           onChange={event => { setPermission(event.target.checked); setPreview(undefined) }} />Authorize work on a company holiday</label>}
         <label>Reason<Input required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></label>
         {preview && <>
@@ -87,16 +91,16 @@ function ChangeForm({ company, hr, options, draft, close, saved }: {
           </div>
           <ReconciliationRows items={preview.reconciliation} />
           {hr && preview.requiresReconciliation && <label className="flex gap-2">
-            <input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} />
+            <Checkbox checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} />
             I reviewed the affected records and acknowledge that they require reconciliation.
           </label>}
         </>}
       </fieldset>
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button>
         <Button type="button" variant="outline" disabled={busy || !employee || !date || !replacement} onClick={() => { void run(false) }}>Preview change</Button>
         <Button type="submit" disabled={busy || !preview || !reason.trim() || (hr && preview.requiresReconciliation && !acknowledged)}>{hr ? "Apply override" : "Save draft"}</Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }
@@ -127,7 +131,7 @@ function ChangeDetail({ company, id, edit, close, manage, cancel, override }: {
     finally { setBusy(false) }
   }
   return <Dialog title="Schedule change details" onClose={() => { if (!busy) close() }}>
-    {data.isPending ? <p role="status">Loading schedule change…</p> : data.error ? <Alert variant="destructive">{data.error.message}</Alert>
+    {data.isPending ? <LoadingState className="p-0">Loading schedule change…</LoadingState> : data.error ? <ErrorState className="p-4" message={data.error.message} onRetry={() => void data.refetch()} />
       : row && <div className="space-y-4">
         <p>{row.workDate} · {stateLabel(row.approvalStatus)} · {stateLabel(row.applicationStatus)}</p>
         <p>{row.reason}</p>
@@ -142,8 +146,8 @@ function ChangeDetail({ company, id, edit, close, manage, cancel, override }: {
           <p>{action === "submit" ? "Submit this change for approval?" : action === "cancel" ? "Cancel this approval request?"
             : "Dismiss this conflict and retain the current schedule?"}</p>
           {action === "dismiss-conflict" && <label>Resolution reason<Input maxLength={500} required value={reason} onChange={event => setReason(event.target.value)} /></label>}
-          <div className="flex justify-end gap-2"><Button variant="outline" type="button" disabled={busy} onClick={() => setAction(undefined)}>Back</Button>
-            <Button type="submit" disabled={busy}>Confirm</Button></div>
+          <DialogActions><Button variant="outline" type="button" disabled={busy} onClick={() => setAction(undefined)}>Back</Button>
+            <Button type="submit" disabled={busy}>Confirm</Button></DialogActions>
         </form> : <div className="flex flex-wrap justify-end gap-2">
           {manage && row.approvalStatus === "Draft" && <>
             <Button variant="outline" onClick={() => edit(row)}>Edit draft</Button>
@@ -171,7 +175,7 @@ function CompanyChanges({ company, manage, cancel, override }: { company: string
       {manage && options.data && <Button onClick={() => setEditor({ hr: false })}>New change</Button>}
       {override && options.data && <Button variant="outline" onClick={() => setEditor({ hr: true })}>Direct HR override</Button>}
     </div>}>
-      {list.isPending ? <p className="p-4" role="status">Loading schedule changes…</p> : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+      {list.isPending ? <LoadingState rows={3}>Loading schedule changes…</LoadingState> : list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} />
         : !list.data.length ? <div className="p-4"><EmptyState title="No schedule changes." /></div> : <DirectoryRows rows={list.data} label="Schedule changes" columns={[
           { key: "date", label: "Work date", primary: true, cell: row => row.workDate },
           { key: "approval", label: "Approval", cell: row => stateLabel(row.approvalStatus) },

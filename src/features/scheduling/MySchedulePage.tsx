@@ -1,3 +1,4 @@
+import { ErrorState } from "@/components/ui/error-state"
 import { useState, type FormEvent } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -23,7 +24,7 @@ function Schedule({ company }: { company: string }) {
     <label>Through<Input name="to" type="date" required /></label>
     <Button type="submit">View schedule</Button>
   </form>}>
-    {schedule.error ? <Alert variant="destructive">{schedule.error.message}</Alert>
+    {schedule.error ? <ErrorState className="p-4" message={schedule.error.message} onRetry={() => void schedule.refetch()} />
       : schedule.data ? <ScheduleDayRows days={schedule.data} />
       : <p className="p-4" role="status">{range ? "Loading schedule…" : "Select a date range."}</p>}
   </DirectorySurface>

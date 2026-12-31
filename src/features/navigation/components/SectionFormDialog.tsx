@@ -1,3 +1,4 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -94,12 +95,12 @@ export default function SectionFormDialog({ section, onClose, onSaved }: {
       </section>
 
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
         <Button type="submit" disabled={save.isPending}>
           {save.isPending ? "Saving…" : section ? "Save section" : "Create section"}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

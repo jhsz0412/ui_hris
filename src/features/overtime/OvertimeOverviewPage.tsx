@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
@@ -60,7 +61,7 @@ function Overview({ company }: { company: string }) {
       </Select></label>
     </div>
     {report.error && <Alert variant="destructive">{report.error.message}</Alert>}
-    {report.isPending && <p role="status">Loading overtime overview…</p>}
+    {report.isPending && <LoadingState className="p-0">Loading overtime overview…</LoadingState>}
     {data && <>
       <p className="text-sm text-muted-foreground">{data.from} through {data.to} · Minutes</p>
       <dl className="grid gap-3 sm:grid-cols-3">

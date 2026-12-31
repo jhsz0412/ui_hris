@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useEffect, useLayoutEffect, useRef, useState } from "react"
 import { createPortal } from "react-dom"
 import { Building2 } from "lucide-react"
@@ -92,7 +93,7 @@ export default function CompanySwitcher({ compact = false }: { compact?: boolean
       </div>
       {(companies.data?.length ?? 0) > 8 && <SearchInput label="Search companies" placeholder="Name or company code"
         value={search} onChange={setSearch} inputClassName="h-8" className="mb-2" />}
-      {companies.isPending && <p role="status" className="px-2 py-3 text-sm text-muted-foreground">Loading companies…</p>}
+      {companies.isPending && <LoadingState className="px-2 py-3">Loading companies…</LoadingState>}
       {companies.isError && <div className="space-y-2 px-2 py-2 text-sm text-destructive"><p>Companies could not be loaded.</p><Button size="sm" variant="outline" onClick={() => void companies.refetch()}>Retry</Button></div>}
       {companies.data?.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">No companies are available.</p>}
       {term && matches.length === 0 && <p className="px-2 py-3 text-sm text-muted-foreground">No matching companies.</p>}

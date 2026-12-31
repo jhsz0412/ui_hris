@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { SegmentedControl } from "@/components/ui/segmented-control"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
@@ -40,8 +42,8 @@ function MyAssignments({ company, writable }: { company: string; writable: boole
     queryFn: ({ signal }) => api.mine(company, signal) })
   return <>
     <DirectorySurface title="My evaluations">
-      {assignments.error ? <Alert variant="destructive">{assignments.error.message}</Alert>
-        : assignments.isPending ? <p role="status" className="p-4">Loading your evaluations…</p>
+      {assignments.error ? <ErrorState className="p-4" message={assignments.error.message} onRetry={() => void assignments.refetch()} />
+        : assignments.isPending ? <LoadingState rows={3}>Loading your evaluations…</LoadingState>
         : assignments.data.length ? <DirectoryRows label="My evaluations" rows={assignments.data} columns={[
           { key: "period", label: "Evaluation period", primary: true, cell: row => row.periodName },
           { key: "status", label: "Status", cell: row => ["", "Assigned", "Cancelled", "Supervisor review", "Final review",

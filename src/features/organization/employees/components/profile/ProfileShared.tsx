@@ -1,3 +1,4 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
 import { Table } from "@/components/ui/table"
 import { Pencil, Plus, Trash2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
@@ -170,14 +171,14 @@ export function ProfileDeleteDialog({
         {`Remove the ${deleting.label} from this employee profile? This change is audited and cannot be undone.`}
       </Alert>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onCancel} disabled={busy}>
           Cancel
         </Button>
         <Button type="button" variant="destructive" onClick={onConfirm} disabled={busy}>
           {busy ? "Removing…" : "Remove"}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   </Dialog>
 }

@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
@@ -185,8 +188,8 @@ export function PatternEditor({ company, pattern, close, saved }: { company: str
           </div>
         </section>
       </fieldset>
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close} disabled={busy}>Cancel</Button>
-        <Button type="submit" disabled={busy}>Save pattern</Button></div>
+      <DialogActions><Button type="button" variant="outline" onClick={close} disabled={busy}>Cancel</Button>
+        <Button type="submit" disabled={busy}>Save pattern</Button></DialogActions>
     </form>
   </Dialog>
 }
@@ -241,7 +244,7 @@ function CompanyPatterns({ company, write }: { company: string; write: boolean }
   const list = useQuery({ queryKey: key, retry: false, queryFn: ({ signal }) => patternsApi.list(company, signal) })
   return <>
     <DirectorySurface title="Company patterns" toolbar={write && <Button onClick={() => setEditor("new")}>New pattern</Button>}>
-      {list.isPending ? <p className="p-4" role="status">Loading patterns…</p> : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
+      {list.isPending ? <LoadingState rows={3}>Loading patterns…</LoadingState> : list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} />
         : !list.data.length ? <div className="p-4"><EmptyState title="No schedule patterns." /></div> : <DirectoryRows label="Schedule patterns" rows={list.data} columns={[
           { key: "name", label: "Pattern", sortValue: row => row.name, primary: true, cell: row => row.name },
           { key: "cycle", label: "Cycle days", sortValue: row => row.cycleLength, cell: row => row.cycleLength },

@@ -1,3 +1,4 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useMemo, useState, type FormEvent, type ReactNode } from "react"
 import { useMutation, useQueryClient } from "@tanstack/react-query"
@@ -262,12 +263,12 @@ export default function MenuItemFormDialog({ item, defaultSectionId, sections, i
       </FormGroup>
 
       {save.error && <Alert variant="destructive">{save.error.message}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={save.isPending}>Cancel</Button>
         <Button type="submit" disabled={save.isPending || !sections.length}>
           {save.isPending ? "Saving…" : item ? "Save item" : "Create item"}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

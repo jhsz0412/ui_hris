@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -15,7 +16,7 @@ export function EmployeeOvertimeHistory({ company, employee, condensed = false, 
   const verification = usePermission("overtime.verification.read")
   const history = useQuery({ queryKey: ["overtime", company, "employee-history", employee],
     queryFn: ({ signal }) => reportingApi.employee(company, employee, signal) })
-  if (history.isPending) return <p role="status">Loading overtime history…</p>
+  if (history.isPending) return <LoadingState className="p-0">Loading overtime history…</LoadingState>
   if (history.error) return <Alert variant="destructive">{history.error.message}</Alert>
   if (!history.data) return null
   const item = history.data

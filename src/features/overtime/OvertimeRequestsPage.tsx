@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { Pager } from "@/components/ui/pager"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
@@ -75,8 +77,8 @@ export function RequestsWorkspace({ company, manage, review = false, self = fals
       {employee && <Button variant="outline" onClick={() => { setEmployee(""); setOffset(0) }}>Clear employment filter</Button>}
       {manage && <Button onClick={() => { setSelected(null); setEditing(true) }}>New request</Button>}
     </div>}>
-      {list.error ? <Alert variant="destructive">{list.error.message}</Alert>
-        : list.isPending ? <p className="p-4" role="status">Loading overtime requests…</p>
+      {list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} />
+        : list.isPending ? <LoadingState rows={3}>Loading overtime requests…</LoadingState>
           : list.data.length ? <DirectoryRows rows={list.data} label="Overtime requests" columns={[
             { key: "employee", primary: true, label: "Employment", cell: row => <>{row.employeeName} · {row.employeeNumber}</> },
             { key: "date", label: "Work date", cell: row => row.workDate },
@@ -90,8 +92,8 @@ export function RequestsWorkspace({ company, manage, review = false, self = fals
     </DirectorySurface>
     {selected !== undefined && <Dialog size="lg" title={editing ? "Overtime application" : "Overtime request"}
       onClose={() => { setSelected(undefined); setEditing(false) }}>
-      {selected && detail.error ? <Alert variant="destructive">{detail.error.message}</Alert>
-        : selected && detail.isPending ? <p role="status">Loading request…</p>
+      {selected && detail.error ? <ErrorState className="p-4" message={detail.error.message} onRetry={() => void detail.refetch()} />
+        : selected && detail.isPending ? <LoadingState className="p-0">Loading request…</LoadingState>
           : editing ? <RequestEditor company={company} request={selected ? detail.data : undefined} onSaved={refresh} self={self} />
             : detail.data && <RequestDetails company={company} request={detail.data} manage={manage} review={review}
               onEdit={() => setEditing(true)} onChanged={refresh} self={self} />}

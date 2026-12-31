@@ -1,3 +1,4 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
 import Dialog from "@/components/ui/dialog"
@@ -25,7 +26,7 @@ export default function DeleteAuditEntryDialog({ entry, onClose, onDeleted }: {
         The audit log will record this deletion as a new event.
       </p>
       {remove.error && <Alert variant="destructive">{remove.error.message}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={remove.isPending}>Cancel</Button>
         <Button
           type="button"
@@ -35,7 +36,7 @@ export default function DeleteAuditEntryDialog({ entry, onClose, onDeleted }: {
         >
           {remove.isPending ? "Deleting…" : "Delete event"}
         </Button>
-      </div>
+      </DialogActions>
     </div>
   </Dialog>
 }

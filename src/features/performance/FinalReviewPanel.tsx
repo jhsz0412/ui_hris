@@ -1,3 +1,5 @@
+import { LoadingState } from "@/components/ui/loading-state"
+import { Checkbox } from "@/components/ui/checkbox"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -20,7 +22,7 @@ export function FinalReviewPanel({ company, evaluation, writable }: { company: s
     refetchInterval: query => query.state.data?.versions.some(x => x.status === 1 || x.status === 2) ? 15_000 : false,
   })
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading final review…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading final review…</LoadingState>
   const review = query.data
   const refresh = async () => {
     setEditor(false)
@@ -112,7 +114,7 @@ export function ReleasedResultsPanel({ company, evaluation, writable }: { compan
   const query = useQuery({ queryKey: ["performance", company, "mine", evaluation, "results"],
     queryFn: ({ signal }) => api.results(company, evaluation, signal) })
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading released results…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading released results…</LoadingState>
   return <section className="space-y-3" aria-label="Released results">
     <h3 className="font-medium">Released results</h3>
     {!query.data.length && <p>No results have been released for this evaluation.</p>}
@@ -143,7 +145,7 @@ function Acknowledgment({ save }: { save: (disagreed: boolean, comment: string) 
   return <form className="space-y-3" onSubmit={event => { event.preventDefault(); mutation.mutate() }}>
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     <p>Acknowledgment confirms receipt. You can record a disagreement for HR follow-up.</p>
-    <label className="flex items-center gap-2"><input type="checkbox" checked={disagreed} onChange={e => setDisagreed(e.target.checked)} />I disagree with the result</label>
+    <label className="flex items-center gap-2"><Checkbox checked={disagreed} onChange={e => setDisagreed(e.target.checked)} />I disagree with the result</label>
     <label className="grid gap-1">Employee comment<Input maxLength={2000} value={comment} onChange={e => setComment(e.target.value)} /></label>
     <Button type="submit" disabled={mutation.isPending}>Acknowledge receipt</Button>
   </form>

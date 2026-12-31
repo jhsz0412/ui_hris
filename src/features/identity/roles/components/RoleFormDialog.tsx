@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -147,12 +150,11 @@ export default function RoleFormDialog({ role, defaultDescription, onClose, onSa
           <Input id="role-name" placeholder="e.g. HR Auditor" autoComplete="off" disabled={saving} {...register("name")}/>
         </FormField>
         <FormField label="Description" htmlFor={descriptionId} error={errors.description?.message}>
-          <textarea
+          <Textarea
             id={descriptionId}
             rows={3}
             placeholder="Explain what this role is used for."
             disabled={saving}
-            className="min-h-20 w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30"
             {...register("description")}
           />
         </FormField>
@@ -172,7 +174,7 @@ export default function RoleFormDialog({ role, defaultDescription, onClose, onSa
         description="Select the permissions this role grants. Only active permissions can be assigned."
       >
         {permissions.isError && <Alert variant="destructive">{permissions.error.message}</Alert>}
-        {permissions.isPending ? <p role="status" className="text-sm text-muted-foreground">Loading permissions…</p> : <>
+        {permissions.isPending ? <LoadingState className="p-0">Loading permissions…</LoadingState> : <>
           <SearchInput
             label="Search permissions"
             placeholder="Search code, name, or module"
@@ -218,12 +220,12 @@ export default function RoleFormDialog({ role, defaultDescription, onClose, onSa
 
       {error && <Alert variant="destructive">{error}</Alert>}
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
         <Button type="submit" disabled={saving || (isEditing && permissionsEnabled && permissions.isPending)}>
           {saving ? (isEditing ? "Saving…" : "Creating…") : (isEditing ? "Save role" : "Create role")}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

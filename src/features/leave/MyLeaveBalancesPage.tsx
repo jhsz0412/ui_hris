@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { useQuery } from "@tanstack/react-query"
 import { Wallet } from "lucide-react"
 import { useState, type ReactNode } from "react"
@@ -37,8 +39,8 @@ function MyCreditHistory({ company, balance, close }: { company: string; balance
     queryFn: ({ signal }) => balanceApi.myHistory(company, signal, balance),
   })
   return <Dialog title={`${balance.leaveTypeName} credit history`} size="lg" onClose={close}>
-    {history.error ? <Alert variant="destructive">{history.error.message}</Alert>
-      : history.isPending ? <p role="status">Loading credit history…</p>
+    {history.error ? <ErrorState className="p-4" message={history.error.message} onRetry={() => void history.refetch()} />
+      : history.isPending ? <LoadingState className="p-0">Loading credit history…</LoadingState>
       : !history.data.length ? <p>No credit transactions in this period.</p>
       : <DirectoryRows rows={history.data} label="My credit history" columns={[
         { key: "date", label: "Posted", primary: true, cell: row => row.createdAtUtc.slice(0, 10) },
@@ -58,8 +60,8 @@ export function SelfLeaveBalances({ company, generation }: { company: string; ge
     queryFn: ({ signal }) => balanceApi.mine(company, signal), retry: false })
   return <>
     <DirectorySurface title="Leave balances">
-      {balances.isPending ? <p className="p-4" role="status">Loading balances…</p>
-        : balances.error ? <Alert variant="destructive">{balances.error.message}</Alert>
+      {balances.isPending ? <LoadingState rows={3}>Loading balances…</LoadingState>
+        : balances.error ? <ErrorState className="p-4" message={balances.error.message} onRetry={() => void balances.refetch()} />
         : <BalanceTable rows={balances.data} showEmployee={false} action={row =>
           <Button variant="outline" size="sm" onClick={() => setHistory(row)}>Credit history</Button>} />}
     </DirectorySurface>

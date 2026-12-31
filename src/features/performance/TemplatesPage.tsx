@@ -1,3 +1,5 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -58,7 +60,7 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
   return <>
     {error && <Alert variant="destructive">{error.message}</Alert>}
     <DirectorySurface title="Templates" toolbar={manage && <Button onClick={() => setEditor({ kind: "template" })}>New template</Button>}>
-      {templates.isPending ? <p role="status" className="p-4">Loading templates…</p>
+      {templates.isPending ? <LoadingState rows={3}>Loading templates…</LoadingState>
         : templates.data?.length ? <DirectoryRows label="Evaluation templates" rows={templates.data} columns={[
           { key: "name", label: "Template", sortValue: row => row.definition.name, primary: true, cell: row => <>{row.definition.name}<div className="text-muted-foreground">{row.code}</div></> },
           { key: "type", label: "Evaluation type", cell: row => types.data?.find(x => x.id === row.definition.evaluationTypeId)?.name },
@@ -91,12 +93,12 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
     </DirectorySurface>
     {editor?.kind === "template" && <Dialog title={editor.record?.definition.name ?? "New evaluation template"} size="xl" onClose={() => setEditor(null)}>
       {!manage && editor.record ? <TemplateSummary definition={editor.record.definition} />
-        : options.error ? <Alert variant="destructive">{options.error.message}</Alert>
+        : options.error ? <ErrorState className="p-4" message={options.error.message} onRetry={() => void options.refetch()} />
         : options.data && types.data && scales.data ? <TemplateEditor template={editor.record} options={options.data}
           types={types.data} scales={scales.data} save={async (code, definition) => {
             await api.saveTemplate(company, code, definition, editor.record)
             await closeAndRefresh()
-          }} /> : <p role="status">Loading template options…</p>}
+          }} /> : <LoadingState className="p-0">Loading template options…</LoadingState>}
     </Dialog>}
     {editor?.kind === "history" && <Dialog title="Published revisions" size="lg" onClose={() => setEditor(null)}>
       <RevisionHistory company={company} record={editor.record} />
@@ -122,7 +124,7 @@ function RevisionHistory({ company, record }: { company: string; record: Evaluat
     queryFn: ({ signal }) => api.revisions(company, record.id, signal),
   })
   if (history.error) return <Alert variant="destructive">{history.error.message}</Alert>
-  if (history.isPending) return <p role="status">Loading revisions…</p>
+  if (history.isPending) return <LoadingState className="p-0">Loading revisions…</LoadingState>
   return <div className="space-y-3">{history.data.map(revision => <details key={revision.number} className="rounded-lg border p-3">
     <summary>Revision {revision.number} · {new Date(revision.publishedAtUtc).toLocaleDateString()}</summary>
     <p className="my-2">{revision.evaluationTypeName} · {revision.ratingScaleName}</p>

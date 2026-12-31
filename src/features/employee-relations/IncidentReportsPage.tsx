@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -107,7 +110,7 @@ export default function IncidentReportsPage() {
             </Select>
           </div>
         }>
-        {list.isPending ? <p className="p-5" role="status">Loading incident reports…</p>
+        {list.isPending ? <LoadingState rows={3} className="p-5">Loading incident reports…</LoadingState>
           : list.error ? <div className="p-5"><Alert variant="destructive">{list.error.message}</Alert></div>
             : rows.length ? <DirectoryRows label="Incident reports" rows={rows} columns={[
               { key: "number", label: "Report", primary: true, cell: item => <button type="button" className="font-medium underline" onClick={() => setSelectedId(item.id)}>{item.reportNumber}</button> },
@@ -190,11 +193,11 @@ function IncidentForm({ companyId, employees, item, onClose, onSaved }: {
         <FormField label="Incident date and time" htmlFor="incident-date" required><Input id="incident-date" type="datetime-local" required value={incidentAt} onChange={e => setIncidentAt(e.target.value)} /></FormField>
         <FormField label="Location" htmlFor="incident-location" required><Input id="incident-location" required value={location} onChange={e => setLocation(e.target.value)} /></FormField>
       </div>
-      <FormField label="Description" htmlFor="incident-description" required><textarea id="incident-description" required className="min-h-28 w-full rounded-md border border-input px-3 py-2 text-sm" value={description} onChange={e => setDescription(e.target.value)} /></FormField>
-      <FormField label="Alleged violations" htmlFor="incident-alleged"><textarea id="incident-alleged" className="min-h-20 w-full rounded-md border border-input px-3 py-2 text-sm" value={alleged} onChange={e => setAlleged(e.target.value)} /></FormField>
+      <FormField label="Description" htmlFor="incident-description" required><Textarea id="incident-description" required className="min-h-28" value={description} onChange={e => setDescription(e.target.value)} /></FormField>
+      <FormField label="Alleged violations" htmlFor="incident-alleged"><Textarea id="incident-alleged" value={alleged} onChange={e => setAlleged(e.target.value)} /></FormField>
       <FormField label="Remarks" htmlFor="incident-remarks"><Input id="incident-remarks" value={remarks} onChange={e => setRemarks(e.target.value)} /></FormField>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save draft"}</Button></div>
+      <DialogActions><Button type="button" variant="outline" onClick={onClose}>Cancel</Button><Button type="submit" disabled={busy}>{busy ? "Saving…" : "Save draft"}</Button></DialogActions>
     </form>
   </Dialog>
 }
@@ -248,10 +251,10 @@ function IncidentDetail({ report, canManage, canAssess, busy, onClose, onSubmit,
           </div>
         </div>
       )}
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         {canManage && report.status === "Draft" && <Button type="button" disabled={busy} onClick={onSubmit}>Submit report</Button>}
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Close</Button>
-      </div>
+      </DialogActions>
     </div>
   </Dialog>
 }

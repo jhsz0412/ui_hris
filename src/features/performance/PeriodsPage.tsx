@@ -1,3 +1,6 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Checkbox } from "@/components/ui/checkbox"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -57,8 +60,8 @@ function PeriodsWorkspace({ company, manage, assign, canViewEvaluations }: {
       </Select>
       {manage && <Button onClick={() => setPanel("new")}>New period</Button>}
     </div>}>
-      {query.error ? <Alert variant="destructive">{query.error.message}</Alert>
-        : query.isPending ? <p role="status" className="p-4">Loading evaluation periods…</p>
+      {query.error ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} />
+        : query.isPending ? <LoadingState rows={3}>Loading evaluation periods…</LoadingState>
         : !rows.length ? <div className="p-4"><EmptyState title="No evaluation periods match this view." /></div>
         : <DirectoryRows label="Evaluation periods" rows={rows} columns={[
           { key: "name", label: "Period", primary: true, cell: row => row.name },
@@ -93,7 +96,7 @@ function PeriodEditor({ company, period, changed }: { company: string; period?: 
   const mutation = useMutation({ mutationFn: () => api.save(company, draft, period), onSuccess: changed })
   const update = (value: Partial<PeriodInput>) => setDraft(previous => ({ ...previous, ...value }))
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
-  if (query.isPending) return <p role="status">Loading period options…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading period options…</LoadingState>
   const options = query.data.applicability
   const template = query.data.templates.find(x => x.revisionId === draft.templateRevisionId)
   const positions = options.positions.filter(x => !draft.departmentId ||
@@ -151,8 +154,8 @@ function PeriodDetails({ company, period, manage, choose }: { company: string; p
     {manage && <div className="flex flex-wrap gap-2">{actions.map(action =>
       <Button key={action} variant="outline" onClick={() => choose(action)}>{actionNames[action]}</Button>)}</div>}
     <h3 className="font-medium">Period history</h3>
-    {history.error ? <Alert variant="destructive">{history.error.message}</Alert>
-      : history.data ? <PerformanceHistory events={history.data} /> : <p role="status">Loading history…</p>}
+    {history.error ? <ErrorState className="p-4" message={history.error.message} onRetry={() => void history.refetch()} />
+      : history.data ? <PerformanceHistory events={history.data} /> : <LoadingState className="p-0">Loading history…</LoadingState>}
   </div>
 }
 
@@ -196,16 +199,16 @@ function AssignmentEditor({ company, period, changed }: { company: string; perio
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     {query.error && <Alert variant="destructive">{query.error.message}</Alert>}
     <fieldset disabled={mutation.isPending} className="space-y-4">
-      <label className="flex items-center gap-2"><input type="checkbox" checked={distinct} onChange={e => {
+      <label className="flex items-center gap-2"><Checkbox checked={distinct} onChange={e => {
         setDistinct(e.target.checked); setSelected([]); setRequestKey(crypto.randomUUID())
       }} />Authorize a distinct evaluation for one employee</label>
       {distinct && <label className="grid gap-1">Reason<Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></label>}
       <Input aria-label="Filter eligible employees" placeholder="Search employee or department" value={term} onChange={e => setTerm(e.target.value)} />
-      <label className="flex items-center gap-2"><input type="checkbox" checked={probationary}
+      <label className="flex items-center gap-2"><Checkbox checked={probationary}
         onChange={e => setProbationary(e.target.checked)} />Show probationary employees</label>
       {!distinct && <Button variant="outline" disabled={!available.length || available.length > 250}
         onClick={() => setSelected(available.map(x => x.id))}>Select eligible results</Button>}
-      {query.isPending ? <p role="status">Loading eligible employees…</p>
+      {query.isPending ? <LoadingState className="p-0">Loading eligible employees…</LoadingState>
         : !rows.length ? <p>No eligible employees match this view.</p>
         : <div className="max-h-80 divide-y overflow-y-auto rounded-lg border">
           {rows.map(row => <label key={row.id} className="flex items-start gap-3 p-3">

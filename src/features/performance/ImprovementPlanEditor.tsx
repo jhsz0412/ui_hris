@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -33,7 +34,7 @@ export function ImprovementPlanEditor({ company, current, save }: {
   }) })
   const update = (value: Partial<PlanDefinition>) => setDefinition(previous => ({ ...previous, ...value }))
   if (options.error) return <Alert variant="destructive">{options.error.message}</Alert>
-  if (options.isPending) return <p role="status">Loading eligible employments…</p>
+  if (options.isPending) return <LoadingState className="p-0">Loading eligible employments…</LoadingState>
   const selectedEmployee = options.data.employees.find(x => x.id === employeeId)
   return <form className="space-y-4" onSubmit={event => { event.preventDefault(); mutation.mutate() }}>
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}

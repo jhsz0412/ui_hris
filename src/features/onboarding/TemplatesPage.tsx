@@ -1,3 +1,7 @@
+import { toast } from "@/components/ui/toast-manager"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Checkbox } from "@/components/ui/checkbox"
 import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
@@ -42,8 +46,8 @@ function Templates({ company, manage }: { company: string; manage: boolean }) {
   })
   return <>
     <DirectorySurface title="Checklists" toolbar={manage && <Button onClick={() => setEditor("new")}>New template</Button>}>
-      {templates.isPending ? <p role="status" className="p-4">Loading templates…</p>
-        : templates.error ? <Alert variant="destructive">{templates.error.message}</Alert>
+      {templates.isPending ? <LoadingState rows={3}>Loading templates…</LoadingState>
+        : templates.error ? <ErrorState className="p-4" message={templates.error.message} onRetry={() => void templates.refetch()} />
         : templates.data.length === 0 ? <div className="p-4"><EmptyState title="No onboarding templates." /></div>
         : <DirectoryRows label="Onboarding templates" rows={templates.data} columns={[
           { key: "name", label: "Template", sortValue: item => item.name, primary: true, cell: item => <>{item.name}{item.isDefault && " (company default)"}<div className="text-sm text-muted-foreground">{item.description}</div></> },
@@ -58,9 +62,10 @@ function Templates({ company, manage }: { company: string; manage: boolean }) {
         save={async input => {
           await api.saveTemplate(company, input, editor === "new" ? undefined : editor)
           setEditor(null)
+          toast.success("Template saved.")
           await client.invalidateQueries({ queryKey: key })
-        }} /> : manage ? options.error ? <Alert variant="destructive">{options.error.message}</Alert>
-          : <p role="status">Loading template options…</p>
+        }} /> : manage ? options.error ? <ErrorState className="p-4" message={options.error.message} onRetry={() => void options.refetch()} />
+          : <LoadingState className="p-0">Loading template options…</LoadingState>
           : editor !== "new" && <ol className="list-decimal space-y-3 pl-5">{editor.tasks.map((task, i) =>
             <li key={i}>{task.name}<div className="whitespace-pre-wrap text-sm text-muted-foreground">{task.instructions}</div></li>)}</ol>}
     </Dialog>}
@@ -108,8 +113,8 @@ function TemplateEditor({ template, options, save }: {
         onValueChange={nextValue => update({ positionId: nextValue || null })} aria-label="Position"
         placeholder="All positions"
         options={choices(positions)} /></label>
-      <label><input type="checkbox" checked={draft.isActive} onChange={e => update({ isActive: e.target.checked, isDefault: e.target.checked && draft.isDefault })} /> Active</label>
-      <label><input type="checkbox" checked={draft.isDefault} onChange={e => update(e.target.checked
+      <label><Checkbox checked={draft.isActive} onChange={e => update({ isActive: e.target.checked, isDefault: e.target.checked && draft.isDefault })} /> Active</label>
+      <label><Checkbox checked={draft.isDefault} onChange={e => update(e.target.checked
         ? { isDefault: true, isActive: true, departmentId: null, positionId: null } : { isDefault: false })} /> Company default</label>
     </div>
     {draft.tasks.map((task, index) => <fieldset key={index} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
@@ -134,7 +139,7 @@ function TemplateEditor({ template, options, save }: {
         aria-label="Document type" placeholder="Select document type"
         options={choices(options.documentTypes)} /></label>}
       <label className="grid gap-1">Due days from start date<Input type="number" required min={-365} max={365} value={task.dueOffset} onChange={e => updateTask(index, { dueOffset: Number(e.target.value) })} /></label>
-      <label className="self-end"><input type="checkbox" checked={task.mandatory} onChange={e => updateTask(index, { mandatory: e.target.checked })} /> Mandatory</label>
+      <label className="self-end"><Checkbox checked={task.mandatory} onChange={e => updateTask(index, { mandatory: e.target.checked })} /> Mandatory</label>
       <div className="flex flex-wrap gap-2 sm:col-span-2">
         <Button type="button" size="sm" variant="outline" disabled={index === 0} onClick={() => move(index, -1)}>Move up</Button>
         <Button type="button" size="sm" variant="outline" disabled={index === draft.tasks.length - 1} onClick={() => move(index, 1)}>Move down</Button>

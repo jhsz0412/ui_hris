@@ -1,3 +1,6 @@
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -75,8 +78,8 @@ function PipelineWorkspace({ company, canManage }: { company: string; canManage:
           onSaved={() => void refresh()} />}
       </div>}
     </div>}>
-      {rows.isPending ? <p role="status" className="p-4">Loading applications…</p>
-        : rows.isError ? <Alert variant="destructive">{rows.error.message}</Alert>
+      {rows.isPending ? <LoadingState rows={3}>Loading applications…</LoadingState>
+        : rows.isError ? <ErrorState className="p-4" message={rows.error.message} onRetry={() => void rows.refetch()} />
           : rows.data?.length ? <DirectoryRows rows={rows.data} label="Recruitment applications" columns={[
             { key: "candidate", label: "Candidate", primary: true, cell: row => <div>
               <Button type="button" variant="link" onClick={() => setSelectedId(row.id)}>{row.candidateName}</Button>
@@ -111,7 +114,7 @@ function ScreeningSettings({ api, vacancyId, onSaved }: {
   const [error, setError] = useState("")
   const [saving, setSaving] = useState(false)
   const config = edited ?? query.data
-  if (query.isPending) return <p role="status">Loading screening configuration…</p>
+  if (query.isPending) return <LoadingState className="p-0">Loading screening configuration…</LoadingState>
   if (query.isError) return <Alert variant="destructive">{query.error.message}</Alert>
   if (!config) return null
   const save = async () => {
@@ -143,7 +146,7 @@ function ScreeningSettings({ api, vacancyId, onSaved }: {
       <Button type="button" size="sm" variant="ghost" onClick={() => update({ ...config, questions: config.questions.filter(item => item.id !== question.id) })}>Remove</Button>
     </div>)}
     <FormField label="Screening criteria (one per line)" htmlFor="screening-criteria">
-      <textarea id="screening-criteria" className="min-h-20 w-full rounded-md border border-border bg-background p-2 text-sm"
+      <Textarea id="screening-criteria"
         value={config.criteria.join("\n")} onChange={event => update({ ...config, criteria: event.target.value.split(/\r?\n/) })} />
     </FormField>
     <div className="grid gap-3 sm:grid-cols-2">
@@ -191,8 +194,8 @@ function ApplicationDialog({ id, company, options, canManage, canManageCompany, 
   }
 
   return <Dialog title={detail?.application.candidateName ?? "Application"} size="lg" onClose={() => { if (!busy) onClose() }}>
-    {query.isPending ? <p role="status">Loading application…</p>
-      : query.isError ? <Alert variant="destructive">{query.error.message}</Alert>
+    {query.isPending ? <LoadingState className="p-0">Loading application…</LoadingState>
+      : query.isError ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} />
         : detail && <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2"><Badge variant={detail.application.overdue ? "warning" : "outline"}>{detail.application.stage}</Badge>
             <span className="text-sm">{detail.application.number} · {detail.application.vacancyTitle}</span>
@@ -214,7 +217,7 @@ function ApplicationDialog({ id, company, options, canManage, canManageCompany, 
           {detail.application.stage === "Screening" && canManage && <section className="space-y-3 rounded-lg border border-border p-3">
             <h3 className="font-semibold">Screening review</h3>
             {detail.screening.questions.map(question => <FormField key={question.id} label={question.prompt} htmlFor={`answer-${question.id}`} required={question.required}>
-              <textarea id={`answer-${question.id}`} className="min-h-16 w-full rounded-md border border-border bg-background p-2 text-sm"
+              <Textarea id={`answer-${question.id}`} className="min-h-16"
                 value={answers[question.id] ?? ""} onChange={event => setAnswers({ ...answers, [question.id]: event.target.value })} />
             </FormField>)}
             {detail.screening.criteria.length > 0 && <div className="text-sm">

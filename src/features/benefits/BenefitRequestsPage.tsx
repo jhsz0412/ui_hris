@@ -1,3 +1,5 @@
+import { LoadingState } from "@/components/ui/loading-state"
+import { Textarea } from "@/components/ui/textarea"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -64,7 +66,7 @@ function Workspace({ company }: { company: string }) {
         <Button onClick={() => setEditing(crypto.randomUUID())}>New request</Button>}
     </div>}>
       {requests.error && <Alert variant="destructive">{requests.error.message}</Alert>}
-      {requests.isPending && <p role="status" className="p-4">Loading requests…</p>}
+      {requests.isPending && <LoadingState rows={3}>Loading requests…</LoadingState>}
       {requests.isSuccess && rows.length === 0 && <div className="p-4"><EmptyState title="No matching requests." /></div>}
       {rows.length > 0 && <DirectoryRows label="Benefit requests" rows={rows} columns={[
         { key: "plan", label: "Benefit", primary: true, cell: row => <>{row.planName}<div className="text-muted-foreground">
@@ -208,7 +210,7 @@ export function RequestEditor({ company, id, row, employees, close, saved, mine 
           {evidence.error && <span className="text-sm text-muted-foreground">{evidence.error.message}</span>}
         </label>}
         <label className="grid gap-1 sm:col-span-2">Reason
-          <textarea className="rounded-md border border-border bg-background p-2" name="reason" required maxLength={1000}
+          <Textarea name="reason" required maxLength={1000}
             defaultValue={row?.reason ?? ""} />
         </label>
         <label className="grid gap-1 sm:col-span-2">Remarks

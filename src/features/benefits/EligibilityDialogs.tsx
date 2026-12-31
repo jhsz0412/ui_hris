@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows } from "@/components/directory/DirectorySurface"
@@ -55,7 +56,7 @@ export function EligibilityPreviewDialog({ company, plan, onClose }: {
         <Input type="date" value={asOf} onChange={event => setAsOf(event.target.value)} />
       </label>
       {preview.error && <Alert variant="destructive">{preview.error.message}</Alert>}
-      {preview.isPending ? <p role="status">Loading eligibility preview…</p>
+      {preview.isPending ? <LoadingState className="p-0">Loading eligibility preview…</LoadingState>
         : preview.data && <>
           <p className="text-sm text-muted-foreground">{preview.data.planCode} · {PLAN_STATUS_LABELS[preview.data.planStatus]}
             {" · "}{eligibleCount} of {items.length} employee(s) eligible · Waiting period {preview.data.waitingPeriodDays} day(s)</p>
@@ -104,7 +105,7 @@ export function EligibilityExceptionsDialog({ company, plan, manage, onClose }: 
         cancel={() => setEditing(undefined)} />
         : <>
           {manage && <Button onClick={() => setEditing(null)}>New exception</Button>}
-          {exceptions.isPending ? <p role="status">Loading exceptions…</p>
+          {exceptions.isPending ? <LoadingState className="p-0">Loading exceptions…</LoadingState>
             : exceptions.data?.length ? <DirectoryRows label="Eligibility exceptions" rows={exceptions.data} columns={[
               { key: "employee", label: "Employee", primary: true, cell: row => <>
                 {row.employeeName}<div className="text-muted-foreground">{row.employeeNumber}</div></> },

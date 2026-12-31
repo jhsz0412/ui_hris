@@ -1,3 +1,4 @@
+import { Textarea } from "@/components/ui/textarea"
 import { useRef, useState, type FormEvent } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -109,10 +110,10 @@ export function RequestEditor({ company, request, onSaved, self = false }: {
           {day.startsAt && ` · ${showTime(day.startsAt)} to ${showTime(day.endsAt)}`}</li>)}</ul>
       </div>}
       <label className="flex items-center gap-2"><Checkbox name="preferCto" defaultChecked={request?.plan.preferCto} /> Request CTO</label>
-      <label className="grid gap-1">Reason<textarea className="rounded-md border border-border bg-background p-2"
+      <label className="grid gap-1">Reason<Textarea
         name="reason" maxLength={2000} defaultValue={request?.reason ?? ""} /></label>
       {preview.data?.canAuthorizeException && <label className="grid gap-1">Authorized exception reason
-        <textarea className="rounded-md border border-border bg-background p-2" name="exceptionReason"
+        <Textarea name="exceptionReason"
           maxLength={1000} defaultValue={request?.exceptionReason ?? ""} />
       </label>}
       {evidence.data?.length ? <fieldset className="space-y-1">
@@ -224,7 +225,7 @@ function ReviewForm({ company, request, action, onDone }: {
         defaultValue={request.plan.unpaidBreakMinutes} /></label>
     </div>}
     <label className="grid gap-1">{action === "return" ? "Correction needed" : "Review reason"}
-      <textarea className="rounded-md border border-border bg-background p-2" name="reason" required maxLength={1000} />
+      <Textarea name="reason" required maxLength={1000} />
     </label>
     <Button type="submit" disabled={save.isPending}>Confirm review action</Button>
   </form>

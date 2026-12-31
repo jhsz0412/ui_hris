@@ -1,3 +1,6 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { ErrorState } from "@/components/ui/error-state"
+import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react"
@@ -35,10 +38,10 @@ function SaveDialog({ title, children, save, onClose }: {
     <form onSubmit={submit} className="space-y-4">
       {error && <Alert variant="destructive">{error}</Alert>}
       <fieldset disabled={busy} className="space-y-3">{children}</fieldset>
-      <div className="flex justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" disabled={busy} onClick={onClose}>Cancel</Button>
         <Button type="submit" disabled={busy}>{busy ? "Saving…" : "Confirm"}</Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }
@@ -112,7 +115,7 @@ function Ledger({ company, balance, close }: { company: string; balance: Balance
     queryFn: ({ signal }) => balanceApi.history(company, signal, balance) })
   return <Dialog title="Balance history" size="lg" onClose={close}>
     <p className="mb-4">{balance.employeeName} · {balance.leaveTypeName} · {balance.leavePeriodName}</p>
-    {history.isPending ? <p role="status">Loading ledger…</p> : history.error ? <Alert variant="destructive">{history.error.message}</Alert>
+    {history.isPending ? <LoadingState className="p-0">Loading ledger…</LoadingState> : history.error ? <ErrorState className="p-4" message={history.error.message} onRetry={() => void history.refetch()} />
       : !history.data.length ? <p>No ledger entries.</p> : <DirectoryRows label="Recent ledger entries" rows={history.data} columns={[
         { key: "entry", label: "Entry", primary: true, cell: row => <>
           {row.overtimeSourceId ? row.entryType.replace(/^Overtime/, "CTO ") : row.entryType === "OpeningGrant" ? "Opening grant" : row.entryType}
@@ -141,7 +144,7 @@ function CompanyBalances({ company, canWrite }: { company: string; canWrite: boo
   const refresh = () => { void client.invalidateQueries({ queryKey: ["leave-balances", company] }) }
   const error = options.error ?? balances.error
   if (error) return <Alert variant="destructive">{error.message}</Alert>
-  if (!options.data || !balances.data) return <p role="status">Loading leave balances…</p>
+  if (!options.data || !balances.data) return <LoadingState className="p-0">Loading leave balances…</LoadingState>
   return <>
     {!canWrite && <Alert>Choose this company as the write company to make changes.</Alert>}
     <DirectorySurface title="Leave periods" toolbar={canWrite && <Button onClick={() => setEditor({ kind: "period" })}>New period</Button>}>

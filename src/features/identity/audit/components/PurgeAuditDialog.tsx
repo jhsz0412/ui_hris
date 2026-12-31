@@ -1,3 +1,4 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
 import type { FormEvent } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm, useWatch } from "react-hook-form"
@@ -113,12 +114,12 @@ export default function PurgeAuditDialog({ onClose, onDone }: {
 
       {error && <Alert variant="destructive">{error}</Alert>}
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
         <Button type="submit" variant="destructive" disabled={saving}>
           {saving ? "Deleting…" : isAll ? "Delete all logs" : "Delete old logs"}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

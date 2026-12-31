@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { Textarea } from "@/components/ui/textarea"
 import { useId, type FormEvent } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -149,12 +151,11 @@ export default function PermissionFormDialog({ permission, modules, defaultModul
         </div>
 
         <FormField label="Description" htmlFor="permission-description" error={errors.description?.message}>
-          <textarea
+          <Textarea
             id="permission-description"
             rows={3}
             placeholder="Explain what this permission allows."
             disabled={saving}
-            className="min-h-20 w-full resize-y rounded-lg border border-input bg-transparent px-2.5 py-2 text-base outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:cursor-not-allowed disabled:bg-input/50 disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-3 aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30"
             {...register("description")}
           />
         </FormField>
@@ -180,12 +181,12 @@ export default function PermissionFormDialog({ permission, modules, defaultModul
 
       {error && <Alert variant="destructive">{error}</Alert>}
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
         <Button type="submit" disabled={saving}>
           {saving ? (isEditing ? "Saving…" : "Creating…") : (isEditing ? "Save permission" : "Create permission")}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

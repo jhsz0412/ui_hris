@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useRef } from "react"
 import { Alert } from "@/components/ui/alert"
 import { PageHeader } from "@/components/ui/page-header"
@@ -12,7 +13,7 @@ export default function EmployeeSelfServicePage() {
   const completeness = useMyEmployeeCompleteness(employeeId)
   const documentsRef = useRef<HTMLDivElement>(null)
 
-  if (account.isPending) return <p role="status">Loading your employee account…</p>
+  if (account.isPending) return <LoadingState className="p-0">Loading your employee account…</LoadingState>
   if (account.isError) return <Alert variant="destructive">{account.error.message}</Alert>
   if (!employeeId) return <Alert variant="warning">Your account is not linked to an employee in the selected company.</Alert>
 

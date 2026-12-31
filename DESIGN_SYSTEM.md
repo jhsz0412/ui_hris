@@ -442,11 +442,8 @@ list markup or summary tile grids.
     actions={canManage && <Button onClick={openCreate}>New record</Button>}
   />
 
-  {query.isPending ? <p role="status">Loading records…</p> :
-    query.isError ? <div className="space-y-3">
-      <Alert variant="destructive">{query.error.message}</Alert>
-      <Button type="button" variant="outline" onClick={() => query.refetch()}>Retry</Button>
-    </div> :
+  {query.isPending ? <LoadingState rows={3}>Loading records…</LoadingState> :
+    query.isError ? <ErrorState message={query.error.message} onRetry={() => void query.refetch()}/> :
     <DirectorySurface
       title="Record directory"
       summary={`${visible.length} of ${total} records`}
@@ -527,15 +524,15 @@ Guidelines:
 
 ### Loading
 
-- Use `<p role="status">Loading …</p>` for query loading states.
+- Use `LoadingState` for query loading states (`rows={3}` in directory bodies).
 - Keep button labels in-progress ("Saving…", "Signing in…") and disable the
   button while `isPending`.
 - Use `Skeleton` for structured placeholders where appropriate.
 
 ### Error
 
-- Use `Alert variant="destructive"` for query/mutation errors and form errors.
-- Include a "Retry" button that re-fetches failed queries.
+- Use `ErrorState` with `onRetry` for failed queries, and
+  `Alert variant="destructive"` for mutation and form errors.
 - Surface backend/validation messages directly; do not swallow errors.
 - Never stack duplicate alerts for the same failure unless each represents a
   distinct field or action.
@@ -553,13 +550,13 @@ Guidelines:
   `src/features/<feature>/schemas/`.
 - Use `FormField` for every visible label/control pair; use `Label` directly for
   standalone checkbox/radio labels or custom controls.
-- Use shared `Input`, `Select`, `Checkbox`, and `PasswordField` controls.
+- Use shared `Input`, `Textarea`, `Select`, `Checkbox`, and `PasswordField` controls.
 - Helper text: `text-xs text-muted-foreground` or `FormField description`.
 - Field error: pass to `FormField error`; form-level mutation error: `Alert`.
 - Group related fields in a `Card` (`CardHeader`/`CardContent`) or a bordered
   `section` (`rounded-lg border border-border bg-card p-4`).
 - Two-column forms: `grid gap-4 sm:grid-cols-2`.
-- Dialog actions sit right-aligned with `border-t border-border pt-4`; Cancel is
+- Dialog actions use `DialogActions`; Cancel is
   `variant="outline"` and submit uses `type="submit"` with pending label/disable.
 - Auth pages (`LoginPage`, `RecoveryPage`, `AccountPage`, `Mfa`) use the same
   primitives, `PasswordField` (with shared `Label` and show/hide button), and
@@ -750,8 +747,8 @@ Coverage expectations for design-system work:
   table component and document it here rather than hand-rolling one.
 - The legacy `DirectoryList` component remains in the repository as unused
   legacy code; do not import it for new pages.
-- `Skeleton` exists but most data queries currently use compact `role="status"`
-  loading messages to preserve existing UX and test expectations.
+- Skeleton lines come from `LoadingState rows`; the announced text stays so
+  screen readers and tests can rely on it.
 - Compact icon-only buttons can be smaller than the ideal 44px touch target in
   dense desktop toolbars; mobile-critical actions use larger or full-width
   buttons.

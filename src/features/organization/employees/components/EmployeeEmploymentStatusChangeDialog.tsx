@@ -1,3 +1,5 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
+import { Textarea } from "@/components/ui/textarea"
 import { FormSearchableSelect } from "@/components/ui/form-searchable-select"
 import { useMemo } from "react"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -18,8 +20,6 @@ import {
   type EmployeeEmploymentStatusChangeInput,
 } from "@/features/organization/employees/schemas/employee-schema"
 
-const textareaClass =
-  "w-full rounded-lg border border-input bg-transparent px-2.5 py-1.5 text-sm text-foreground shadow-sm outline-none transition-colors placeholder:text-muted-foreground focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50 dark:bg-input/30"
 
 function defaults(): EmployeeEmploymentStatusChangeInput {
   return {
@@ -111,13 +111,12 @@ export default function EmployeeEmploymentStatusChangeDialog({
             {...register("effectiveDate")}/>
         </FormField>
         <FormField label="Reason" htmlFor="employee-status-change-reason" error={errors.reason?.message} required>
-          <textarea
+          <Textarea
             id="employee-status-change-reason"
             rows={3}
             maxLength={500}
             disabled={saving}
             placeholder="Explain why the employment status is changing."
-            className={textareaClass}
             {...register("reason")}
           />
         </FormField>
@@ -125,12 +124,12 @@ export default function EmployeeEmploymentStatusChangeDialog({
 
       {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
 
-      <div className="flex flex-wrap justify-end gap-2 border-t border-border pt-4">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={saving}>Cancel</Button>
         <Button type="submit" disabled={saving}>
           {saving ? "Saving…" : "Save employment status"}
         </Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }

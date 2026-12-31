@@ -1,3 +1,4 @@
+import { DialogActions } from "@/components/ui/dialog-actions"
 import { useId, useRef, useState, type FormEvent } from "react"
 import { Plus, Trash2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
@@ -204,10 +205,10 @@ export default function WorkflowForm({ details, options, companyId, onClose, onS
         })}
       </section>
       {error && <Alert variant="destructive">{error}</Alert>}
-      <div className="flex flex-wrap justify-end gap-2">
+      <DialogActions>
         <Button type="button" variant="outline" onClick={onClose} disabled={busy}>Cancel</Button>
         <Button type="submit" disabled={busy}>{busy ? "Saving…" : details ? "Save revision" : "Create draft"}</Button>
-      </div>
+      </DialogActions>
     </form>
   </Dialog>
 }
