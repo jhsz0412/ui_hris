@@ -8,6 +8,7 @@ import Dialog from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { balanceApi, type Balance, type Period } from "./leave-balance-api"
+import { LeaveCreditDialog } from "./LeaveCreditDialog"
 import { BalanceTable } from "./MyLeaveBalancesPage"
 import { useLeaveCompany } from "./use-leave-company"
 
@@ -130,6 +131,7 @@ function CompanyBalances({ company, canWrite }: { company: string; canWrite: boo
   const [employee, setEmployee] = useState("")
   const [editor, setEditor] = useState<Editor>()
   const [history, setHistory] = useState<Balance>()
+  const [creditEditor, setCreditEditor] = useState(false)
   const client = useQueryClient()
   const options = useQuery({ queryKey: ["leave-balances", company, "options"], retry: false,
     queryFn: ({ signal }) => balanceApi.options(company, signal) })
@@ -157,6 +159,7 @@ function CompanyBalances({ company, canWrite }: { company: string; canWrite: boo
         onValueChange={nextValue => setEmployee(nextValue)} placeholder="All employees"
         options={options.data.employees.map(item => ({ value: item.id, label: `${item.name} · ${item.employeeNumber}` }))} />
       {canWrite && <Button onClick={() => setEditor({ kind: "grants" })}>Opening grant</Button>}
+      {canWrite && <Button variant="outline" onClick={() => setCreditEditor(true)}>Credit operations</Button>}
     </div>}>
       <BalanceTable rows={balances.data} action={balance => <div className="flex gap-2">
         <Button variant="outline" size="sm" onClick={() => setHistory(balance)}>History</Button>
@@ -165,6 +168,7 @@ function CompanyBalances({ company, canWrite }: { company: string; canWrite: boo
     </DirectorySurface>
     {editor && canWrite && <BalanceEditor company={company} editor={editor} options={options.data} refresh={refresh} close={() => setEditor(undefined)} />}
     {history && <Ledger company={company} balance={history} close={() => setHistory(undefined)} />}
+    {creditEditor && canWrite && <LeaveCreditDialog company={company} options={options.data} refresh={refresh} close={() => setCreditEditor(false)} />}
   </>
 }
 

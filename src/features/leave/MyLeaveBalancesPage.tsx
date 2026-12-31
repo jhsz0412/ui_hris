@@ -20,6 +20,9 @@ export function BalanceTable({ rows, action }: { rows: Balance[]; action?: (row:
       { key: "reserved", label: "Reserved", cell: row => row.reservedDays },
       { key: "consumed", label: "Consumed", cell: row => row.consumedDays },
       { key: "available", label: "Available", cell: row => <strong>{row.availableDays}</strong> },
+      { key: "expired", label: "Expired", cell: row => row.expiredDays ?? 0 },
+      { key: "expiry", label: "Next expiration", cell: row => row.nextExpiry ? `${row.nextExpiringDays} days · ${row.nextExpiry}` : "—" },
+      { key: "cto", label: "Available CTO", cell: row => row.ctoAvailableDays ?? 0 },
       ...(action ? [{ key: "actions", label: "Actions", actions: true, cell: action }] : []),
     ]} />
 }

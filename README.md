@@ -282,6 +282,8 @@ Leave V2 builds on the existing Leave Types, Leave Balances, My Leave and Leave 
 
 Leave Types groups filing rules, entitlement and credit method, carryover and expiration, and employment eligibility in the existing editor.
 
+Leave Balances includes a preview and execution dialog for credit operations. The balance tables show posted expiration, the next credit expiry and available CTO.
+
 ## Scheduling
 
 Shift Definitions shows company shifts, paid and unpaid breaks, expected minutes and dated previews. Creating or editing shifts requires `scheduling.shifts.manage` in the write company.

@@ -10,6 +10,7 @@ export type Balance = BalanceKey & {
   employeeName: string; employeeNumber: string; leaveTypeName: string; leavePeriodName: string
   periodStartDate: string; periodEndDate: string; grantedDays: number; adjustedDays: number
   reservedDays: number; consumedDays: number; availableDays: number
+  expiredDays?: number; nextExpiry?: string | null; nextExpiringDays?: number; ctoAvailableDays?: number
 }
 type BalanceOptions = {
   employees: { id: string; name: string; employeeNumber: string }[]
@@ -22,6 +23,11 @@ type Entry = {
   overtimeSourceId?: string | null; expiresOn?: string | null
 }
 type BalanceChange = BalanceKey & { days: number; reason: string; idempotencyKey: string }
+export type CreditRun = {
+  operation: number; periodId: string; employeeIds: string[]; effectiveDate: string
+  days?: number; reason?: string; operationId: string
+}
+type CreditResult = { employeeId: string; employeeName: string; days: number; status: string }
 
 export const balanceApi = {
   mine: (company: string, signal: AbortSignal) =>
@@ -41,4 +47,6 @@ export const balanceApi = {
       { companyId, method: "DELETE" }),
   change: (companyId: string, kind: "grants" | "adjustments", body: BalanceChange) =>
     apiRequest<{ account: Balance; entry: Entry; replayed: boolean }>(root + "/" + kind, { companyId, body, method: "POST" }),
+  credits: (companyId: string, body: CreditRun, execute: boolean) =>
+    apiRequest<CreditResult[]>(root + "/credits/" + (execute ? "execute" : "preview"), { companyId, body, method: "POST" }),
 }
