@@ -1,13 +1,23 @@
 import { apiRequest } from "@/services/api-client"
 
 export type BreakInput = { startMinute: number; endMinute: number; isPaid: boolean }
+export type ShiftSegmentInput = { startDayOffset: number; startTime: string; endDayOffset: number; endTime: string }
 export type ShiftInput = {
   code: string; name: string; startTime: string; endTime: string; endDayOffset: number
   isActive: boolean; breaks: BreakInput[]; rowVersion?: string
+  description?: string; shiftType?: number; segments?: ShiftSegmentInput[]
 }
-export type Shift = ShiftInput & { id: string; revisionId: string; version: number; expectedMinutes: number }
+export type Shift = ShiftInput & {
+  id: string; revisionId: string; version: number; description: string; shiftType: number
+  grossMinutes: number; breakMinutes: number; unpaidBreakMinutes: number; expectedMinutes: number
+  segments: ShiftSegmentInput[]
+}
 type Interval = { start: string; end: string }
-export type ResolvedShift = { interval: Interval; unpaidBreaks: Interval[]; expectedMinutes: number; timeZoneId: string }
+export type ResolvedBreak = { interval: Interval; isPaid: boolean; isSegmentGap?: boolean }
+export type ResolvedShift = {
+  workDate?: string; interval: Interval; unpaidBreaks: Interval[]; breaks?: ResolvedBreak[]
+  expectedMinutes: number; timeZoneId: string
+}
 
 const root = "/api/scheduling/shifts"
 export const schedulingRead = (companyId: string, signal?: AbortSignal) => ({ companyId, companyIds: [companyId], signal })
