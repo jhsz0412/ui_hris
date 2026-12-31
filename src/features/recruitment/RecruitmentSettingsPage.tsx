@@ -26,7 +26,7 @@ export default function RecruitmentSettingsPage() {
   const canManage = usePermission("recruitment.settings.manage")
   const companyId = companies.length === 1 ? companies[0] : null
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Recruitment Settings" />
     {companyId ? <CompanySettings key={`${companyId}:${generation}`} companyId={companyId} canEdit={canManage && companyId === writeCompanyId} />
       : <Alert>Select one company to view its recruitment settings.</Alert>}

@@ -1,3 +1,5 @@
+import { SegmentedControl } from "@/components/ui/segmented-control"
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -18,15 +20,13 @@ export default function MyPerformancePage() {
   const generation = useCompanyGeneration()
   const writable = useWriteCompanyId()
   const [section, setSection] = useState<"evaluations" | "plans">("evaluations")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="My Performance" />
     {company ? <>
-      <div className="flex flex-wrap gap-2" aria-label="My Performance sections">
-        <Button variant={section === "evaluations" ? "default" : "outline"} aria-pressed={section === "evaluations"}
-          onClick={() => setSection("evaluations")}>My evaluations</Button>
-        <Button variant={section === "plans" ? "default" : "outline"} aria-pressed={section === "plans"}
-          onClick={() => setSection("plans")}>My improvement plans</Button>
-      </div>
+      <SegmentedControl label="My Performance sections" value={section} onChange={setSection} options={[
+        { value: "evaluations", label: "My evaluations" },
+        { value: "plans", label: "My improvement plans" },
+      ]} />
       {section === "evaluations" ? <MyAssignments key={company + ":" + generation} company={company} writable={company === writable} />
         : <ImprovementPlans key={company + ":" + generation} company={company} self writable={company === writable} />}
     </>
@@ -48,7 +48,7 @@ function MyAssignments({ company, writable }: { company: string; writable: boole
             "Under approval", "Finalized", "Released", "Acknowledged", "Completed"][row.status] },
           { key: "actions", label: "Actions", actions: true, cell: row =>
             <Button variant="outline" onClick={() => setSelected(row)}>Open evaluation</Button> },
-        ]} /> : <p className="p-4">No evaluations are assigned to your company employment.</p>}
+        ]} /> : <div className="p-4"><EmptyState title="No evaluations are assigned to your company employment." /></div>}
     </DirectorySurface>
     {selected && <Dialog title={selected.periodName} size="xl" onClose={() => setSelected(null)}>
       <OwnEvaluation key={selected.id} company={company} evaluation={selected.id} writable={writable} />
@@ -59,14 +59,11 @@ function MyAssignments({ company, writable }: { company: string; writable: boole
 function OwnEvaluation({ company, evaluation, writable }: { company: string; evaluation: string; writable: boolean }) {
   const [tab, setTab] = useState<"assessment" | "goals" | "results">("assessment")
   return <div className="space-y-4">
-    <div className="flex flex-wrap gap-2" aria-label="My evaluation sections">
-      <Button variant={tab === "assessment" ? "default" : "outline"} aria-pressed={tab === "assessment"}
-        onClick={() => setTab("assessment")}>Self-assessment</Button>
-      <Button variant={tab === "goals" ? "default" : "outline"} aria-pressed={tab === "goals"}
-        onClick={() => setTab("goals")}>Goals and KPIs</Button>
-      <Button variant={tab === "results" ? "default" : "outline"} aria-pressed={tab === "results"}
-        onClick={() => setTab("results")}>Released results</Button>
-    </div>
+    <SegmentedControl label="My evaluation sections" value={tab} onChange={setTab} options={[
+      { value: "assessment", label: "Self-assessment" },
+      { value: "goals", label: "Goals and KPIs" },
+      { value: "results", label: "Released results" },
+    ]} />
     {tab === "assessment" ? <SelfAssessmentPanel company={company} evaluation={evaluation} writable={writable} />
       : tab === "goals" ? <GoalsPanel company={company} evaluation={evaluation} self writable={writable} />
       : <ReleasedResultsPanel company={company} evaluation={evaluation} writable={writable} />}

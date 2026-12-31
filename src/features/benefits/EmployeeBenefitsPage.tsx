@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
@@ -40,7 +41,7 @@ export default function EmployeeBenefitsPage() {
   const readEntitlements = usePermission("benefits.entitlements.read")
   const manageEntitlements = usePermission("benefits.entitlements.manage")
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Employee Benefits"
       description="Manage employee enrollments, plan eligibility and statutory membership verification metadata." />
     {company ? <Workspace key={company + ":" + generation} company={company}
@@ -130,7 +131,7 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
             <div className="text-muted-foreground">Employee {row.employeePremiumAmount.toFixed(2)} · Employer {row.employerPremiumAmount.toFixed(2)}</div></> },
           { key: "actions", label: "Actions", actions: true, cell: row => <Button variant="outline"
             onClick={() => setDetailEnrollment(row)}>Open enrollment</Button> },
-        ]} /> : !enrollments.error && <p className="p-4">No benefit enrollments recorded.</p>}
+        ]} /> : !enrollments.error && <div className="p-4"><EmptyState title="No benefit enrollments recorded." /></div>}
     </DirectorySurface>}
     {readEntitlements && !coverageFilter && <EntitlementsSection company={company} enrollments={enrollments.data ?? []}
       manage={manageEntitlements} />}
@@ -151,7 +152,7 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
           { key: "status", label: "Status", cell: row => row.employmentStatusName || "—" },
           { key: "actions", label: "Actions", actions: true, cell: row => <Button variant="outline"
             onClick={() => setEligibilityEmployee(row)}>Check eligibility</Button> },
-        ]} /> : !employees.error && <p className="p-4">No employees in this company.</p>}
+        ]} /> : !employees.error && <div className="p-4"><EmptyState title="No employees in this company." /></div>}
     </DirectorySurface>}
     {readMemberships && !coverageFilter && <DirectorySurface title="Statutory memberships"
       summary="Metadata-only tracking linked to Organization government IDs. No contribution amounts or rates are calculated."
@@ -167,7 +168,7 @@ function Workspace({ company, readMemberships, manageMemberships, readEnrollment
           { key: "reference", label: "Registration reference", cell: row => row.registrationReference ?? "—" },
           { key: "actions", label: "Actions", actions: true, cell: row => manageMemberships && <Button variant="outline"
             onClick={() => setMembershipEditor(row)}>Edit membership</Button> },
-        ]} /> : !memberships.error && <p className="p-4">No statutory memberships recorded.</p>}
+        ]} /> : !memberships.error && <div className="p-4"><EmptyState title="No statutory memberships recorded." /></div>}
     </DirectorySurface>}
     {eligibilityEmployee && <Dialog title={"Eligible plans · " + eligibilityEmployee.fullName} size="lg"
       onClose={() => setEligibilityEmployee(null)}>

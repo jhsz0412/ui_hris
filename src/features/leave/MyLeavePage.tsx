@@ -1,3 +1,4 @@
+import { Pager } from "@/components/ui/pager"
 import { useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { CalendarDays } from "lucide-react"
@@ -154,10 +155,8 @@ function CompanyLeave({ company, generation, canWrite, canCancel, canReadBalance
     {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
     {canWrite && options.data && !canCreate && <Alert>Your account needs an active company employment to create a draft.</Alert>}
     <DirectorySurface title="Leave applications" toolbar={canCreate && <Button onClick={() => setEditing({})}>New draft</Button>}
-      footer={(offset > 0 || list.data?.length === pageSize) && <div className="flex justify-end gap-2">
-        <Button size="sm" variant="outline" disabled={!offset} onClick={() => setOffset(offset - pageSize)}>Previous</Button>
-        <Button size="sm" variant="outline" disabled={list.data?.length !== pageSize} onClick={() => setOffset(offset + pageSize)}>Next</Button>
-      </div>}>
+      footer={(offset > 0 || list.data?.length === pageSize) && <Pager canPrevious={!!offset} canNext={list.data?.length === pageSize}
+        onPrevious={() => setOffset(offset - pageSize)} onNext={() => setOffset(offset + pageSize)} />}>
       {list.isPending ? <p role="status" className="p-4">Loading leave applications…</p>
         : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
         : !list.data.length ? <EmptyState icon={<CalendarDays />} title="No leave applications" />
@@ -203,7 +202,7 @@ export default function MyLeavePage() {
   const manage = usePermission("leave.applications.manage")
   const cancel = usePermission("leave.applications.cancel")
   const canReadBalances = usePermission("leave.balances.read")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="My Leave" description="Prepare leave drafts and review the calculated days." />
     {company ? <CompanyLeave key={`${company}/${generation}`} company={company} generation={generation} canWrite={manage && company === writeCompany}
       canCancel={cancel && company === writeCompany} canReadBalances={canReadBalances} />

@@ -1,4 +1,6 @@
-import type { CSSProperties, ReactNode } from "react"
+import { useState, type CSSProperties, type ReactNode } from "react"
+import { ArrowDown, ArrowUp, ArrowUpDown } from "lucide-react"
+import { Select } from "@/components/ui/select"
 import { Badge } from "@/components/ui/badge"
 import { cn } from "@/lib/utils"
 
@@ -29,6 +31,8 @@ export type DirectoryColumn<T> = {
   width?: string
   primary?: boolean
   actions?: boolean
+  /** Makes the column sortable. Only for lists that are fully loaded, never one server page. */
+  sortValue?: (item: T) => string | number
 }
 
 /** A labelled list on small screens, with aligned columns when space permits. */
@@ -40,13 +44,47 @@ export function DirectoryRows<T extends { id: string }>({ rows, columns, label }
   const gridStyle = {
     "--directory-columns": columns.map(column => column.width ?? (column.primary ? "minmax(0,1fr)" : "8rem")).join(" "),
   } as CSSProperties
+  const [sort, setSort] = useState<{ key: string; descending: boolean }>()
+  const sortable = columns.filter(column => column.sortValue)
+  const sortColumn = sortable.find(column => column.key === sort?.key)
+  const ordered = sortColumn?.sortValue ? [...rows].sort((a, b) => {
+    const left = sortColumn.sortValue!(a)
+    const right = sortColumn.sortValue!(b)
+    const result = typeof left === "number" && typeof right === "number"
+      ? left - right : String(left).localeCompare(String(right), undefined, { numeric: true, sensitivity: "base" })
+    return sort?.descending ? -result : result
+  }) : rows
+  const toggle = (key: string) => setSort(current => current?.key !== key ? { key, descending: false }
+    : current.descending ? undefined : { key, descending: true })
 
   return <div style={gridStyle}>
-    <div aria-hidden="true" className="hidden gap-4 bg-muted/40 px-6 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground xl:grid xl:grid-cols-[var(--directory-columns)]">
-      {columns.map(column => <span key={column.key} className={column.actions ? "text-right" : undefined}>{column.label}</span>)}
+    {sortable.length > 0 && <div className="flex items-center gap-2 border-b border-border px-5 py-2 xl:hidden">
+      <Select aria-label={`Sort ${label}`} className="w-full sm:w-64" value={sort ? `${sort.key}:${sort.descending ? "desc" : "asc"}` : ""}
+        onChange={event => {
+          const [key, direction] = event.target.value.split(":")
+          setSort(key ? { key, descending: direction === "desc" } : undefined)
+        }}>
+        <option value="">Default order</option>
+        {sortable.flatMap(column => [
+          <option key={column.key + ":asc"} value={column.key + ":asc"}>{column.label} (ascending)</option>,
+          <option key={column.key + ":desc"} value={column.key + ":desc"}>{column.label} (descending)</option>,
+        ])}
+      </Select>
+    </div>}
+    <div aria-hidden={sortable.length ? undefined : true} className="hidden gap-4 bg-muted/40 px-6 py-3 text-xs font-semibold uppercase tracking-wide text-muted-foreground xl:grid xl:grid-cols-[var(--directory-columns)]">
+      {columns.map(column => {
+        if (!column.sortValue) return <span key={column.key} className={column.actions ? "text-right" : undefined}>{column.label}</span>
+        const active = sort?.key === column.key
+        const Icon = !active ? ArrowUpDown : sort.descending ? ArrowDown : ArrowUp
+        return <button key={column.key} type="button" onClick={() => toggle(column.key)}
+          aria-label={`Sort by ${column.label}${active ? `, sorted ${sort.descending ? "descending" : "ascending"}` : ""}`}
+          className="flex items-center gap-1 justify-self-start rounded-md text-xs font-semibold uppercase tracking-wide outline-none hover:text-foreground focus-visible:ring-3 focus-visible:ring-ring/50">
+          {column.label}<Icon className="size-3.5" aria-hidden="true"/>
+        </button>
+      })}
     </div>
     <ul aria-label={label} className="divide-y divide-border">
-      {rows.map(item => <li key={item.id} className="grid min-w-0 grid-cols-2 items-start gap-4 px-5 py-4 transition-colors hover:bg-surface-hover sm:px-6 xl:grid-cols-[var(--directory-columns)] xl:items-center">
+      {ordered.map(item => <li key={item.id} className="grid min-w-0 grid-cols-2 items-start gap-4 px-5 py-4 transition-colors hover:bg-surface-hover sm:px-6 xl:grid-cols-[var(--directory-columns)] xl:items-center">
         {columns.map(column => <div key={column.key} className={cn(
           "min-w-0 break-words text-sm text-foreground",
           column.primary && "col-span-2 xl:col-span-1",

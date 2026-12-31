@@ -49,7 +49,7 @@ export default function IncidentReportsPage() {
   })
 
   if (!companyId) {
-    return <div className="space-y-5"><PageHeader title="Incident Reports" />
+    return <div className="space-y-6"><PageHeader title="Incident Reports" />
       <Alert>Select a company in the company selector to view incident reports.</Alert></div>
   }
 
@@ -91,7 +91,7 @@ export default function IncidentReportsPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader title="Incident Reports"
         description="Create reports, manage participants and witnesses, attach evidence, and track assessment status."
         actions={canManage && <Button type="button" onClick={() => setForm("new")}><Plus /> New report</Button>} />

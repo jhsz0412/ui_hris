@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -41,7 +42,7 @@ export function EmployeeOvertimeHistory({ company, employee, condensed = false, 
             ? <Link className="text-primary underline" to={`/overtime/requests?${filter}&record=${row.id}`}>{row.workDate}</Link> : row.workDate },
           { key: "status", label: "Status", cell: row => requestStates[row.state] },
           { key: "minutes", label: "Requested minutes", cell: row => row.requestedMinutes },
-        ]} /> : <p className="p-4">No overtime request history.</p>}
+        ]} /> : <div className="p-4"><EmptyState title="No overtime request history." /></div>}
       </DirectorySurface>
       <DirectorySurface title="Verification and compensation">
         {item.actualWork.length ? <DirectoryRows label="Overtime verification and compensation history"
@@ -50,7 +51,7 @@ export function EmployeeOvertimeHistory({ company, employee, condensed = false, 
               ? <Link className="text-primary underline" to={`/overtime/verification?${filter}&record=${row.id}`}>{row.workDate}</Link> : row.workDate },
             { key: "approved", label: "Approved minutes", cell: row => row.approvedMinutes },
             { key: "progress", label: "Progress", cell: row => <MyOvertimeProgress entry={row} /> },
-          ]} /> : <p className="p-4">No actual overtime history.</p>}
+          ]} /> : <div className="p-4"><EmptyState title="No actual overtime history." /></div>}
       </DirectorySurface>
     </>}
   </section>

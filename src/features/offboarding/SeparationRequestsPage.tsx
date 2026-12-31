@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -19,7 +20,7 @@ export default function SeparationRequestsPage() {
   const generation = useCompanyGeneration()
   const write = useWriteCompanyId()
   const manage = usePermission("offboarding.requests.manage")
-  return <div className="space-y-5"><PageHeader title="Separation Requests" />
+  return <div className="space-y-6"><PageHeader title="Separation Requests" />
     {company ? <SeparationWorkspace key={company + ":" + generation} company={company} manage={manage && company === write} />
       : <Alert>Select one company to view its separation requests.</Alert>}
   </div>
@@ -54,7 +55,7 @@ export function SeparationWorkspace({ company, manage, self = false }: { company
       {manage && <Button onClick={() => setEditor("new")}>{self ? "New resignation request" : "New separation request"}</Button>}
     </div>}>
       {list.isPending ? <p role="status" className="p-4">Loading requests…</p> : list.error ?
-        <Alert variant="destructive">{list.error.message}</Alert> : rows.length === 0 ? <p className="p-4">No matching requests.</p> :
+        <Alert variant="destructive">{list.error.message}</Alert> : rows.length === 0 ? <div className="p-4"><EmptyState title="No matching requests." /></div> :
         <DirectoryRows label="Separation requests" rows={rows} columns={[
           { key: "employee", label: self ? "Requested" : "Employee", primary: true, cell: row =>
             <Button variant="link" onClick={() => setId(row.id)}>{self ? row.requested : row.employeeName ?? "Employee"}</Button> },

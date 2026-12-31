@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useRef, useState, type FormEvent, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -152,7 +153,7 @@ function CompanyBalances({ company, canWrite }: { company: string; canWrite: boo
           <Button variant="outline" size="sm" onClick={() => setEditor({ kind: "period", period })}>Edit</Button>
           <Button variant="outline" size="sm" onClick={() => setEditor({ kind: "delete", period })}>Delete</Button>
         </div> }] : []),
-      ]} /> : <p className="p-4">No leave periods.</p>}
+      ]} /> : <div className="p-4"><EmptyState title="No leave periods." /></div>}
     </DirectorySurface>
     <DirectorySurface title="Employee balances" toolbar={<div className="flex flex-wrap items-center gap-2">
       <SearchableSelect aria-label="Filter by employee" className="w-auto" value={employee}
@@ -174,7 +175,7 @@ function CompanyBalances({ company, canWrite }: { company: string; canWrite: boo
 
 export default function LeaveBalanceAdminPage() {
   const { company, writeCompany, generation } = useLeaveCompany()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Leave Balances" description="Manage leave periods, opening grants, adjustments, and ledger history." />
     {company ? <CompanyBalances key={`${company}/${generation}`} company={company} canWrite={writeCompany === company} />
       : <Alert>Select a company to administer leave balances.</Alert>}

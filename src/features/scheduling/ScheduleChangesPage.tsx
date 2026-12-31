@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -171,7 +172,7 @@ function CompanyChanges({ company, manage, cancel, override }: { company: string
       {override && options.data && <Button variant="outline" onClick={() => setEditor({ hr: true })}>Direct HR override</Button>}
     </div>}>
       {list.isPending ? <p className="p-4" role="status">Loading schedule changes…</p> : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
-        : !list.data.length ? <p className="p-4">No schedule changes.</p> : <DirectoryRows rows={list.data} label="Schedule changes" columns={[
+        : !list.data.length ? <div className="p-4"><EmptyState title="No schedule changes." /></div> : <DirectoryRows rows={list.data} label="Schedule changes" columns={[
           { key: "date", label: "Work date", primary: true, cell: row => row.workDate },
           { key: "approval", label: "Approval", cell: row => stateLabel(row.approvalStatus) },
           { key: "applied", label: "Schedule update", cell: row => stateLabel(row.applicationStatus) },
@@ -192,7 +193,7 @@ export default function ScheduleChangesPage() {
   const manage = usePermission("scheduling.changes.manage")
   const cancel = usePermission("scheduling.changes.cancel")
   const override = usePermission("scheduling.overrides.manage")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Change Schedule" description="Request a replacement shift or rest day for a future work date." />
     {company ? <CompanyChanges key={generation} company={company} manage={manage && writeCompany === company}
       cancel={cancel && writeCompany === company} override={override && writeCompany === company} />

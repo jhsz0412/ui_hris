@@ -1,3 +1,4 @@
+import { Pager } from "@/components/ui/pager"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -129,10 +130,8 @@ function Administration({ company, write }: { company: string; write: boolean })
       </Select>
       <label className="flex items-center gap-1 text-sm">From <Input type="date" value={filters.from} onChange={event => update("from", event.target.value)} /></label>
       <label className="flex items-center gap-1 text-sm">To <Input type="date" value={filters.to} onChange={event => update("to", event.target.value)} /></label>
-    </div>} footer={(offset > 0 || list.data?.length === pageSize) && <div className="flex justify-end gap-2">
-      <Button size="sm" variant="outline" disabled={!offset} onClick={() => setOffset(offset - pageSize)}>Previous</Button>
-      <Button size="sm" variant="outline" disabled={list.data?.length !== pageSize} onClick={() => setOffset(offset + pageSize)}>Next</Button>
-    </div>}>
+    </div>} footer={(offset > 0 || list.data?.length === pageSize) && <Pager canPrevious={!!offset} canNext={list.data?.length === pageSize}
+      onPrevious={() => setOffset(offset - pageSize)} onNext={() => setOffset(offset + pageSize)} />}>
       {filters.from && filters.to && filters.from > filters.to ? <Alert variant="destructive">The end date must be on or after the start date.</Alert>
         : list.isPending ? <p role="status" className="p-4">Loading leave applications…</p>
         : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
@@ -151,7 +150,7 @@ function Administration({ company, write }: { company: string; write: boolean })
 
 export default function LeaveAdministrationPage() {
   const { company, writeCompany, generation } = useLeaveCompany()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Leave Administration" description="Review company applications, approval progress, and cancellation history." />
     {company ? <Administration key={`${company}/${generation}`} company={company} write={writeCompany === company} />
       : <Alert>Select a company to review its leave applications.</Alert>}

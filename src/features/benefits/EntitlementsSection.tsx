@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -31,7 +32,7 @@ export function EntitlementsSection({ company, enrollments, manage }: {
       ? <Button onClick={() => setCreating(true)}>New entitlement</Button> : undefined}>
     {query.error && <Alert variant="destructive">{query.error.message}</Alert>}
     {query.isPending && <p className="p-4" role="status">Loading entitlements…</p>}
-    {query.data?.length === 0 && <p className="p-4">No entitlements recorded.</p>}
+    {query.data?.length === 0 && <div className="p-4"><EmptyState title="No entitlements recorded." /></div>}
     {!!query.data?.length && <DirectoryRows label="Benefit entitlements" rows={query.data} columns={[
       { key: "employee", label: "Employee", primary: true, cell: row => row.employeeName },
       { key: "plan", label: "Entitlement", cell: row => <>{row.name}<div className="text-muted-foreground">

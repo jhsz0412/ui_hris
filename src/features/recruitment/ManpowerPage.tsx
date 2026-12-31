@@ -1,3 +1,4 @@
+import { Pager } from "@/components/ui/pager"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -30,7 +31,7 @@ export default function ManpowerPage() {
   const manage = usePermission("recruitment.manpower.manage")
   const company = companies.length === 1 ? companies[0] : null
   const title = mine ? "My Manpower Requests" : "Manage Manpower Requests"
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={title} />
     {company ? <ManpowerWorkspace key={`${generation}:${mine}`} company={company} mine={mine} canEdit={company === writeId && (mine || manage)} />
       : <Alert>Select one company to view manpower requests.</Alert>}
@@ -58,11 +59,8 @@ function ManpowerWorkspace({ company, mine, canEdit }: { company: string; mine: 
           { key: "target", label: "Target date", cell: item => item.targetHiringDate },
           { key: "status", label: "Status", cell: item => <Badge variant="outline">{statusName(item.status)}</Badge> },
         ]} /> : <EmptyState icon={<FileText />} title="No manpower requests" />}
-      {(page > 0 || list.data?.length === pageSize) && <nav aria-label="Manpower request pages" className="flex items-center justify-between gap-3 p-4">
-        <Button type="button" variant="outline" disabled={page === 0} onClick={() => setPage(page - 1)}>Previous</Button>
-        <span>Page {page + 1}</span>
-        <Button type="button" variant="outline" disabled={list.data?.length !== pageSize} onClick={() => setPage(page + 1)}>Next</Button>
-      </nav>}
+      {(page > 0 || list.data?.length === pageSize) && <Pager label="Manpower request pages" className="border-t border-border p-4"
+        canPrevious={page > 0} canNext={list.data?.length === pageSize} onPrevious={() => setPage(page - 1)} onNext={() => setPage(page + 1)}>Page {page + 1}</Pager>}
     </DirectorySurface>
     {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
     {selected && !editor && <RequestDetail key={selected} id={selected} api={api} queryKey={key} options={options.data}

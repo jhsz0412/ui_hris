@@ -21,7 +21,7 @@ export default function JobOffersPage() {
   const generation = useCompanyGeneration()
   const writeCompany = useWriteCompanyId()
   const canManage = usePermission("recruitment.offers.manage")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Job Offers" description="Prepare, approve, issue, and track offers from approved final selections." />
     {company ? <Workspace key={`${company}:${generation}`} company={company}
       canManage={canManage && company === writeCompany} /> : <Alert>Select one company to manage offers.</Alert>}

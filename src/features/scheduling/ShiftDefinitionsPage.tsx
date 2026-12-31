@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -536,7 +537,7 @@ function CompanyShifts({ company, write }: { company: string; write: boolean }) 
     <DirectorySurface title="Company shifts" toolbar={write && <Button onClick={() => setEditor("new")}>New shift</Button>}>
       {list.isPending ? <p className="p-4" role="status">Loading shifts…</p>
         : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
-        : !list.data.length ? <p className="p-4">No shifts configured.</p>
+        : !list.data.length ? <div className="p-4"><EmptyState title="No shifts configured." /></div>
         : <DirectoryRows label="Shifts" rows={list.data} columns={[
           { key: "name", label: "Shift", primary: true, cell: row => row.name },
           { key: "code", label: "Code", cell: row => row.code },
@@ -559,7 +560,7 @@ function CompanyShifts({ company, write }: { company: string; write: boolean }) 
 export default function ShiftDefinitionsPage() {
   const { company, writeCompany, generation } = useSchedulingCompany()
   const manage = usePermission("scheduling.shifts.manage")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Shift Definitions" description="Configure company shift times, segments and breaks." />
     {company ? <CompanyShifts key={generation} company={company} write={manage && writeCompany === company} />
       : <Alert>Select a company to view its shifts.</Alert>}

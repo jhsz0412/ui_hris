@@ -50,7 +50,7 @@ export default function DisciplinaryCasesPage() {
   })
 
   if (!companyId) {
-    return <div className="space-y-5"><PageHeader title="Disciplinary Cases" />
+    return <div className="space-y-6"><PageHeader title="Disciplinary Cases" />
       <Alert>Select a company in the company selector to view disciplinary cases.</Alert></div>
   }
 
@@ -80,7 +80,7 @@ export default function DisciplinaryCasesPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader title="Disciplinary Cases"
         description="Manage confidential respondent proceedings, linked incidents, assignments and timelines."
         actions={canManage && <Button type="button" onClick={() => setForm("new")}><Plus /> New case</Button>} />

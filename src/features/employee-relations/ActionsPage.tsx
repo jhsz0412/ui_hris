@@ -28,7 +28,7 @@ export default function ActionsPage() {
     enabled: Boolean(companyId),
     queryFn: ({ signal }) => actionsApi.list(companyId!, signal),
   })
-  if (!companyId) return <div className="space-y-5"><PageHeader title="Disciplinary Actions" /><Alert>Select a company to view actions.</Alert></div>
+  if (!companyId) return <div className="space-y-6"><PageHeader title="Disciplinary Actions" /><Alert>Select a company to view actions.</Alert></div>
 
   async function execute(item: DisciplinaryAction, status: "Scheduled" | "Executed" | "Failed" | "Cancelled", notes: string) {
     setBusy(true); setError("")
@@ -38,7 +38,7 @@ export default function ActionsPage() {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader title="Disciplinary Actions" description="Manage approved action records and execution tracking."
         actions={canManage && <Button type="button" onClick={() => setForm(true)}>New action</Button>} />
       {error && <Alert variant="destructive">{error}</Alert>}

@@ -223,17 +223,17 @@ export default function PositionsPanel() {
             `${positions.length} ${positions.length === 1 ? "position" : "positions"} · ${activeCount} active${inactiveCount ? ` · ${inactiveCount} inactive` : ""}`}
           toolbar={<>
             <SearchInput className="w-full min-w-0 sm:w-64" label="Search positions"
-              placeholder="Search positions" value={search} onChange={setSearch} inputClassName="h-9"/>
-            <Select aria-label="Filter positions by status" className="h-9 w-full sm:w-36"
+              placeholder="Search positions" value={search} onChange={setSearch}/>
+            <Select aria-label="Filter positions by status" className="w-full sm:w-36"
               value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
               <option value="all">All statuses</option>
               <option value="active">Active only</option>
               <option value="inactive">Inactive only</option>
             </Select>
-            <SearchableSelect aria-label="Filter by job level" className="w-full sm:w-40" inputClassName="h-9"
+            <SearchableSelect aria-label="Filter by job level" className="w-full sm:w-40"
               value={levelFilter} onValueChange={level => setLevelFilter(level || "all")}
               options={[{ value: "all", label: "All job levels" }, ...levelOptions.map(level => ({ value: level, label: level }))]} />
-            <SearchableSelect aria-label="Filter by job classification" className="w-full sm:w-48" inputClassName="h-9"
+            <SearchableSelect aria-label="Filter by job classification" className="w-full sm:w-48"
               value={classificationFilter} onValueChange={classification => setClassificationFilter(classification || "all")}
               options={[{ value: "all", label: "All classifications" }, ...classificationOptions.map(value => ({ value, label: value }))]} />
           </>}>

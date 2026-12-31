@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -15,7 +16,7 @@ export default function MyOvertimePage() {
   const generation = useCompanyGeneration()
   const write = useWriteCompanyId()
   const files = usePermission("employees.documents.self.read")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="My Overtime" description="File overtime and track approval, verified hours, and compensation." />
     {company ? <div className="space-y-5" key={`${company}:${generation}`}>
       {files && <Link className="text-sm text-primary underline" to="/organization/me">Open my Employee Files</Link>}
@@ -36,6 +37,6 @@ function RecentOvertime({ company }: { company: string }) {
             { key: "date", label: "Work date", primary: true, cell: entry => entry.workDate },
             { key: "minutes", label: "Approved minutes", cell: entry => entry.approvedMinutes },
             { key: "history", label: "Progress", cell: entry => <MyOvertimeProgress entry={entry} /> },
-          ]} /> : <p className="p-4">No actual overtime records.</p>}
+          ]} /> : <div className="p-4"><EmptyState title="No actual overtime records." /></div>}
   </DirectorySurface>
 }

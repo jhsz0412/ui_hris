@@ -25,7 +25,7 @@ export default function CandidateSelectionsPage() {
   const writeCompanyId = useWriteCompanyId()
   const canManage = usePermission("recruitment.selections.manage")
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Final Candidate Selection" />
     {companyId ? <Workspace key={`${companyId}:${generation}`} companyId={companyId}
       canManage={canManage && companyId === writeCompanyId} />

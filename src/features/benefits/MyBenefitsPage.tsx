@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -19,7 +20,7 @@ const number = new Intl.NumberFormat(undefined, { maximumFractionDigits: 2 })
 export default function MyBenefitsPage() {
   const ids = useCompanyIds()
   const generation = useCompanyGeneration()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="My Benefits" description="View coverage, balances and requests for your selected employment." />
     {ids.length === 1 ? <Workspace key={ids[0] + ":" + generation} company={ids[0]} />
       : <Alert>Select one company to view your benefits.</Alert>}
@@ -70,7 +71,7 @@ function Workspace({ company }: { company: string }) {
           {row.plan.definition.description && <p className="text-sm text-muted-foreground">{row.plan.definition.description}</p>}
           {row.eligibility.earliestCoverageDate && <p className="text-sm">Coverage from {row.eligibility.earliestCoverageDate}</p>}
         </li>)}
-      </ul> : <p className="p-4">There are no eligible published plans for this employment.</p>}
+      </ul> : <div className="p-4"><EmptyState title="There are no eligible published plans for this employment." /></div>}
     </DirectorySurface>
     <DirectorySurface title="Your entitlements">
       {mine.entitlements.length ? <DirectoryRows label="Your benefit balances" rows={mine.entitlements} columns={[
@@ -88,7 +89,7 @@ function Workspace({ company }: { company: string }) {
         { key: "status", label: "Verification", cell: row =>
           <Badge variant="muted">{VERIFICATION_STATUSES[row.verificationStatus]}</Badge> },
         { key: "reference", label: "Masked ID", cell: row => row.governmentIdMasked ?? "—" },
-      ]} /> : <p className="p-4">No statutory verification records are available.</p>}
+      ]} /> : <div className="p-4"><EmptyState title="No statutory verification records are available." /></div>}
     </DirectorySurface>
     <DirectorySurface title="Your requests" summary={pending.length ? pending.length + " awaiting approval" : undefined}
       toolbar={<div className="flex items-center gap-3">

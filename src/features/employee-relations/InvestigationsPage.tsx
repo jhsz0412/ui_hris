@@ -33,12 +33,12 @@ export default function InvestigationsPage() {
   })
 
   if (!companyId) {
-    return <div className="space-y-5"><PageHeader title="Investigations" />
+    return <div className="space-y-6"><PageHeader title="Investigations" />
       <Alert>Select a company in the company selector to view investigations.</Alert></div>
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader title="Investigations" description="Manage investigator assignments, interviews, findings and evidence."
         actions={canManage && <Button type="button" onClick={() => setForm(true)}>New investigation</Button>} />
       <DirectorySurface title="Investigation Records">

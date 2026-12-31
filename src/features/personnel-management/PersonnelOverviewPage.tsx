@@ -121,7 +121,7 @@ export default function PersonnelOverviewPage() {
                   { key: "remaining", label: "Remaining", cell: item => `${item.daysRemaining} days` },
                 ]}
               />
-            ) : <p className="p-5 text-sm text-muted-foreground">No contracts expire in this window.</p>}
+            ) : <div className="p-4"><EmptyState title="No contracts expire in this window." /></div>}
       </DirectorySurface>
 
       <div className="grid gap-6 xl:grid-cols-2">

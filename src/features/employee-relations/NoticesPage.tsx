@@ -41,7 +41,7 @@ export default function NoticesPage({ my = false }: { my?: boolean }) {
   })
 
   if (!companyId) {
-    return <div className="space-y-5"><PageHeader title={my ? "My Notices" : "Notice to Explain"} />
+    return <div className="space-y-6"><PageHeader title={my ? "My Notices" : "Notice to Explain"} />
       <Alert>Select a company in the company selector to view notices.</Alert></div>
   }
 
@@ -86,7 +86,7 @@ export default function NoticesPage({ my = false }: { my?: boolean }) {
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader title={my ? "My Notices" : "Notice to Explain"}
         description={my ? "Review released notices and submit your explanation." : "Manage Notice to Explain issuance, service and employee responses."}
         actions={!my && canManage && <Button type="button" onClick={() => setForm("new")}><Plus /> New notice</Button>} />

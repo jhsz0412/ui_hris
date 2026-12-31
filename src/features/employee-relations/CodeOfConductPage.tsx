@@ -53,7 +53,7 @@ export default function CodeOfConductPage() {
   })
 
   if (!companyId) {
-    return <div className="space-y-5"><PageHeader title="Code of Conduct" />
+    return <div className="space-y-6"><PageHeader title="Code of Conduct" />
       <Alert>Select a company in the company selector to view or manage Code of Conduct policies.</Alert></div>
   }
 
@@ -84,7 +84,7 @@ export default function CodeOfConductPage() {
     [item.code, item.name, item.description ?? ""].some(value => value.toLowerCase().includes(term)))
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader title="Code of Conduct"
         description="Manage policy versions, violation categories, offenses and recommended sanctions."
         actions={canManage && (

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface, DirectoryState } from "@/components/directory/DirectorySurface"
@@ -38,7 +39,7 @@ export default function PlansPage() {
   const employeesRead = usePermission("benefits.employees.read")
   const employeesManage = usePermission("benefits.employees.manage")
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Benefit Plans" description="Configure company benefit categories, types, plans and published revisions." />
     {company ? <Workspace key={company + ":" + generation} company={company} manage={manage && company === writable}
       employeesRead={employeesRead} employeesManage={employeesManage && company === writable} />
@@ -80,7 +81,7 @@ function Workspace({ company, manage, employeesRead, employeesManage }: {
     <DirectorySurface title="Benefit plans" toolbar={manage && <Button onClick={() => setEditor({ kind: "plan" })}>New plan</Button>}>
       {plans.isPending ? <p role="status" className="p-4">Loading benefit plans…</p>
         : plans.data?.length ? <DirectoryRows label="Benefit plans" rows={plans.data} columns={[
-          { key: "name", label: "Plan", primary: true, cell: row => <>{row.definition.name}<div className="text-muted-foreground">{row.code}</div></> },
+          { key: "name", label: "Plan", sortValue: row => row.definition.name, primary: true, cell: row => <>{row.definition.name}<div className="text-muted-foreground">{row.code}</div></> },
           { key: "category", label: "Category", cell: row => categories.find(x => x.id === row.definition.categoryId)?.name ?? "—" },
           { key: "type", label: "Benefit type", cell: row => types.find(x => x.id === row.definition.benefitTypeId)?.name ?? "—" },
           { key: "provider", label: "Provider", cell: row => providers.find(x => x.id === row.definition.providerId)?.name ?? "—" },
@@ -97,29 +98,29 @@ function Workspace({ company, manage, employeesRead, employeesManage }: {
             {manage && row.status !== 3 && <Button variant="outline" disabled={status.isPending}
               onClick={() => status.mutate({ plan: row, action: "deactivate" })}>Deactivate</Button>}
           </div> },
-        ]} /> : !plans.error && <p className="p-4">No benefit plans.</p>}
+        ]} /> : !plans.error && <div className="p-4"><EmptyState title="No benefit plans." /></div>}
     </DirectorySurface>
     <DirectorySurface title="Benefit categories" toolbar={manage && <Button onClick={() => setEditor({ kind: "category" })}>New category</Button>}>
       {options.isPending ? <p role="status" className="p-4">Loading benefit categories…</p>
         : categories.length ? <DirectoryRows label="Benefit categories" rows={categories} columns={[
-          { key: "name", label: "Category", primary: true, cell: row => row.name },
+          { key: "name", label: "Category", sortValue: row => row.name, primary: true, cell: row => row.name },
           { key: "code", label: "Code", cell: row => row.code },
           { key: "order", label: "Sort order", cell: row => row.sortOrder },
           { key: "active", label: "Active", cell: row => <DirectoryState active={row.isActive} /> },
           { key: "actions", label: "Actions", actions: true, cell: row => manage && <Button variant="outline"
             onClick={() => setEditor({ kind: "category", record: row })}>Edit</Button> },
-        ]} /> : !options.error && <p className="p-4">No benefit categories.</p>}
+        ]} /> : !options.error && <div className="p-4"><EmptyState title="No benefit categories." /></div>}
     </DirectorySurface>
     <DirectorySurface title="Benefit types" toolbar={manage && <Button onClick={() => setEditor({ kind: "type" })}>New type</Button>}>
       {options.isPending ? <p role="status" className="p-4">Loading benefit types…</p>
         : types.length ? <DirectoryRows label="Benefit types" rows={types} columns={[
-          { key: "name", label: "Type", primary: true, cell: row => row.name },
+          { key: "name", label: "Type", sortValue: row => row.name, primary: true, cell: row => row.name },
           { key: "code", label: "Code", cell: row => row.code },
           { key: "method", label: "Administration method", cell: row => ADMINISTRATION_METHODS[row.administrationMethod] },
           { key: "active", label: "Active", cell: row => <DirectoryState active={row.isActive} /> },
           { key: "actions", label: "Actions", actions: true, cell: row => manage && <Button variant="outline"
             onClick={() => setEditor({ kind: "type", record: row })}>Edit</Button> },
-        ]} /> : !options.error && <p className="p-4">No benefit types.</p>}
+        ]} /> : !options.error && <div className="p-4"><EmptyState title="No benefit types." /></div>}
     </DirectorySurface>
     {editor?.kind === "plan" && <Dialog title={editor.record?.definition.name ?? "New benefit plan"} size="xl" onClose={() => setEditor(null)}>
       {options.error ? <Alert variant="destructive">{options.error.message}</Alert>

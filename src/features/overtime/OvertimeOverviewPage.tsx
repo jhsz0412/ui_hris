@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { keepPreviousData, useQuery } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -23,7 +24,7 @@ export default function OvertimeOverviewPage() {
   const companies = useCompanyIds()
   const company = companies.length === 1 ? companies[0] : undefined
   const generation = useCompanyGeneration()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Overtime Overview" description="Review overtime volume, approvals, verification, and compensation by work period." />
     {company ? <Overview key={`${company}:${generation}`} company={company} /> : <Alert>Select one company to view overtime totals.</Alert>}
   </div>
@@ -101,7 +102,7 @@ function Overview({ company }: { company: string }) {
             ? <Link className="text-primary underline" to={drilldown("requests", { employee: row.key })}>{row.label}</Link> : row.label },
           ...measures.map(measure => ({ key: measure.key, label: measure.label,
             cell: (row: (typeof data)[typeof group][number]) => number.format(row[measure.key]) })),
-        ]} /> : <p className="p-4">No matching records.</p>}
+        ]} /> : <div className="p-4"><EmptyState title="No matching records." /></div>}
       </DirectorySurface>
     </>}
   </>

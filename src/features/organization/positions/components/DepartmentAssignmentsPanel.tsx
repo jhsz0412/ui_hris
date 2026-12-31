@@ -235,14 +235,14 @@ export default function DepartmentAssignmentsPanel() {
             `${assignments.length} ${assignments.length === 1 ? "assignment" : "assignments"} · ${activeCount} active${inactiveCount ? ` · ${inactiveCount} inactive` : ""}`}
           toolbar={<>
             <SearchInput className="w-full min-w-0 sm:w-64" label="Search department assignments"
-              placeholder="Search assignments" value={search} onChange={setSearch} inputClassName="h-9"/>
-            <Select aria-label="Filter assignments by status" className="h-9 w-full sm:w-36"
+              placeholder="Search assignments" value={search} onChange={setSearch}/>
+            <Select aria-label="Filter assignments by status" className="w-full sm:w-36"
               value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
               <option value="all">All statuses</option>
               <option value="active">Active only</option>
               <option value="inactive">Inactive only</option>
             </Select>
-            <SearchableSelect aria-label="Filter assignments by department" className="w-full sm:w-56" inputClassName="h-9"
+            <SearchableSelect aria-label="Filter assignments by department" className="w-full sm:w-56"
               value={departmentFilter} onValueChange={nextValue => setDepartmentFilter(nextValue || "all")}
               options={[
                 { value: "all", label: "All departments" },

@@ -27,7 +27,7 @@ export default function JobPostingsPage() {
   const generation = useCompanyGeneration()
   const manage = usePermission("recruitment.postings.manage")
   const company = companies.length === 1 ? companies[0] : null
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Job Postings" />
     {company ? <PostingWorkspace key={generation} company={company} canEdit={manage && company === writeCompany} />
       : <Alert>Select one company to view its job postings.</Alert>}

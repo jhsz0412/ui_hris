@@ -1,3 +1,4 @@
+import { DataTable } from "@/features/organization/employees/components/profile/ProfileShared"
 import { useState } from "react"
 import { Pencil, Plus, Trash2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
@@ -155,47 +156,6 @@ function licenseNotice(licenses: EmployeeLicense[]): string {
     parts.push(`${expiringSoon} ${expiringSoon === 1 ? "license is" : "licenses are"} expiring within 30 days`)
   }
   return `License expiration notice: ${parts.join("; ")}.`
-}
-
-type DataTableColumn<T> = {
-  header: string
-  render: (row: T) => React.ReactNode
-  className?: string
-}
-
-function DataTable<T extends { id: string }>({ label, columns, rows, actions }: {
-  label: string
-  columns: DataTableColumn<T>[]
-  rows: T[]
-  actions?: (row: T) => React.ReactNode
-}) {
-  return <div className="overflow-x-auto rounded-lg border border-border bg-card">
-    <table className="w-full border-collapse text-left text-sm" aria-label={label}>
-      <thead>
-        <tr className="border-b border-border bg-muted/40">
-          {columns.map(column => <th key={column.header} scope="col"
-            className="whitespace-nowrap px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {column.header}
-          </th>)}
-          {actions && <th scope="col"
-            className="whitespace-nowrap px-3 py-2 text-right text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Actions
-          </th>}
-        </tr>
-      </thead>
-      <tbody className="divide-y divide-border">
-        {rows.map(row => <tr key={row.id} className="align-top">
-          {columns.map(column => <td key={column.header}
-            className={`px-3 py-2 text-foreground ${column.className ?? ""}`}>
-            {column.render(row)}
-          </td>)}
-          {actions && <td className="whitespace-nowrap px-3 py-2 text-right">
-            <div className="flex justify-end gap-1.5">{actions(row)}</div>
-          </td>}
-        </tr>)}
-      </tbody>
-    </table>
-  </div>
 }
 
 function ProfileDetail({ label, children }: { label: string; children: React.ReactNode }) {

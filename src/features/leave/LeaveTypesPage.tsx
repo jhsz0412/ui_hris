@@ -408,7 +408,7 @@ function CompanyLeaveTypes({ companyId }: { companyId: string }) {
     }
   }
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={title} description={companyName
       ? "Configure leave policies, eligibility and request rules for " + companyName + "."
       : "Configure company leave policies and eligibility."} actions={canManage && <Button type="button"
@@ -474,7 +474,7 @@ export default function LeaveTypesPage() {
   const generation = useCompanyGeneration()
   const companyId = companies.length === 1 ? companies[0] : writeCompany
   if (companyId && companies.includes(companyId)) return <CompanyLeaveTypes key={generation} companyId={companyId} />
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={title} />
     <Alert>Select a company in the company selector to view or manage its leave policies.</Alert>
   </div>

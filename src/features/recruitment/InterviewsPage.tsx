@@ -38,7 +38,7 @@ function InterviewsPageContent({ mine }: { mine: boolean }) {
   const canWrite = usePermission("recruitment.interviews.manage")
   const canEvaluate = usePermission("recruitment.interviews.own")
   const writeCompany = useWriteCompanyId()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={mine ? "My Interviews" : "Interviews"}
       description={mine ? "Review assigned interviews and submit your independent scorecards." : "Schedule interviews, track attendance, and review authorized evaluations."} />
     {company

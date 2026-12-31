@@ -1,6 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { DirectoryRows } from "@/components/directory/DirectorySurface"
 import { ErrorState } from "./error-state"
 import { LoadingState } from "./loading-state"
 import { Pager } from "./pager"
@@ -41,5 +42,17 @@ describe("shared states and controls", () => {
     render(<Toaster/>)
     act(() => { toast.success("Record saved") })
     expect((await screen.findAllByText("Record saved")).length).toBeGreaterThan(0)
+  })
+
+  it("sorts directory rows ascending, descending, then restores the original order", () => {
+    render(<DirectoryRows label="Records" rows={[{ id: "1", name: "Beta" }, { id: "2", name: "Alpha" }, { id: "3", name: "Gamma" }]}
+      columns={[{ key: "name", label: "Name", primary: true, cell: row => row.name, sortValue: row => row.name }]}/>)
+    const names = () => screen.getAllByRole("listitem").map(item => item.textContent)
+    fireEvent.click(screen.getByRole("button", { name: "Sort by Name" }))
+    expect(names()).toEqual(["Alpha", "Beta", "Gamma"])
+    fireEvent.click(screen.getByRole("button", { name: "Sort by Name, sorted ascending" }))
+    expect(names()).toEqual(["Gamma", "Beta", "Alpha"])
+    fireEvent.click(screen.getByRole("button", { name: "Sort by Name, sorted descending" }))
+    expect(names()).toEqual(["Beta", "Alpha", "Gamma"])
   })
 })

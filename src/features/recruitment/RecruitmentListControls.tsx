@@ -1,5 +1,5 @@
+import { Pager } from "@/components/ui/pager"
 import { SearchableSelect } from "@/components/ui/searchable-select"
-import { Button } from "@/components/ui/button"
 import { FormField } from "@/components/ui/form-field"
 import type { Option } from "./manpower-api"
 
@@ -7,11 +7,8 @@ export function RecruitmentPages({ page, size, canAdvance, onChange }: {
   page: number; size: number; canAdvance: boolean; onChange: (page: number) => void
 }) {
   if (page === 0 && !canAdvance) return null
-  return <nav aria-label="Pages" className="flex items-center justify-between gap-3 p-4 text-sm">
-    <Button variant="outline" type="button" disabled={page === 0} onClick={() => onChange(page - 1)}>Previous</Button>
-    <span aria-live="polite">Page {page + 1} · {size} items per page</span>
-    <Button variant="outline" type="button" disabled={!canAdvance} onClick={() => onChange(page + 1)}>Next</Button>
-  </nav>
+  return <Pager className="p-4" canPrevious={page > 0} canNext={canAdvance}
+    onPrevious={() => onChange(page - 1)} onNext={() => onChange(page + 1)}>Page {page + 1} · {size} items per page</Pager>
 }
 
 export function RecruitmentChoice({ id, label, value, options, change, optional }: {

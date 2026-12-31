@@ -208,12 +208,12 @@ export default function EmploymentStatusesPanel() {
           summary={hasFilters ? `${visible.length} of ${statuses.length} shown` : `${statuses.length} statuses · ${activeCount} active${inactiveCount ? ` · ${inactiveCount} inactive` : ""}`}
           toolbar={<>
             <SearchInput className="w-full sm:w-64" label="Search employment statuses"
-              placeholder="Search statuses" value={search} onChange={setSearch} inputClassName="h-9"/>
-            <Select aria-label="Filter employment statuses by status" className="h-9 w-full sm:w-36"
+              placeholder="Search statuses" value={search} onChange={setSearch}/>
+            <Select aria-label="Filter employment statuses by status" className="w-full sm:w-36"
               value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
               <option value="all">All statuses</option><option value="active">Active only</option><option value="inactive">Inactive only</option>
             </Select>
-            <Select aria-label="Filter employment statuses by access" className="h-9 w-full sm:w-40"
+            <Select aria-label="Filter employment statuses by access" className="w-full sm:w-40"
               value={accessFilter} onChange={event => setAccessFilter(event.target.value as AccessFilter)}>
               <option value="all">All access rules</option><option value="access">Allows access</option><option value="no-access">No access</option>
             </Select>

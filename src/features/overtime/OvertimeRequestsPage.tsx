@@ -1,3 +1,5 @@
+import { Pager } from "@/components/ui/pager"
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
@@ -20,7 +22,7 @@ export default function OvertimeRequestsPage() {
   const generation = useCompanyGeneration()
   const manage = usePermission("overtime.requests.manage")
   const review = usePermission("overtime.requests.review")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Overtime Requests" description="File overtime, review schedule context, and track requests." />
     {company ? <RequestsWorkspace key={`${company}:${generation}`} company={company} manage={manage && writable === company}
       review={review && writable === company} />
@@ -82,11 +84,9 @@ export function RequestsWorkspace({ company, manage, review = false, self = fals
             { key: "minutes", label: "Requested minutes", cell: row => row.requestedMinutes },
             { key: "open", label: "Actions", actions: true, cell: row => <Button variant="outline"
               onClick={() => { setSelected(row.id); setEditing(false) }}>View request</Button> },
-          ]} /> : <p className="p-4">No overtime requests.</p>}
-      {(offset > 0 || list.data?.length === 50) && <div className="flex gap-2 p-4">
-        <Button variant="outline" disabled={offset === 0} onClick={() => setOffset(value => value - 50)}>Previous</Button>
-        <Button variant="outline" disabled={list.data?.length !== 50} onClick={() => setOffset(value => value + 50)}>Next</Button>
-      </div>}
+          ]} /> : <div className="p-4"><EmptyState title="No overtime requests." /></div>}
+      {(offset > 0 || list.data?.length === 50) && <Pager className="border-t border-border p-4" canPrevious={offset > 0} canNext={list.data?.length === 50}
+        onPrevious={() => setOffset(value => value - 50)} onNext={() => setOffset(value => value + 50)} />}
     </DirectorySurface>
     {selected !== undefined && <Dialog size="lg" title={editing ? "Overtime application" : "Overtime request"}
       onClose={() => { setSelected(undefined); setEditing(false) }}>

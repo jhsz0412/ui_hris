@@ -1,3 +1,4 @@
+import { Table } from "@/components/ui/table"
 import { Pencil, Plus, Trash2 } from "lucide-react"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -38,32 +39,23 @@ export function DataTable<T extends { id: string }>({ label, columns, rows, acti
   rows: T[]
   actions?: (row: T) => React.ReactNode
 }) {
-  return <div className="overflow-x-auto rounded-lg border border-border bg-card">
-    <table className="w-full border-collapse text-left text-sm" aria-label={label}>
+  return <div className="overflow-hidden rounded-lg border border-border bg-card">
+    <Table label={label}>
       <thead>
-        <tr className="border-b border-border bg-muted/40">
-          {columns.map(column => <th key={column.header} scope="col"
-            className="whitespace-nowrap px-3 py-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            {column.header}
-          </th>)}
-          {actions && <th scope="col"
-            className="whitespace-nowrap px-3 py-2 text-right text-xs font-medium uppercase tracking-wide text-muted-foreground">
-            Actions
-          </th>}
+        <tr>
+          {columns.map(column => <th key={column.header} scope="col" className="whitespace-nowrap">{column.header}</th>)}
+          {actions && <th scope="col" className="whitespace-nowrap text-right">Actions</th>}
         </tr>
       </thead>
-      <tbody className="divide-y divide-border">
-        {rows.map(row => <tr key={row.id} className="align-top">
-          {columns.map(column => <td key={column.header}
-            className={`px-3 py-2 text-foreground ${column.className ?? ""}`}>
-            {column.render(row)}
-          </td>)}
-          {actions && <td className="whitespace-nowrap px-3 py-2 text-right">
+      <tbody>
+        {rows.map(row => <tr key={row.id}>
+          {columns.map(column => <td key={column.header} className={column.className}>{column.render(row)}</td>)}
+          {actions && <td className="whitespace-nowrap text-right">
             <div className="flex justify-end gap-1.5">{actions(row)}</div>
           </td>}
         </tr>)}
       </tbody>
-    </table>
+    </Table>
   </div>
 }
 

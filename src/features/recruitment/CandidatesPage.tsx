@@ -39,7 +39,7 @@ export default function CandidatesPage() {
   const vacancies = usePermission("recruitment.vacancies.read")
   const permissions = { manage: manage && manageable, privacy: privacy && manageable, merge: merge && manageable,
     confidential: confidential && manageable, vacancies }
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={talentPool ? "Talent Pool" : "Candidates"} />
     {selected ? <CandidateWorkspace key={`${generation}:${talentPool}`} company={selected} talentPool={talentPool} permissions={permissions} />
       : <Alert>Select one company to view its candidates.</Alert>}

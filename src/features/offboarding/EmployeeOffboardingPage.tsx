@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -26,7 +27,7 @@ export default function EmployeeOffboardingPage() {
   const generation = useCompanyGeneration()
   const manage = usePermission("offboarding.employees.manage")
   const write = useWriteCompanyId()
-  return <div className="space-y-5"><PageHeader title="Employee Offboarding" />
+  return <div className="space-y-6"><PageHeader title="Employee Offboarding" />
     {company ? <Workspace key={company + ":" + generation} company={company} manage={manage && company === write} />
       : <Alert>Select one company to view employee offboarding.</Alert>}
   </div>
@@ -75,7 +76,7 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
       toolbar={manage && <Button onClick={() => setCreate(true)}>Initialize offboarding</Button>}>
       {list.isPending ? <p role="status" className="p-4">Loading employee records…</p>
         : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
-        : !rows.length ? <p className="p-4">No employee offboarding records match this view.</p>
+        : !rows.length ? <div className="p-4"><EmptyState title="No employee offboarding records match this view." /></div>
         : <DirectoryRows label="Employee offboarding" rows={rows} columns={[
           { key: "employee", label: "Employee", primary: true, cell: item => <Button variant="link" onClick={() => open(item.id)}>{item.employeeName ?? "Employee"}</Button> },
           { key: "date", label: "Effective date", cell: item => item.effectiveDate },

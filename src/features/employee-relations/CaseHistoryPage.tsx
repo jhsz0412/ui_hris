@@ -16,9 +16,9 @@ export default function CaseHistoryPage() {
     enabled: Boolean(companyId),
     queryFn: ({ signal }) => employeeRelationsOverviewApi.history(companyId!, undefined, signal),
   })
-  if (!companyId) return <div className="space-y-5"><PageHeader title="Case History" /><Alert>Select a company to view case history.</Alert></div>
+  if (!companyId) return <div className="space-y-6"><PageHeader title="Case History" /><Alert>Select a company to view case history.</Alert></div>
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader title="Case History" description="Chronological authorized Employee Relations timeline." />
       <DirectorySurface title="Timeline">
         {history.isPending ? <p className="p-5">Loading case history…</p>

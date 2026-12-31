@@ -31,7 +31,7 @@ function Schedule({ company }: { company: string }) {
 
 export default function MySchedulePage() {
   const { company, generation } = useSchedulingCompany()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="My Schedule" description="View your published shifts, rest days, and gaps in schedule coverage." />
     {company ? <Schedule key={generation} company={company} /> : <Alert>Select a company to view your schedule.</Alert>}
   </div>

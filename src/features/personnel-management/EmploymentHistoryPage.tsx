@@ -89,7 +89,7 @@ export default function EmploymentHistoryPage() {
                   { key: "details", label: "Details", cell: item => item.details },
                 ]}
               />
-            ) : <p className="p-5 text-sm text-muted-foreground">No employment history matches these filters.</p>}
+            ) : <div className="p-4"><EmptyState title="No employment history matches these filters." /></div>}
       </DirectorySurface>
     </div>
   )

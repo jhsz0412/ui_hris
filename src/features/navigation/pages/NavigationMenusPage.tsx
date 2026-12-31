@@ -494,7 +494,7 @@ export default function NavigationMenusPage() {
         summary={term ? `${sectionsToShow.length} of ${sections.length} sections shown` :
           `${sections.length} ${sections.length === 1 ? "section" : "sections"} · ${items.length} ${items.length === 1 ? "item" : "items"}${attentionCount ? ` · ${attentionCount} inactive or hidden` : ""}`}
         toolbar={sections.length > 0 && <SearchInput className="w-full sm:w-72" label="Search menus"
-          placeholder="Search items, routes, or sections" value={search} onChange={setSearch} inputClassName="h-9"/>}
+          placeholder="Search items, routes, or sections" value={search} onChange={setSearch}/>}
         footer={canManageItems && sections.length > 0 && <p className="text-xs text-muted-foreground">
           Drag to reorder. Drop on a group to nest an item.
         </p>}>

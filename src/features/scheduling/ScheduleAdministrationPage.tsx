@@ -455,7 +455,7 @@ function CompanySchedules({ company, write }: { company: string; write: boolean 
 export default function ScheduleAdministrationPage() {
   const { company, writeCompany, generation } = useSchedulingCompany()
   const manage = usePermission("scheduling.schedules.manage")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Schedule Administration" description="Assign work shift ranges or rotation templates in bulk, review conflicts and publish work dates for company employments." />
     {company ? <CompanySchedules key={generation} company={company} write={manage && company === writeCompany} />
       : <Alert>Select a company to administer schedules.</Alert>}

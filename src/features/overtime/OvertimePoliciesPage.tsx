@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useRef, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -54,7 +55,7 @@ export default function OvertimePoliciesPage() {
   const writable = useWriteCompanyId()
   const canManage = usePermission("overtime.policies.manage")
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Overtime Policies" description="Set eligibility, filing rules, approvals, and compensation options." />
     {company ? <Policies key={`${company}:${generation}`} company={company} manage={canManage && company === writable} />
       : <Alert>Select one company to view its overtime policies.</Alert>}
@@ -83,7 +84,7 @@ function Policies({ company, manage }: { company: string; manage: boolean }) {
           { key: "cto", label: "CTO", cell: policy => policy.rules.cto ? "Enabled" : "Disabled" },
           { key: "view", label: "Actions", actions: true, cell: policy => <Button variant="outline"
             onClick={() => setSelected(policy)}>View settings</Button> },
-        ]} /> : <p className="p-4">No policy revisions.</p>}
+        ]} /> : <div className="p-4"><EmptyState title="No policy revisions." /></div>}
     </DirectorySurface>
     {(editing || selected) && <Dialog title={editing ? "Publish overtime policy revision" : selected!.name}
       size="lg" onClose={() => { setEditing(false); setSelected(undefined) }}>

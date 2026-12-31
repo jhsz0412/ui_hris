@@ -15,7 +15,7 @@ export default function OffboardingOverviewPage() {
     queryFn: ({ signal }) => api.overview(company!, signal),
   })
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Offboarding Overview" />
     {!company ? <Alert>Select one company to view its offboarding overview.</Alert>
       : query.isPending ? <p role="status">Loading offboarding overview…</p>

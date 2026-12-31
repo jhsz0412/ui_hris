@@ -94,8 +94,8 @@ export default function AuditPage() {
       <DirectorySurface title="Audit events" summary={filteredCountLabel}
         toolbar={<>
           <SearchInput id="audit-search" label="Search audit events" placeholder="Search audit events"
-            value={search} onChange={changeSearch} inputClassName="h-9" className="w-full sm:w-64"/>
-          <Select id="audit-outcome-filter" aria-label="Outcome" className="h-9 w-full sm:w-36"
+            value={search} onChange={changeSearch} className="w-full sm:w-64"/>
+          <Select id="audit-outcome-filter" aria-label="Outcome" className="w-full sm:w-36"
             value={outcomeFilter} onChange={event => setOutcomeFilter(event.target.value as OutcomeFilter)}>
             {outcomeOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </Select>

@@ -68,7 +68,7 @@ export default function AuditPanel({ canAudit }: { canAudit: boolean }) {
       <FormField label="Search audit" htmlFor="audit-search">
         <SearchInput id="audit-search" label="Search audit" value={draft.search}
           placeholder="Code, label or correlation" onChange={value => setDraft(current => ({ ...current, search: value }))}
-          inputClassName="h-9"/>
+         />
       </FormField>
       <div className="flex flex-wrap gap-2">
         <Button type="submit"><Filter size={15} aria-hidden="true"/> Apply filters</Button>

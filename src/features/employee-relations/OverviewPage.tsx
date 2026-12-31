@@ -15,7 +15,7 @@ export default function OverviewPage() {
     enabled: Boolean(companyId),
     queryFn: ({ signal }) => employeeRelationsOverviewApi.overview(companyId!, signal),
   })
-  if (!companyId) return <div className="space-y-5"><PageHeader title="Employee Relations Overview" /><EmptyState icon={<LayoutDashboard />} title="Select a company" description="Choose a company to view authorized summaries." /></div>
+  if (!companyId) return <div className="space-y-6"><PageHeader title="Employee Relations Overview" /><EmptyState icon={<LayoutDashboard />} title="Select a company" description="Choose a company to view authorized summaries." /></div>
   const data = overview.data
   const cards = [
     ["Reported incidents", data?.reportedIncidents],
@@ -28,7 +28,7 @@ export default function OverviewPage() {
     ["Closed cases", data?.closedCases],
   ] as const
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader title="Employee Relations Overview" description="Authorized summary cards for incidents, cases, due-process deadlines and actions." />
       {overview.isPending ? <p role="status">Loading overview…</p>
         : overview.error ? <Alert variant="destructive">{overview.error.message}</Alert>

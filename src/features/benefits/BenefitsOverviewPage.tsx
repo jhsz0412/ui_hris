@@ -1,3 +1,5 @@
+import { Table } from "@/components/ui/table"
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -18,7 +20,7 @@ const handoffKinds = ["", "Recurring allowance", "Premium arrangement", "Employe
 export default function BenefitsOverviewPage() {
   const ids = useCompanyIds()
   const generation = useCompanyGeneration()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Benefits Overview" description="Review company coverage, claims, and benefit commitments." />
     {ids.length === 1 ? <Workspace key={ids[0] + ":" + generation} company={ids[0]} />
       : <Alert>Select one company to view the benefits overview.</Alert>}
@@ -44,14 +46,14 @@ function Workspace({ company }: { company: string }) {
     { title: "Approved and unsettled", value: data?.approvedUnsettled, to: requests ? "/benefits/requests?status=unsettled" : undefined },
     { title: "Expiring in 30 days", value: data?.expiringCoverage, to: employees ? "/benefits/employees?coverage=review" : undefined },
   ]
-  const utilization = <table className="w-full border-collapse text-left text-sm">
+  const utilization = <Table label="Benefit utilization">
     <thead><tr>{["Month", "Category", "Department", "Unit", "Net utilized"].map(label =>
-      <th key={label} scope="col" className="border-b p-2">{label}</th>)}</tr></thead>
+      <th key={label} scope="col">{label}</th>)}</tr></thead>
     <tbody>{data?.utilization.map(row => <tr key={[row.month, row.category, row.department, row.unit].join("|")}>
-      <td className="p-2">{row.month}</td><td className="p-2">{row.category}</td><td className="p-2">{row.department}</td>
-      <td className="p-2">{row.unit}</td><td className="p-2">{amount.format(row.amount)}</td>
+      <td>{row.month}</td><td>{row.category}</td><td>{row.department}</td>
+      <td>{row.unit}</td><td>{amount.format(row.amount)}</td>
     </tr>)}</tbody>
-  </table>
+  </Table>
   return <>
     <form className="flex flex-wrap items-end gap-3" onSubmit={event => {
       event.preventDefault()
@@ -81,7 +83,7 @@ function Workspace({ company }: { company: string }) {
             { key: "currency", label: "Currency", primary: true, cell: row => row.currency },
             { key: "employer", label: "Employer commitment", cell: row => amount.format(row.employerCommitment) },
             { key: "employee", label: "Employee commitment", cell: row => amount.format(row.employeeCommitment) },
-          ]} /> : <p className="p-4">No active premium commitments.</p>}
+          ]} /> : <div className="p-4"><EmptyState title="No active premium commitments." /></div>}
       </DirectorySurface>
       {!!data.confirmedSettlements.length && <DirectorySurface title="Confirmed claim settlements"
         summary={"By benefit occurrence from " + data.from + " to " + data.to}>
@@ -95,8 +97,8 @@ function Workspace({ company }: { company: string }) {
         toolbar={data.utilization.length ? <PrintableReport title="Benefit utilization" label="Print utilization">
           <p>{data.from} to {data.to}</p>{utilization}
         </PrintableReport> : undefined}>
-        {data.utilization.length ? <div className="overflow-x-auto">{utilization}</div>
-          : <p className="p-4">No posted utilization for this period.</p>}
+        {data.utilization.length ? utilization
+          : <div className="p-4"><EmptyState title="No posted utilization for this period." /></div>}
       </DirectorySurface>
     </>}
     {handoffs && <Handoffs company={company} />}
@@ -164,7 +166,7 @@ function Handoffs({ company }: { company: string }) {
     </form>}
     {prepare.isSuccess && <p className="px-4 pb-3" role="status">Handoff prepared.</p>}
     {handoffs.isPending && <p className="p-4" role="status">Loading handoffs…</p>}
-    {handoffs.data?.length === 0 && <p className="p-4">No handoffs prepared.</p>}
+    {handoffs.data?.length === 0 && <div className="p-4"><EmptyState title="No handoffs prepared." /></div>}
     {!!handoffs.data?.length && <DirectoryRows label="Benefit handoffs" rows={handoffs.data} columns={[
       { key: "kind", label: "Type", primary: true, cell: row => handoffKinds[row.kind] },
       { key: "version", label: "Version", cell: row => row.version },

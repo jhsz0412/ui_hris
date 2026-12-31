@@ -22,7 +22,7 @@ export default function RecruitmentPipelinePage() {
   const generation = useCompanyGeneration()
   const canWrite = usePermission("recruitment.pipeline.manage")
   const writeCompany = useWriteCompanyId()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Recruitment Pipeline" description="Review applications, screening evidence, recruiter assignments, and stage progress." />
     {company
       ? <PipelineWorkspace key={`${company}:${generation}`} company={company} canManage={canWrite && company === writeCompany} />

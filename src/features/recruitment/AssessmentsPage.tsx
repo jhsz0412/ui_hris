@@ -30,7 +30,7 @@ function RecruitmentChecks({ verification }: { verification: boolean }) {
   const canManage = usePermission(verification ? "recruitment.verifications.manage" : "recruitment.assessments.manage")
   const canSensitive = usePermission(verification ? "recruitment.verifications.sensitive" : "recruitment.assessments.sensitive")
   const writeCompany = useWriteCompanyId()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={verification ? "Background Verification" : "Candidate Assessments"}
       description={verification
         ? "Track consented, job-related verification tasks. Findings and evidence are restricted."

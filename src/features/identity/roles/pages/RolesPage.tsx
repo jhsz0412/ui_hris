@@ -84,8 +84,8 @@ export default function RolesPage() {
       <DirectorySurface title="Role directory" summary={filteredCountLabel}
         toolbar={<>
           <SearchInput id="role-search" label="Search roles" placeholder="Search roles"
-            value={search} onChange={setSearch} inputClassName="h-9" className="w-full sm:w-64"/>
-          <Select id="role-status-filter" aria-label="Status" className="h-9 w-full sm:w-36"
+            value={search} onChange={setSearch} className="w-full sm:w-64"/>
+          <Select id="role-status-filter" aria-label="Status" className="w-full sm:w-36"
             value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
             {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </Select>

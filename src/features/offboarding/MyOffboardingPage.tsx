@@ -12,7 +12,7 @@ export default function MyOffboardingPage() {
   const company = ids.length === 1 ? ids[0] : undefined
   const generation = useCompanyGeneration()
   const writeCompany = useWriteCompanyId()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="My Offboarding" />
     {company ? <MyRecords key={company + ":" + generation} company={company} writable={company === writeCompany} />
       : <Alert>Select one company to view your offboarding.</Alert>}

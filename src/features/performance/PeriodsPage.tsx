@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -26,7 +27,7 @@ export default function PeriodsPage() {
   const assign = usePermission("performance.evaluations.manage")
   const canViewEvaluations = usePermission("performance.evaluations.read")
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Evaluation Periods" />
     {company ? <PeriodsWorkspace key={company + ":" + generation} company={company}
       manage={manage && company === writable} assign={assign && company === writable} canViewEvaluations={canViewEvaluations} />
@@ -58,7 +59,7 @@ function PeriodsWorkspace({ company, manage, assign, canViewEvaluations }: {
     </div>}>
       {query.error ? <Alert variant="destructive">{query.error.message}</Alert>
         : query.isPending ? <p role="status" className="p-4">Loading evaluation periods…</p>
-        : !rows.length ? <p className="p-4">No evaluation periods match this view.</p>
+        : !rows.length ? <div className="p-4"><EmptyState title="No evaluation periods match this view." /></div>
         : <DirectoryRows label="Evaluation periods" rows={rows} columns={[
           { key: "name", label: "Period", primary: true, cell: row => row.name },
           { key: "coverage", label: "Coverage", cell: row => `${row.coverageStart} to ${row.coverageEnd}` },

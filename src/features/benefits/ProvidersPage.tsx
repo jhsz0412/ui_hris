@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface, DirectoryState } from "@/components/directory/DirectorySurface"
@@ -19,7 +20,7 @@ export default function ProvidersPage() {
   const writable = useWriteCompanyId()
   const manage = usePermission("benefits.providers.manage")
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Benefit Providers" description="Manage HMO, insurance, government and third-party benefit providers." />
     {company ? <Workspace key={company + ":" + generation} company={company} manage={manage && company === writable} />
       : <Alert>Select one company to view its benefit providers.</Alert>}
@@ -37,7 +38,7 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
     <DirectorySurface title="Providers" toolbar={manage && <Button onClick={() => setRecord(null)}>New provider</Button>}>
       {providers.isPending ? <p role="status" className="p-4">Loading benefit providers…</p>
         : providers.data?.length ? <DirectoryRows label="Benefit providers" rows={providers.data} columns={[
-          { key: "name", label: "Provider", primary: true, cell: row => <>{row.name}<div className="text-muted-foreground">{row.code}</div></> },
+          { key: "name", label: "Provider", sortValue: row => row.name, primary: true, cell: row => <>{row.name}<div className="text-muted-foreground">{row.code}</div></> },
           { key: "kind", label: "Kind", cell: row => PROVIDER_KINDS[row.kind] },
           { key: "contact", label: "Contact person", cell: row => row.contactPerson ?? "—" },
           { key: "email", label: "Email", cell: row => row.email ?? "—" },
@@ -45,7 +46,7 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
           { key: "active", label: "Active", cell: row => <DirectoryState active={row.isActive} /> },
           { key: "actions", label: "Actions", actions: true, cell: row => <Button variant="outline"
             onClick={() => setRecord(row)}>{manage ? "Edit" : "View"}</Button> },
-        ]} /> : !providers.error && <p className="p-4">No benefit providers.</p>}
+        ]} /> : !providers.error && <div className="p-4"><EmptyState title="No benefit providers." /></div>}
     </DirectorySurface>
     {record !== undefined && <Dialog title={record?.name ?? "New benefit provider"} size="lg" onClose={() => setRecord(undefined)}>
       {record || manage ? <ProviderEditor provider={record ?? undefined} manage={manage} save={async input => {

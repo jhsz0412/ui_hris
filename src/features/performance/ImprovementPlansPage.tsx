@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
@@ -66,7 +67,7 @@ export function ImprovementPlans({ company, self, writable, manage = false }: {
           { key: "status", label: "Status", cell: row => states[row.status] + (row.overdue ? " · Overdue" : "") },
           { key: "action", label: "Actions", actions: true, cell: row =>
             <Button variant="outline" onClick={() => setSelected(row.id)}>Open plan</Button> },
-        ]} /> : <p className="p-4">No improvement plans match this view.</p>}
+        ]} /> : <div className="p-4"><EmptyState title="No improvement plans match this view." /></div>}
     </DirectorySurface>
     {selected && <Dialog title={selected === "new" ? "New improvement plan" : "Improvement plan"} size="xl" onClose={() => setSelected(null)}>
       {selected === "new" ? <ImprovementPlanEditor company={company} save={async input => {

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -241,9 +242,9 @@ function CompanyPatterns({ company, write }: { company: string; write: boolean }
   return <>
     <DirectorySurface title="Company patterns" toolbar={write && <Button onClick={() => setEditor("new")}>New pattern</Button>}>
       {list.isPending ? <p className="p-4" role="status">Loading patterns…</p> : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
-        : !list.data.length ? <p className="p-4">No schedule patterns.</p> : <DirectoryRows label="Schedule patterns" rows={list.data} columns={[
-          { key: "name", label: "Pattern", primary: true, cell: row => row.name },
-          { key: "cycle", label: "Cycle days", cell: row => row.cycleLength },
+        : !list.data.length ? <div className="p-4"><EmptyState title="No schedule patterns." /></div> : <DirectoryRows label="Schedule patterns" rows={list.data} columns={[
+          { key: "name", label: "Pattern", sortValue: row => row.name, primary: true, cell: row => row.name },
+          { key: "cycle", label: "Cycle days", sortValue: row => row.cycleLength, cell: row => row.cycleLength },
           { key: "version", label: "Version", cell: row => row.version },
           { key: "status", label: "Status", cell: row => row.isActive ? "Active" : "Inactive" },
           { key: "actions", label: "Actions", actions: true, cell: row => <div className="flex gap-2">
@@ -261,7 +262,7 @@ function CompanyPatterns({ company, write }: { company: string; write: boolean }
 export default function SchedulePatternsPage() {
   const { company, writeCompany, generation } = useSchedulingCompany()
   const manage = usePermission("scheduling.patterns.manage")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Schedule Patterns" description="Create weekly and rotating cycles with shifts and rest days." />
     {company ? <CompanyPatterns key={generation} company={company} write={manage && writeCompany === company} />
       : <Alert>Select a company to view its schedule patterns.</Alert>}

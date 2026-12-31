@@ -296,6 +296,9 @@ from `@/components/directory/DirectorySurface` and
     with code/meta as muted secondary text. Put secondary fields in their own
     columns/cells instead of joining them into a single middot-delimited
     sentence.
+- **Sorting**: give a column `sortValue` to make it sortable (header buttons at
+  `xl`, a sort select below it). Use only when the whole collection is loaded;
+  sorting one server page would mislead. Default order is preserved until chosen.
 - **`DirectoryState`**: quiet state badge. Props: `active`,
   optional `activeLabel` (default `"Active"`), and `inactiveLabel` (default
   `"Inactive"`). Use it for row state and detail-dialog state instead of a
@@ -516,6 +519,9 @@ Guidelines:
   clear consequence text.
 - Detail pages (for example the employee profile) keep their detail layout and
   are not forced into `DirectorySurface`.
+
+- View and filter toggles use `SegmentedControl`; never hand-built pressed buttons.
+- Offset or `hasMore` paging uses `Pager`.
 
 ## 5. State Patterns
 

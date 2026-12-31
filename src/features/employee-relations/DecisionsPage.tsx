@@ -28,9 +28,9 @@ export default function DecisionsPage() {
     await investigationsApi.submitDecision(companyId!, decision.id, decision.rowVersion)
     await list.refetch()
   }
-  if (!companyId) return <div className="space-y-5"><PageHeader title="Notice of Decision" /><Alert>Select a company to view decisions.</Alert></div>
+  if (!companyId) return <div className="space-y-6"><PageHeader title="Notice of Decision" /><Alert>Select a company to view decisions.</Alert></div>
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader title="Notice of Decision" description="Draft and track Notices of Decision."
         actions={canManage && <Button type="button" onClick={() => setForm(true)}>New decision</Button>} />
       <DirectorySurface title="Decisions">

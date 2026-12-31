@@ -181,7 +181,7 @@ function CompanyReferenceTypes({ kind, title, description, itemLabel, pluralLabe
     }
   }
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={title} description={companyName
       ? description + " " + companyName + "."
       : description} actions={canManage && <Button type="button" onClick={() => setForm({})}>
@@ -242,7 +242,7 @@ export function ReferenceTypesPage({ kind, title, description, itemLabel, plural
       itemLabel={itemLabel} pluralLabel={pluralLabel} managePermission={managePermission}
       icon={icon} companyId={companyId} />
   }
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={title} />
     <Alert>Select a company in the company selector to view or manage its {pluralLabel}.</Alert>
   </div>

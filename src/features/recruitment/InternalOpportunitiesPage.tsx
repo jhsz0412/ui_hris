@@ -25,7 +25,7 @@ export default function InternalOpportunitiesPage() {
   const write = useWriteCompanyId()
   const company = ids.length === 1 ? ids[0] : null
   const generation = useCompanyGeneration()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={mine ? "My Applications" : "Internal Job Opportunities"} />
     {company ? <InternalWorkspace key={`${generation}:${mine}`} company={company} mine={mine} canApply={company === write} />
       : <Alert>Select one company to view its internal job opportunities.</Alert>}

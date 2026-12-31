@@ -1,3 +1,4 @@
+import { SegmentedControl } from "@/components/ui/segmented-control"
 import { useMemo, useState } from "react"
 import {
   Building2,
@@ -360,27 +361,17 @@ export default function DepartmentsPage() {
             `${departments.length} ${departments.length === 1 ? "department" : "departments"} · ${activeCount} active${inactiveCount ? ` · ${inactiveCount} inactive` : ""}`}
           toolbar={<>
             <SearchInput className="w-full min-w-0 sm:w-64" label="Search departments"
-              placeholder="Search departments" value={search} onChange={setSearch} inputClassName="h-9"/>
-            <Select aria-label="Filter by status" className="h-9 w-full sm:w-36"
+              placeholder="Search departments" value={search} onChange={setSearch}/>
+            <Select aria-label="Filter by status" className="w-full sm:w-36"
               value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
               <option value="all">All statuses</option>
               <option value="active">Active only</option>
               <option value="inactive">Inactive only</option>
             </Select>
-            <div className="inline-flex gap-1 rounded-lg bg-muted p-1" role="group" aria-label="Department view">
-              <button type="button" aria-pressed={view === "hierarchy"}
-                onClick={() => setView("hierarchy")}
-                className={cn("inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  view === "hierarchy" ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-                <ListTree size={14} aria-hidden="true"/> Hierarchy
-              </button>
-              <button type="button" aria-pressed={view === "list"}
-                onClick={() => setView("list")}
-                className={cn("inline-flex items-center gap-1.5 rounded-md px-2.5 py-1 text-xs font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring",
-                  view === "list" ? "bg-card text-primary shadow-sm" : "text-muted-foreground hover:text-foreground")}>
-                <List size={14} aria-hidden="true"/> List
-              </button>
-            </div>
+            <SegmentedControl label="Department view" value={view} onChange={setView} options={[
+              { value: "hierarchy", label: <span className="flex items-center gap-1.5"><ListTree size={14} aria-hidden="true"/> Hierarchy</span> },
+              { value: "list", label: <span className="flex items-center gap-1.5"><List size={14} aria-hidden="true"/> List</span> },
+            ]} />
           </>}>
           {!visible.length ? <div className="p-5 sm:p-6"><EmptyState
             title="No matching results."

@@ -25,7 +25,7 @@ export default function VacanciesPage() {
   const generation = useCompanyGeneration()
   const manage = usePermission("recruitment.vacancies.manage")
   const company = ids.length === 1 ? ids[0] : null
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Job Requisitions and Vacancies" />
     {company ? <VacancyWorkspace key={generation} company={company} canEdit={manage && company === write} />
       : <Alert>Select one company to view its job requisitions and vacancies.</Alert>}

@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -21,7 +22,7 @@ export default function EmployeeOnboardingPage() {
   const write = useWriteCompanyId()
   const generation = useCompanyGeneration()
   const manage = usePermission("onboarding.employees.manage")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Employee Onboarding" />
     {company ? <Workspace key={company + ":" + generation} company={company} manage={manage && company === write} />
       : <Alert>Select one company to view employee onboarding.</Alert>}
@@ -78,7 +79,7 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
     </div>}>
       {list.isPending ? <p role="status" className="p-4">Loading onboarding…</p>
         : list.error ? <Alert variant="destructive">{list.error.message}</Alert>
-        : rows.length === 0 ? <p className="p-4">No onboarding records match these filters.</p>
+        : rows.length === 0 ? <div className="p-4"><EmptyState title="No onboarding records match these filters." /></div>
         : <DirectoryRows label="Employee onboarding" rows={rows} columns={[
           { key: "employee", label: "Employee", primary: true, cell: row => <Button variant="link" onClick={() => openRecord(row.id)}>{row.employeeName ?? "Employee record"}</Button> },
           { key: "status", label: "Status", cell: row => row.status === "NotStarted" ? "Not started" : row.status },

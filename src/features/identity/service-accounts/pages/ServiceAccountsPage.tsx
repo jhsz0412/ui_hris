@@ -311,7 +311,7 @@ export default function ServiceAccountsPage() {
       <DirectorySurface title="Service account directory"
         summary={`Showing ${accounts.data.items.length} of ${accounts.data.total} ${accounts.data.total === 1 ? "service account" : "service accounts"}`}
         toolbar={<SearchInput label="Search service accounts" placeholder="Search service accounts" value={search}
-          inputClassName="h-9" className="w-full sm:w-64" onChange={value => { setPage(1); setSearch(value) }}/>}
+          className="w-full sm:w-64" onChange={value => { setPage(1); setSearch(value) }}/>}
         footer={<Pagination page={page} pageSize={identityPageSize} total={accounts.data.total} onChange={setPage}/>}
       >
         {accounts.data.items.length > 0 ? <DirectoryRows rows={accounts.data.items} label="Service accounts" columns={[

@@ -69,7 +69,7 @@ export function SelfLeaveBalances({ company, generation }: { company: string; ge
 
 export default function MyLeaveBalancesPage() {
   const { company, generation } = useLeaveCompany()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="My Balances" description="Leave entitlements and available days for your company employment." />
     {!company ? <Alert>Select a company to view your leave balances.</Alert>
       : <SelfLeaveBalances key={`${company}/${generation}`} company={company} generation={generation} />}

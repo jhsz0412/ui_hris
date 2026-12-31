@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link, useSearchParams } from "react-router-dom"
@@ -21,7 +22,7 @@ const options = (labels: string[]) => labels.slice(1).map((label, i) =>
 export default function BenefitRequestsPage() {
   const ids = useCompanyIds()
   const generation = useCompanyGeneration()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Benefit Requests" description="Review employee benefit applications and claims." />
     {ids.length === 1 ? <Workspace key={ids[0] + ":" + generation} company={ids[0]} />
       : <Alert>Select one company to view benefit requests.</Alert>}
@@ -64,7 +65,7 @@ function Workspace({ company }: { company: string }) {
     </div>}>
       {requests.error && <Alert variant="destructive">{requests.error.message}</Alert>}
       {requests.isPending && <p role="status" className="p-4">Loading requests…</p>}
-      {requests.isSuccess && rows.length === 0 && <p className="p-4">No matching requests.</p>}
+      {requests.isSuccess && rows.length === 0 && <div className="p-4"><EmptyState title="No matching requests." /></div>}
       {rows.length > 0 && <DirectoryRows label="Benefit requests" rows={rows} columns={[
         { key: "plan", label: "Benefit", primary: true, cell: row => <>{row.planName}<div className="text-muted-foreground">
           {employees.data?.find(employee => employee.employeeId === row.employeeId)?.fullName ?? REQUEST_TYPES[row.kind]}</div></> },

@@ -1,3 +1,5 @@
+import { Pager } from "@/components/ui/pager"
+import { SegmentedControl } from "@/components/ui/segmented-control"
 import { useId, useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { ListTree } from "lucide-react"
@@ -185,17 +187,14 @@ function Inbox({ companyIds }: { companyIds: string[] }) {
     setOffset(0)
   }
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={title} description="Review your assigned approval tasks and past decisions." />
     <DirectorySurface title={history ? "Decision history" : "Pending tasks"}
-      toolbar={<div role="group" aria-label="Task view" className="flex gap-2">
-        <Button size="sm" variant={history ? "outline" : "default"} aria-pressed={!history} onClick={() => selectHistory(false)}>Pending</Button>
-        <Button size="sm" variant={history ? "default" : "outline"} aria-pressed={history} onClick={() => selectHistory(true)}>History</Button>
-      </div>}
-      footer={(offset > 0 || list.data?.hasMore) && <div className="flex justify-end gap-2">
-        <Button size="sm" variant="outline" disabled={offset === 0} onClick={() => setOffset(value => value - pageSize)}>Previous</Button>
-        <Button size="sm" variant="outline" disabled={!list.data?.hasMore} onClick={() => setOffset(value => value + pageSize)}>Next</Button>
-      </div>}>
+      toolbar={<SegmentedControl label="Task view" value={history ? "history" : "pending"}
+        onChange={value => selectHistory(value === "history")}
+        options={[{ value: "pending", label: "Pending" }, { value: "history", label: "History" }]} />}
+      footer={(offset > 0 || list.data?.hasMore) && <Pager canPrevious={offset > 0} canNext={!!list.data?.hasMore}
+        onPrevious={() => setOffset(value => value - pageSize)} onNext={() => setOffset(value => value + pageSize)} />}>
       {list.isPending ? <p role="status" className="p-5 text-sm">Loading approval tasks…</p>
         : list.error ? <div className="p-5"><InboxError error={list.error} retry={() => { void list.refetch() }} /></div>
         : list.data.items.length ? <DirectoryRows label={history ? "Decision history" : "Pending approval tasks"} rows={list.data.items}
@@ -220,7 +219,7 @@ function Inbox({ companyIds }: { companyIds: string[] }) {
 export default function MyApprovalInboxPage() {
   const companies = useCompanyIds()
   const generation = useCompanyGeneration()
-  return companies.length > 0 ? <Inbox key={generation} companyIds={companies} /> : <div className="space-y-5">
+  return companies.length > 0 ? <Inbox key={generation} companyIds={companies} /> : <div className="space-y-6">
     <PageHeader title={title} />
     <Alert>Select a company to see your approval tasks.</Alert>
   </div>

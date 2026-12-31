@@ -204,8 +204,8 @@ export default function EmploymentTypesPanel() {
           summary={hasFilters ? `${visible.length} of ${types.length} shown` : `${types.length} types · ${activeCount} active${inactiveCount ? ` · ${inactiveCount} inactive` : ""}`}
           toolbar={<>
             <SearchInput className="w-full sm:w-64" label="Search employment types"
-              placeholder="Search types" value={search} onChange={setSearch} inputClassName="h-9"/>
-            <Select aria-label="Filter employment types by status" className="h-9 w-full sm:w-36"
+              placeholder="Search types" value={search} onChange={setSearch}/>
+            <Select aria-label="Filter employment types by status" className="w-full sm:w-36"
               value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
               <option value="all">All statuses</option><option value="active">Active only</option><option value="inactive">Inactive only</option>
             </Select>

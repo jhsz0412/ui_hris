@@ -178,7 +178,7 @@ function CompanyLeaveCalendar({ companyId }: { companyId: string }) {
   const reload = () => { void client.invalidateQueries({ queryKey: ["leave", companyId] }) }
   const flash = (message: string) => { setActionError(""); setNotify(message); reload() }
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={title} description={companyName
       ? "Define the working week and holidays used to calculate leave for " + companyName + "."
       : "Define the working week and holidays used to calculate leave."} />
@@ -243,7 +243,7 @@ export default function LeaveCalendarPage() {
   const generation = useCompanyGeneration()
   const companyId = companies.length === 1 ? companies[0] : writeCompany
   if (companyId && companies.includes(companyId)) return <CompanyLeaveCalendar key={generation} companyId={companyId} />
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={title} />
     <Alert>Select a company in the company selector to view or manage its working calendar.</Alert>
   </div>

@@ -12,7 +12,7 @@ export default function PerformanceOverviewPage() {
   const ids = useCompanyIds()
   const company = ids.length === 1 ? ids[0] : undefined
   const generation = useCompanyGeneration()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Performance Overview" />
     {company ? <Overview key={company + ":" + generation} company={company} />
       : <Alert>Select one company to view its performance overview.</Alert>}

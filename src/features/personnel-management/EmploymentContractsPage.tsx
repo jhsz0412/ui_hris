@@ -229,7 +229,7 @@ function CompanyContracts({ companyId }: { companyId: string }) {
   const rows = (current.data ?? []).filter(c => `${c.contractNumber} ${c.employeeName} ${c.employeeNumber}`.toLowerCase().includes(search.toLowerCase().trim()))
   const update = (key: keyof ContractFilters, value: string) => setFilters(previous => ({ ...previous, [key]: value || undefined }))
   function reload() { void client.invalidateQueries({ queryKey: ["contracts", companyId] }); void client.invalidateQueries({ queryKey: ["contracts-expiring", companyId] }) }
-  return <div className="space-y-5"><PageHeader title="Employment Contracts" description="Company employment contracts and draft records." actions={canManage && !hasRecruitmentHandoff && <Button onClick={() => setForm({})}><Plus size={16} /> New contract</Button>} />
+  return <div className="space-y-6"><PageHeader title="Employment Contracts" description="Company employment contracts and draft records." actions={canManage && !hasRecruitmentHandoff && <Button onClick={() => setForm({})}><Plus size={16} /> New contract</Button>} />
     {handoffPending && <p role="status">Checking Personnel contract permission…</p>}
     {handoffDenied && <Alert variant="destructive">Personnel contract management permission is required to prepare a contract from Recruitment.</Alert>}
     {invalidHandoff && <Alert variant="destructive">The Recruitment handoff is incomplete, invalid, or belongs to another company. Select the employee and contract details in Personnel.</Alert>}
@@ -251,6 +251,6 @@ function CompanyContracts({ companyId }: { companyId: string }) {
 export default function EmploymentContractsPage() {
   const companies = useCompanyIds(); const writeCompany = useWriteCompanyId(); const generation = useCompanyGeneration()
   const companyId = companies.length === 1 ? companies[0] : writeCompany
-  if (!companyId || !companies.includes(companyId)) return <div className="space-y-5"><PageHeader title="Employment Contracts" /><Alert>Select one company to view and manage employment contracts.</Alert></div>
+  if (!companyId || !companies.includes(companyId)) return <div className="space-y-6"><PageHeader title="Employment Contracts" /><Alert>Select one company to view and manage employment contracts.</Alert></div>
   return <CompanyContracts key={`${companyId}:${generation}`} companyId={companyId} />
 }

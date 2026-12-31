@@ -83,7 +83,7 @@ function RawAttendanceForCompany({ company }: { company: string }) {
       title="Raw Attendance Logs"
       summary={`${total} ${total === 1 ? "transaction" : "transactions"} · Read-only raw punches`}
       toolbar={<>
-        <SearchableSelect aria-label="Filter by employee" className="w-full sm:w-64" inputClassName="h-9" value={employeeId}
+        <SearchableSelect aria-label="Filter by employee" className="w-full sm:w-64" value={employeeId}
           onValueChange={nextValue => { setEmployeeId(nextValue); setPage(1) }} placeholder="All employees"
           options={(options.data?.employees ?? []).map(employee => ({ value: employee.id, label: `${employee.name} (${employee.employeeNumber}) ${employee.biometricsId ? ` · ${employee.biometricsId}` : ""}` }))} />
         <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
@@ -163,7 +163,7 @@ function RawAttendanceForCompany({ company }: { company: string }) {
 
 export default function RawAttendanceLogsPage() {
   const { company, generation } = useSchedulingCompany()
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader
       title="Raw Attendance Logs"
       description="Review immutable raw biometric punches as received from the attendance source."

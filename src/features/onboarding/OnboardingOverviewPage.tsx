@@ -17,7 +17,7 @@ export default function OnboardingOverviewPage() {
     queryFn: ({ signal }) => api.overview(company!, signal),
   })
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Onboarding Overview" />
     {!company ? <Alert>Select one company to view its onboarding overview.</Alert>
       : query.isPending ? <p role="status">Loading onboarding overview…</p>

@@ -377,8 +377,8 @@ export default function UsersPage() {
       <DirectorySurface title="User directory" summary={filteredCountLabel}
         toolbar={<>
           <SearchInput id="user-search" label="Search users" placeholder="Search users"
-            value={search} onChange={changeSearch} inputClassName="h-9" className="w-full sm:w-64"/>
-          <Select id="user-status-filter" aria-label="Status" className="h-9 w-full sm:w-36"
+            value={search} onChange={changeSearch} className="w-full sm:w-64"/>
+          <Select id="user-status-filter" aria-label="Status" className="w-full sm:w-36"
             value={statusFilter} onChange={event => setStatusFilter(event.target.value as StatusFilter)}>
             {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </Select>

@@ -84,8 +84,8 @@ export default function CompaniesPage() {
     {companies.data && <DirectorySurface title="Company directory"
       summary={`${rows.length} of ${companies.data.length} companies`}
       toolbar={<>
-        <SearchInput className="w-full sm:w-64" label="Search companies" placeholder="Search company name or code" value={search} onChange={setSearch} inputClassName="h-9"/>
-        <Select className="h-9 w-full sm:w-36" aria-label="Filter companies by status" value={state} onChange={event => setState(event.target.value)}>
+        <SearchInput className="w-full sm:w-64" label="Search companies" placeholder="Search company name or code" value={search} onChange={setSearch}/>
+        <Select className="w-full sm:w-36" aria-label="Filter companies by status" value={state} onChange={event => setState(event.target.value)}>
           <option value="all">All statuses</option><option value="active">Active only</option><option value="inactive">Inactive only</option>
         </Select>
       </>}>

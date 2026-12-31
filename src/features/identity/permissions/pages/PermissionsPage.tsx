@@ -102,14 +102,14 @@ export default function PermissionsPage() {
           total={matches.length} onChange={setPage} />}
         toolbar={<>
           <SearchInput id="permission-search" label="Search permissions" placeholder="Search permissions"
-            value={search} onChange={value => { setSearch(value); setPage(1) }} inputClassName="h-9" className="w-full sm:w-64"/>
-          <SearchableSelect id="permission-module-filter" aria-label="Module" className="w-full sm:w-36" inputClassName="h-9"
+            value={search} onChange={value => { setSearch(value); setPage(1) }} className="w-full sm:w-64"/>
+          <SearchableSelect id="permission-module-filter" aria-label="Module" className="w-full sm:w-36"
             value={activeModule} onValueChange={value => { setModuleFilter(value || "all"); setPage(1) }}
             options={[
               { value: "all", label: "All modules" },
               ...modules.map(module => ({ value: module, label: module })),
             ]} />
-          <Select id="permission-status-filter" aria-label="Status" className="h-9 w-full sm:w-36"
+          <Select id="permission-status-filter" aria-label="Status" className="w-full sm:w-36"
             value={statusFilter} onChange={event => { setStatusFilter(event.target.value as StatusFilter); setPage(1) }}>
             {statusOptions.map(option => <option key={option.value} value={option.value}>{option.label}</option>)}
           </Select>

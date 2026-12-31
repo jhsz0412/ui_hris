@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -23,7 +24,7 @@ export default function TemplatesPage() {
   const generation = useCompanyGeneration()
   const writeCompany = useWriteCompanyId()
   const manage = usePermission("onboarding.templates.manage")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Onboarding Templates" />
     {company ? <Templates key={company + ":" + generation} company={company} manage={manage && company === writeCompany} />
       : <Alert>Select one company to view its templates.</Alert>}
@@ -43,11 +44,11 @@ function Templates({ company, manage }: { company: string; manage: boolean }) {
     <DirectorySurface title="Checklists" toolbar={manage && <Button onClick={() => setEditor("new")}>New template</Button>}>
       {templates.isPending ? <p role="status" className="p-4">Loading templates…</p>
         : templates.error ? <Alert variant="destructive">{templates.error.message}</Alert>
-        : templates.data.length === 0 ? <p className="p-4">No onboarding templates.</p>
+        : templates.data.length === 0 ? <div className="p-4"><EmptyState title="No onboarding templates." /></div>
         : <DirectoryRows label="Onboarding templates" rows={templates.data} columns={[
-          { key: "name", label: "Template", primary: true, cell: item => <>{item.name}{item.isDefault && " (company default)"}<div className="text-sm text-muted-foreground">{item.description}</div></> },
-          { key: "tasks", label: "Tasks", cell: item => item.tasks.length },
-          { key: "revision", label: "Revision", cell: item => item.revision },
+          { key: "name", label: "Template", sortValue: item => item.name, primary: true, cell: item => <>{item.name}{item.isDefault && " (company default)"}<div className="text-sm text-muted-foreground">{item.description}</div></> },
+          { key: "tasks", label: "Tasks", sortValue: item => item.tasks.length, cell: item => item.tasks.length },
+          { key: "revision", label: "Revision", sortValue: item => item.revision, cell: item => item.revision },
           { key: "status", label: "Status", cell: item => <DirectoryState active={item.isActive} /> },
           { key: "action", label: "Actions", actions: true, cell: item => <Button variant="outline" onClick={() => setEditor(item)}>{manage ? "Edit" : "View"}</Button> },
         ]} />}

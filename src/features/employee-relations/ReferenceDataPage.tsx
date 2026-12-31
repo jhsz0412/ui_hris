@@ -63,12 +63,12 @@ export default function ReferenceDataPage() {
   }
 
   if (!companyId) {
-    return <div className="space-y-5"><PageHeader title="Employee Relations Reference Data" />
+    return <div className="space-y-6"><PageHeader title="Employee Relations Reference Data" />
       <Alert>Select a company in the company selector to view or manage reference data.</Alert></div>
   }
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-6">
       <PageHeader title="Employee Relations Reference Data"
         description="Configure company-scoped incident, violation, severity, action and closure values."
         actions={canManage && <Button type="button" onClick={() => setForm("new")}><Plus /> New value</Button>} />

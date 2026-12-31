@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -39,7 +40,7 @@ export function CoverageReviewSection({ company, enrollments, manage, openEnroll
     </div>}>
       {query.error && <Alert variant="destructive">{query.error.message}</Alert>}
       {query.isPending && <p role="status" className="p-4">Loading coverage reviews…</p>}
-      {query.isSuccess && !coverage.length && <p className="p-4">No coverage matches this review window.</p>}
+      {query.isSuccess && !coverage.length && <div className="p-4"><EmptyState title="No coverage matches this review window." /></div>}
       {!!coverage.length && <DirectoryRows label="Coverage review queue"
         rows={coverage.map(row => ({ ...row, id: row.enrollmentId }))} columns={[
           { key: "employee", label: "Employee", primary: true, cell: row => row.employeeName },

@@ -134,7 +134,7 @@ function CompanyWorkflows({ companyId }: { companyId: string }) {
   const close = () => setOpen(undefined)
   const reload = () => { void client.invalidateQueries({ queryKey: key }) }
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={title} description={companyName
       ? "Configure approval rules and preview employee routes for " + companyName + "."
       : "Configure company approval rules and preview the route for an employee."} actions={<>
@@ -196,7 +196,7 @@ export default function ApprovalWorkflowsPage() {
   const generation = useCompanyGeneration()
   const companyId = companies.length === 1 ? companies[0] : writeCompany
   if (companyId && companies.includes(companyId)) return <CompanyWorkflows key={generation} companyId={companyId} />
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title={title} />
     <Alert>Select a company for changes in the company selector to manage or preview its approval workflows.</Alert>
   </div>

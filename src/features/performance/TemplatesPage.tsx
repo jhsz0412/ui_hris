@@ -1,3 +1,4 @@
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
@@ -24,7 +25,7 @@ export default function TemplatesPage() {
   const writable = useWriteCompanyId()
   const manage = usePermission("performance.templates.manage")
 
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Evaluation Templates" />
     {company ? <Workspace key={company + ":" + generation} company={company} manage={manage && company === writable} />
       : <Alert>Select one company to view its evaluation templates.</Alert>}
@@ -59,7 +60,7 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
     <DirectorySurface title="Templates" toolbar={manage && <Button onClick={() => setEditor({ kind: "template" })}>New template</Button>}>
       {templates.isPending ? <p role="status" className="p-4">Loading templates…</p>
         : templates.data?.length ? <DirectoryRows label="Evaluation templates" rows={templates.data} columns={[
-          { key: "name", label: "Template", primary: true, cell: row => <>{row.definition.name}<div className="text-muted-foreground">{row.code}</div></> },
+          { key: "name", label: "Template", sortValue: row => row.definition.name, primary: true, cell: row => <>{row.definition.name}<div className="text-muted-foreground">{row.code}</div></> },
           { key: "type", label: "Evaluation type", cell: row => types.data?.find(x => x.id === row.definition.evaluationTypeId)?.name },
           { key: "status", label: "Status", cell: row => ["", "Draft", "Published", "Inactive"][row.status] },
           { key: "revision", label: "Published revision", cell: row => row.publishedRevision || "—" },
@@ -70,7 +71,7 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
             {manage && row.status !== 3 && <Button variant="outline" disabled={status.isPending}
               onClick={() => status.mutate({ template: row, action: "deactivate" })}>Deactivate</Button>}
           </div> },
-        ]} /> : !templates.error && <p className="p-4">No evaluation templates.</p>}
+        ]} /> : !templates.error && <div className="p-4"><EmptyState title="No evaluation templates." /></div>}
     </DirectorySurface>
     <DirectorySurface title="Rating scales" toolbar={manage && <Button onClick={() => setEditor({ kind: "scale" })}>New scale</Button>}>
       {scales.data && <DirectoryRows label="Rating scales" rows={scales.data} columns={[

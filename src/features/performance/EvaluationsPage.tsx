@@ -1,3 +1,5 @@
+import { SegmentedControl } from "@/components/ui/segmented-control"
+import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
@@ -30,7 +32,7 @@ export default function EvaluationsPage() {
   const generation = useCompanyGeneration()
   const writable = useWriteCompanyId()
   const manage = usePermission("performance.evaluations.manage")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Employee Evaluations" />
     {company ? <Evaluations key={company + ":" + generation} company={company} manage={manage && company === writable} />
       : <Alert>Select one company to view its employee evaluations.</Alert>}
@@ -86,7 +88,7 @@ function Evaluations({ company, manage }: { company: string; manage: boolean }) 
     </div>}>
       {query.error ? <Alert variant="destructive">{query.error.message}</Alert>
         : query.isPending ? <p role="status" className="p-4">Loading employee evaluations…</p>
-        : !rows.length ? <p className="p-4">No employee evaluations match this view.</p>
+        : !rows.length ? <div className="p-4"><EmptyState title="No employee evaluations match this view." /></div>
         : <DirectoryRows label="Employee evaluations" rows={rows} columns={[
           { key: "employee", label: "Employee", primary: true, cell: row => <>{row.employment.employeeName}
             <p className="text-sm text-muted-foreground">{row.employment.employeeNumber} · {row.employment.departmentName}</p></> },
@@ -120,16 +122,13 @@ function EvaluationWorkspace({ company, id, manage }: { company: string; id: str
       <p className="text-muted-foreground">{evaluation.employment.employeeNumber} · {evaluation.employment.departmentName} · {evaluation.employment.positionName}</p>
       <p>{evaluationStates[evaluation.status]} · Reviewer {evaluation.reviewerName}</p>
     </div>
-    <div className="flex flex-wrap gap-2" aria-label="Evaluation sections">
-      <Button variant={tab === "details" ? "default" : "outline"} aria-pressed={tab === "details"} onClick={() => setTab("details")}>Details</Button>
-      <Button variant={tab === "goals" ? "default" : "outline"} aria-pressed={tab === "goals"} onClick={() => setTab("goals")}>Goals and KPIs</Button>
-      <Button variant={tab === "assessment" ? "default" : "outline"} aria-pressed={tab === "assessment"}
-        onClick={() => setTab("assessment")}>Self-assessment</Button>
-      <Button variant={tab === "supervisor" ? "default" : "outline"} aria-pressed={tab === "supervisor"}
-        onClick={() => setTab("supervisor")}>Supervisor review</Button>
-      {final && <Button variant={tab === "final" ? "default" : "outline"} aria-pressed={tab === "final"}
-        onClick={() => setTab("final")}>Final review</Button>}
-    </div>
+    <SegmentedControl label="Evaluation sections" value={tab} onChange={setTab} options={[
+      { value: "details", label: "Details" },
+      { value: "goals", label: "Goals and KPIs" },
+      { value: "assessment", label: "Self-assessment" },
+      { value: "supervisor", label: "Supervisor review" },
+      ...(final ? [{ value: "final" as const, label: "Final review" }] : []),
+    ]} />
     {tab === "goals" ? <GoalsPanel company={company} evaluation={id} self={false} writable={writable} manage={manage} />
       : tab === "assessment" ? <ReviewerSelfAssessmentPanel company={company} id={id} template={template.definition} writable={writable} manage={manage} />
       : tab === "supervisor" ? <SupervisorReviewPanel company={company} id={id} writable={writable} manage={manage} />

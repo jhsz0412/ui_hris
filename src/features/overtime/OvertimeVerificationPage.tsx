@@ -1,3 +1,5 @@
+import { Pager } from "@/components/ui/pager"
+import { EmptyState } from "@/components/ui/empty-state"
 import { useRef, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { useSearchParams } from "react-router-dom"
@@ -24,7 +26,7 @@ export default function OvertimeVerificationPage() {
   const writable = useWriteCompanyId()
   const manage = usePermission("overtime.verification.manage")
   const review = usePermission("overtime.verification.review")
-  return <div className="space-y-5">
+  return <div className="space-y-6">
     <PageHeader title="Overtime Verification" description="Compare authorized overtime with actual work and review exceptions." />
     {company ? <VerificationWorkspace key={`${company}:${generation}`} company={company} manage={manage && company === writable}
       review={review && company === writable} /> : <Alert>Select one company to review overtime verification.</Alert>}
@@ -77,11 +79,9 @@ function VerificationWorkspace({ company, manage, review }: { company: string; m
           { key: "approved", label: "Approved minutes", cell: row => row.approvedMinutes },
           { key: "verified", label: "Verified minutes", cell: row => row.verifiedMinutes },
           { key: "open", label: "Action", actions: true, cell: row => <Button variant="outline" onClick={() => setSelection(row.id)}>Review</Button> },
-        ]} /> : <p className="p-4">No matching overtime records.</p>}
-      {(offset > 0 || list.data?.length === 50) && <div className="flex gap-2 p-4">
-        <Button variant="outline" disabled={offset === 0} onClick={() => setOffset(x => x - 50)}>Previous</Button>
-        <Button variant="outline" disabled={list.data?.length !== 50} onClick={() => setOffset(x => x + 50)}>Next</Button>
-      </div>}
+        ]} /> : <div className="p-4"><EmptyState title="No matching overtime records." /></div>}
+      {(offset > 0 || list.data?.length === 50) && <Pager className="border-t border-border p-4" canPrevious={offset > 0} canNext={list.data?.length === 50}
+        onPrevious={() => setOffset(x => x - 50)} onNext={() => setOffset(x => x + 50)} />}
     </DirectorySurface>
     {selection !== undefined && <Dialog title="Actual overtime verification" size="lg" onClose={() => { setSelection(undefined); setEditing(undefined) }}>
       {selection && detail.error ? <Alert variant="destructive">{detail.error.message}</Alert>

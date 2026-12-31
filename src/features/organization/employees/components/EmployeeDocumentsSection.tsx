@@ -1,3 +1,4 @@
+import { SegmentedControl } from "@/components/ui/segmented-control"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useEffect, useMemo, useRef, useState } from "react"
 import { Download, Eye, FileText, History, Pencil, Plus, Trash2, Upload } from "lucide-react"
@@ -1118,20 +1119,11 @@ export default function EmployeeDocumentsSection({
                   Verified files use each document type&apos;s reminder period and the company&apos;s local date.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-2">
-                <Button type="button" size="xs" variant={expirationFilter === "all" ? "default" : "outline"}
-                  aria-pressed={expirationFilter === "all"} onClick={() => setExpirationFilter("all")}>
-                  All files ({documents.length})
-                </Button>
-                <Button type="button" size="xs" variant={expirationFilter === "expiring" ? "default" : "outline"}
-                  aria-pressed={expirationFilter === "expiring"} onClick={() => setExpirationFilter("expiring")}>
-                  Expiring soon ({expiringDocuments.length})
-                </Button>
-                <Button type="button" size="xs" variant={expirationFilter === "expired" ? "default" : "outline"}
-                  aria-pressed={expirationFilter === "expired"} onClick={() => setExpirationFilter("expired")}>
-                  Expired ({expiredDocuments.length})
-                </Button>
-              </div>
+              <SegmentedControl label="Document expiration filter" value={expirationFilter} onChange={setExpirationFilter} options={[
+                { value: "all", label: `All files (${documents.length})` },
+                { value: "expiring", label: `Expiring soon (${expiringDocuments.length})` },
+                { value: "expired", label: `Expired (${expiredDocuments.length})` },
+              ]} />
             </section>
             {visibleDocuments.length === 0
               ? <p className="text-sm text-muted-foreground">No documents match this expiration filter.</p>
