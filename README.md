@@ -280,6 +280,8 @@ The Leave screens read one selected company at a time. Changing the selection cl
 
 Leave V2 builds on the existing Leave Types, Leave Balances, My Leave and Leave Administration workspaces. Scheduling's Working Calendar remains the company holiday and workweek editor.
 
+Leave Types groups filing rules, entitlement and credit method, carryover and expiration, and employment eligibility in the existing editor.
+
 ## Scheduling
 
 Shift Definitions shows company shifts, paid and unpaid breaks, expected minutes and dated previews. Creating or editing shifts requires `scheduling.shifts.manage` in the write company.

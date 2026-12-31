@@ -21,6 +21,7 @@ import { HttpError } from "@/services/http"
 import {
   leaveApi,
   type LeavePolicyOptions,
+  type LeavePolicySettings,
   type LeavePreviewInput,
   type LeavePreviewResult,
   type LeaveType,
@@ -28,6 +29,20 @@ import {
 } from "./leave-api"
 
 const title = "Leave Types"
+const defaultSettings: LeavePolicySettings = {
+  annualEntitlementDays: null, creditMethod: 0, minimumTenureMonths: 0, jobClassification: null,
+  allowFullDay: true, allowHalfDay: true, allowHourly: false, maximumAdvanceDays: null,
+  maximumCarryoverDays: null, creditExpirationDays: null,
+}
+
+function PolicyNumber({ label, value, onChange, min = 1, max, step = 1, required }: {
+  label: string; value: number | null; onChange: (value: number | null) => void
+  min?: number; max: number; step?: number; required?: boolean
+}) {
+  return <label className="space-y-1 text-sm">{label}<Input type="number" min={min} max={max} step={step}
+    required={required} value={value ?? ""} onChange={event => onChange(event.target.value === "" ? null : Number(event.target.value))} />
+  </label>
+}
 
 function eligibilitySummary(type: LeaveType, options: LeavePolicyOptions) {
   const overrides = type.eligibility.map(item => {
@@ -55,6 +70,7 @@ export function LeaveTypeFormDialog({ leaveType, options, companyId, onClose, on
   const [maximumDays, setMaximumDays] = useState(leaveType?.maximumDaysPerRequest?.toString() ?? "")
   const [defaultEligible, setDefaultEligible] = useState(leaveType?.defaultEligible ?? true)
   const [isActive, setIsActive] = useState(leaveType?.isActive ?? true)
+  const [settings, setSettings] = useState({ ...defaultSettings, ...leaveType?.settings })
   const [overrides, setOverrides] = useState<Record<string, "default" | "eligible" | "ineligible">>(() =>
     Object.fromEntries((leaveType?.eligibility ?? []).map(item =>
       [item.employmentTypeId, item.isEligible ? "eligible" : "ineligible"])))
@@ -82,6 +98,7 @@ export function LeaveTypeFormDialog({ leaveType, options, companyId, onClose, on
         .filter(([, value]) => value !== "default")
         .map(([employmentTypeId, value]) => ({ employmentTypeId, isEligible: value === "eligible" })),
       rowVersion: leaveType?.rowVersion,
+      settings: requiresBalance ? settings : { ...settings, creditMethod: 0, maximumCarryoverDays: null, creditExpirationDays: null },
     }
     setBusy(true)
     try {
@@ -116,7 +133,7 @@ export function LeaveTypeFormDialog({ leaveType, options, companyId, onClose, on
         </FormField>
         <FormField label="Maximum days per request" htmlFor={prefix + "maximum"}
           description="Leave blank for no per-request limit.">
-          <Input id={prefix + "maximum"} type="number" min={0.5} max={366} step={0.5} value={maximumDays}
+          <Input id={prefix + "maximum"} type="number" min={0.01} max={366} step={0.01} value={maximumDays}
             disabled={busy} onChange={event => setMaximumDays(event.target.value)} />
         </FormField>
       </div>
@@ -142,8 +159,52 @@ export function LeaveTypeFormDialog({ leaveType, options, companyId, onClose, on
         </label>
       </div>
 
+      <fieldset className="space-y-3 rounded-lg border border-border p-4" disabled={busy}>
+        <legend className="px-1 text-sm font-medium">Filing rules</legend>
+        <PolicyNumber label="Maximum advance filing days" value={settings.maximumAdvanceDays} min={0} max={366}
+          onChange={maximumAdvanceDays => setSettings({ ...settings, maximumAdvanceDays })} />
+        <div className="flex flex-wrap gap-4 text-sm">
+          {([["allowFullDay", "Full day"], ["allowHalfDay", "Half day"], ["allowHourly", "Hourly"]] as const).map(([key, label]) =>
+            <label key={key} className="flex items-center gap-2">
+              <Checkbox checked={settings[key]} onChange={event => setSettings({ ...settings, [key]: event.target.checked })} />
+              {label}
+            </label>)}
+        </div>
+      </fieldset>
+      {requiresBalance && <fieldset className="space-y-3 rounded-lg border border-border p-4" disabled={busy}>
+        <legend className="px-1 text-sm font-medium">Credits</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <label className="space-y-1 text-sm">Credit method<Select value={settings.creditMethod}
+            onChange={event => setSettings({ ...settings, creditMethod: Number(event.target.value) })}>
+            <option value={0}>Manual</option><option value={1}>Monthly</option><option value={2}>Annual</option>
+          </Select></label>
+          <PolicyNumber label="Annual entitlement (days)" min={0.01} max={366} step={0.01} required={settings.creditMethod !== 0}
+            value={settings.annualEntitlementDays} onChange={annualEntitlementDays => setSettings({ ...settings, annualEntitlementDays })} />
+          <PolicyNumber label="Credit expiration (days after allocation)" max={3660} value={settings.creditExpirationDays}
+            onChange={creditExpirationDays => setSettings({ ...settings, creditExpirationDays })} />
+        </div>
+        <label className="flex items-center gap-2 text-sm">
+          <Checkbox checked={settings.maximumCarryoverDays !== null}
+            onChange={event => setSettings({ ...settings, maximumCarryoverDays: event.target.checked ? 1 : null })} />
+          Enable carryover
+        </label>
+        {settings.maximumCarryoverDays !== null && <PolicyNumber label="Maximum carryover (days)"
+          min={0.01} max={366} step={0.01} required value={settings.maximumCarryoverDays}
+          onChange={value => setSettings({ ...settings, maximumCarryoverDays: value ?? 0 })} />}
+      </fieldset>}
+
       <fieldset className="space-y-3 rounded-lg border border-border p-4">
         <legend className="px-1 text-sm font-medium">Eligibility</legend>
+        <div className="grid gap-3 sm:grid-cols-2">
+          <PolicyNumber label="Minimum tenure (months)" value={settings.minimumTenureMonths} min={0} max={600}
+            onChange={value => setSettings({ ...settings, minimumTenureMonths: value ?? 0 })} />
+          <label className="space-y-1 text-sm">Job classification<Select disabled={busy}
+            value={settings.jobClassification ?? ""} onChange={event => setSettings({ ...settings, jobClassification: event.target.value || null })}>
+            <option value="">All classifications</option>
+            {[...new Set([...(options.jobClassifications ?? []), ...(settings.jobClassification ? [settings.jobClassification] : [])])]
+              .map(classification => <option key={classification} value={classification}>{classification}</option>)}
+          </Select></label>
+        </div>
         <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={defaultEligible} disabled={busy}
             onChange={event => setDefaultEligible(event.target.checked)} />

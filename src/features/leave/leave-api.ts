@@ -4,8 +4,13 @@ const typesRoot = "/api/leave/types"
 const calendarRoot = "/api/leave/calendar"
 
 export type LeaveEmploymentTypeOption = { id: string; code: string; name: string; isActive: boolean }
-export type LeavePolicyOptions = { employmentTypes: LeaveEmploymentTypeOption[]; localToday: string; timeZoneId: string }
+export type LeavePolicyOptions = { employmentTypes: LeaveEmploymentTypeOption[]; localToday: string; timeZoneId: string; jobClassifications?: string[] }
 export type LeaveTypeEligibility = { employmentTypeId: string; isEligible: boolean }
+export type LeavePolicySettings = {
+  annualEntitlementDays: number | null; creditMethod: number; minimumTenureMonths: number
+  jobClassification: string | null; allowFullDay: boolean; allowHalfDay: boolean; allowHourly: boolean
+  maximumAdvanceDays: number | null; maximumCarryoverDays: number | null; creditExpirationDays: number | null
+}
 export type LeaveType = {
   id: string
   code: string
@@ -20,6 +25,7 @@ export type LeaveType = {
   isActive: boolean
   eligibility: LeaveTypeEligibility[]
   rowVersion: string
+  settings?: LeavePolicySettings
 }
 export type LeaveTypePayload = {
   code: string
@@ -34,6 +40,7 @@ export type LeaveTypePayload = {
   isActive: boolean
   eligibility: LeaveTypeEligibility[]
   rowVersion?: string
+  settings?: LeavePolicySettings
 }
 export type LeaveDayPortion = 1 | 2
 export type LeaveDaySelection = { date: string; portion: LeaveDayPortion }
