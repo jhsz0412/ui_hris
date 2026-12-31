@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
@@ -92,26 +93,40 @@ function ProviderEditor({ provider, manage, save }: {
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     <fieldset className="space-y-4" disabled={mutation.isPending}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Provider name<Input required maxLength={150} value={name}
-          onChange={e => setName(e.target.value)} /></label>
-        <label className="grid gap-1">Provider code<Input required disabled={!!provider} maxLength={40} pattern="[A-Za-z0-9\-]+"
-          value={code} onChange={e => setCode(e.target.value)} /></label>
-        <label className="grid gap-1">Provider kind
+        <FormField label="Provider name">
+          <Input required maxLength={150} value={name}
+          onChange={e => setName(e.target.value)} />
+        </FormField>
+        <FormField label="Provider code">
+          <Input required disabled={!!provider} maxLength={40} pattern="[A-Za-z0-9\-]+"
+          value={code} onChange={e => setCode(e.target.value)} />
+        </FormField>
+        <FormField label="Provider kind">
           <Select value={kind} onChange={e => setKind(Number(e.target.value))}>
             {Object.entries(PROVIDER_KINDS).map(([value, label]) =>
               <option key={value} value={value}>{label}</option>)}
           </Select>
-        </label>
-        <label className="grid gap-1">Contact person<Input maxLength={150} value={contactPerson}
-          onChange={e => setContactPerson(e.target.value)} /></label>
-        <label className="grid gap-1">Email<Input type="email" maxLength={254} value={email}
-          onChange={e => setEmail(e.target.value)} /></label>
-        <label className="grid gap-1">Phone<Input maxLength={30} value={phone}
-          onChange={e => setPhone(e.target.value)} /></label>
-        <label className="grid gap-1 sm:col-span-2">Address<Input maxLength={500} value={address}
-          onChange={e => setAddress(e.target.value)} /></label>
-        <label className="grid gap-1 sm:col-span-2">Notes<Input maxLength={2000} value={notes}
-          onChange={e => setNotes(e.target.value)} /></label>
+        </FormField>
+        <FormField label="Contact person">
+          <Input maxLength={150} value={contactPerson}
+          onChange={e => setContactPerson(e.target.value)} />
+        </FormField>
+        <FormField label="Email">
+          <Input type="email" maxLength={254} value={email}
+          onChange={e => setEmail(e.target.value)} />
+        </FormField>
+        <FormField label="Phone">
+          <Input maxLength={30} value={phone}
+          onChange={e => setPhone(e.target.value)} />
+        </FormField>
+        <FormField className="sm:col-span-2" label="Address">
+          <Input maxLength={500} value={address}
+          onChange={e => setAddress(e.target.value)} />
+        </FormField>
+        <FormField className="sm:col-span-2" label="Notes">
+          <Input maxLength={2000} value={notes}
+          onChange={e => setNotes(e.target.value)} />
+        </FormField>
       </div>
       <label className="flex items-center gap-2"><Checkbox checked={isActive}
         onChange={e => setIsActive(e.target.checked)} />Active</label>

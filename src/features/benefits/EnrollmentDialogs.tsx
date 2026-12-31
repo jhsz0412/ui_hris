@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
@@ -164,7 +165,7 @@ export function NewEnrollmentDialog({ company, employees, plans, onClose, renewa
       {!published.length && <Alert>Publish a benefit plan before creating enrollments.</Alert>}
       <fieldset className="space-y-4" disabled={mutation.isPending}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1">Employee
+          <FormField label="Employee">
             <Select required value={employeeId} onChange={event => {
               setEmployeeId(event.target.value)
               setSelected({})
@@ -175,8 +176,8 @@ export function NewEnrollmentDialog({ company, employees, plans, onClose, renewa
                 {employee.fullName} ({employee.employeeNumber})
               </option>)}
             </Select>
-          </label>
-          <label className="grid gap-1">Published plan
+          </FormField>
+          <FormField label="Published plan">
             <Select required value={planId} onChange={event => {
               const nextId = event.target.value
               const nextPlan = published.find(plan => plan.id === nextId)
@@ -193,32 +194,32 @@ export function NewEnrollmentDialog({ company, employees, plans, onClose, renewa
                 {plan.code} · {plan.definition.name} (rev {plan.publishedRevision})
               </option>)}
             </Select>
-          </label>
-          <label className="grid gap-1">Coverage start
+          </FormField>
+          <FormField label="Coverage start">
             <Input required type="date" value={coverageStartDate}
               onChange={event => setCoverageStartDate(event.target.value)} />
-          </label>
-          <label className="grid gap-1">Coverage end
+          </FormField>
+          <FormField label="Coverage end">
             <Input type="date" value={coverageEndDate} onChange={event => setCoverageEndDate(event.target.value)} />
-          </label>
-          <label className="grid gap-1">Provider reference
+          </FormField>
+          <FormField label="Provider reference">
             <Input maxLength={150} value={providerReference}
               onChange={event => setProviderReference(event.target.value)} />
-          </label>
-          <label className="grid gap-1">Premium arrangement
+          </FormField>
+          <FormField label="Premium arrangement">
             <Select value={premiumArrangement} onChange={event => setPremiumArrangement(Number(event.target.value))}>
               {Object.entries(PREMIUM_ARRANGEMENTS).map(([value, label]) =>
                 <option key={value} value={value}>{label}</option>)}
             </Select>
-          </label>
-          <label className="grid gap-1">Employee premium
+          </FormField>
+          <FormField label="Employee premium">
             <Input type="number" min="0" step="0.01" value={employeePremiumAmount}
               onChange={event => setEmployeePremiumAmount(event.target.value)} />
-          </label>
-          <label className="grid gap-1">Employer premium
+          </FormField>
+          <FormField label="Employer premium">
             <Input type="number" min="0" step="0.01" value={employerPremiumAmount}
               onChange={event => setEmployerPremiumAmount(event.target.value)} />
-          </label>
+          </FormField>
         </div>
         <div className="space-y-2 rounded-lg border border-border p-3">
           <p className="text-sm font-medium">Dependents from Organization profile</p>
@@ -257,41 +258,41 @@ export function NewEnrollmentDialog({ company, employees, plans, onClose, renewa
                               {dependent.fullName} ({dependent.relationship})
                             </label>
                             {entry && <div className="grid gap-3 pl-6 sm:grid-cols-2">
-                              <label className="grid gap-1">Additional premium for {dependent.fullName}
+                              <FormField label={<>Additional premium for {dependent.fullName}</>}>
                                 <Input type="number" min="0" step="0.01" value={entry.amount}
                                   onChange={event => setSelected(previous => ({
                                     ...previous,
                                     [dependent.id]: { ...entry, amount: event.target.value },
                                   }))} />
-                              </label>
-                              <label className="grid gap-1">Document reference for {dependent.fullName}
+                              </FormField>
+                              <FormField label={<>Document reference for {dependent.fullName}</>}>
                                 <Input maxLength={300} value={entry.document}
                                   onChange={event => setSelected(previous => ({
                                     ...previous,
                                     [dependent.id]: { ...entry, document: event.target.value },
                                   }))} />
-                              </label>
-                              <label className="grid gap-1">Coverage start for {dependent.fullName}
+                              </FormField>
+                              <FormField label={<>Coverage start for {dependent.fullName}</>}>
                                 <Input type="date" value={entry.start}
                                   onChange={event => setSelected(previous => ({
                                     ...previous,
                                     [dependent.id]: { ...entry, start: event.target.value },
                                   }))} />
-                              </label>
-                              <label className="grid gap-1">Coverage end for {dependent.fullName}
+                              </FormField>
+                              <FormField label={<>Coverage end for {dependent.fullName}</>}>
                                 <Input type="date" value={entry.end}
                                   onChange={event => setSelected(previous => ({
                                     ...previous,
                                     [dependent.id]: { ...entry, end: event.target.value },
                                   }))} />
-                              </label>
-                              <label className="grid gap-1">Coverage limit for {dependent.fullName}
+                              </FormField>
+                              <FormField label={<>Coverage limit for {dependent.fullName}</>}>
                                 <Input type="number" min="0" step="0.01" value={entry.limit}
                                   onChange={event => setSelected(previous => ({
                                     ...previous,
                                     [dependent.id]: { ...entry, limit: event.target.value },
                                   }))} />
-                              </label>
+                              </FormField>
                             </div>}
                           </li>
                         })}
@@ -355,39 +356,39 @@ export function BulkEnrollmentDialog({ company, employees, plans, onClose }: {
       </div>}
       <fieldset className="space-y-4" disabled={mutation.isPending}>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1">Published plan
+          <FormField label="Published plan">
             <Select required value={planId} onChange={event => setPlanId(event.target.value)}>
               <option value="">Select plan…</option>
               {published.map(plan => <option key={plan.id} value={plan.id}>
                 {plan.code} · {plan.definition.name} (rev {plan.publishedRevision})
               </option>)}
             </Select>
-          </label>
-          <label className="grid gap-1">Provider reference
+          </FormField>
+          <FormField label="Provider reference">
             <Input maxLength={150} value={providerReference}
               onChange={event => setProviderReference(event.target.value)} />
-          </label>
-          <label className="grid gap-1">Coverage start
+          </FormField>
+          <FormField label="Coverage start">
             <Input required type="date" value={coverageStartDate}
               onChange={event => setCoverageStartDate(event.target.value)} />
-          </label>
-          <label className="grid gap-1">Coverage end
+          </FormField>
+          <FormField label="Coverage end">
             <Input type="date" value={coverageEndDate} onChange={event => setCoverageEndDate(event.target.value)} />
-          </label>
-          <label className="grid gap-1">Premium arrangement
+          </FormField>
+          <FormField label="Premium arrangement">
             <Select value={premiumArrangement} onChange={event => setPremiumArrangement(Number(event.target.value))}>
               {Object.entries(PREMIUM_ARRANGEMENTS).map(([value, label]) =>
                 <option key={value} value={value}>{label}</option>)}
             </Select>
-          </label>
-          <label className="grid gap-1">Employee premium
+          </FormField>
+          <FormField label="Employee premium">
             <Input type="number" min="0" step="0.01" value={employeePremiumAmount}
               onChange={event => setEmployeePremiumAmount(event.target.value)} />
-          </label>
-          <label className="grid gap-1">Employer premium
+          </FormField>
+          <FormField label="Employer premium">
             <Input type="number" min="0" step="0.01" value={employerPremiumAmount}
               onChange={event => setEmployerPremiumAmount(event.target.value)} />
-          </label>
+          </FormField>
         </div>
         <div className="space-y-2 rounded-lg border border-border p-3">
           <p className="text-sm font-medium">Employees to enroll</p>
@@ -536,18 +537,18 @@ export function EnrollmentDetailDialog({ company, enrollment, manage, onClose, p
         <h3 className="text-sm font-semibold">Change status</h3>
         {actionMutation.error && <Alert variant="destructive">{actionMutation.error.message}</Alert>}
         <div className="grid gap-3 sm:grid-cols-3">
-          <label className="grid gap-1">Action
+          <FormField label="Action">
             <Select value={action} onChange={event => setAction(event.target.value)}>
               <option value="">Select action…</option>
               {availableActions.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
             </Select>
-          </label>
-          {needsReason && <label className="grid gap-1">Reason
+          </FormField>
+          {needsReason && <FormField label="Reason">
             <Input required maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} />
-          </label>}
-          {needsDate && <label className="grid gap-1">Effective date
+          </FormField>}
+          {needsDate && <FormField label="Effective date">
             <Input type="date" value={effectiveDate} onChange={event => setEffectiveDate(event.target.value)} />
-          </label>}
+          </FormField>}
         </div>
         <Button disabled={!action || actionMutation.isPending || (needsReason && !reason.trim())}
           onClick={() => actionMutation.mutate()}>Apply status change</Button>
@@ -601,31 +602,31 @@ function EnrollmentEditForm({ company, enrollment, updated }: {
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     <fieldset className="space-y-3" disabled={mutation.isPending}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Coverage start
+        <FormField label="Coverage start">
           <Input required type="date" value={coverageStartDate}
             onChange={event => setCoverageStartDate(event.target.value)} />
-        </label>
-        <label className="grid gap-1">Coverage end
+        </FormField>
+        <FormField label="Coverage end">
           <Input type="date" value={coverageEndDate} onChange={event => setCoverageEndDate(event.target.value)} />
-        </label>
-        <label className="grid gap-1">Provider reference
+        </FormField>
+        <FormField label="Provider reference">
           <Input maxLength={150} value={providerReference}
             onChange={event => setProviderReference(event.target.value)} />
-        </label>
-        <label className="grid gap-1">Premium arrangement
+        </FormField>
+        <FormField label="Premium arrangement">
           <Select value={premiumArrangement} onChange={event => setPremiumArrangement(Number(event.target.value))}>
             {Object.entries(PREMIUM_ARRANGEMENTS).map(([value, label]) =>
               <option key={value} value={value}>{label}</option>)}
           </Select>
-        </label>
-        <label className="grid gap-1">Employee premium
+        </FormField>
+        <FormField label="Employee premium">
           <Input type="number" min="0" step="0.01" value={employeePremiumAmount}
             onChange={event => setEmployeePremiumAmount(event.target.value)} />
-        </label>
-        <label className="grid gap-1">Employer premium
+        </FormField>
+        <FormField label="Employer premium">
           <Input type="number" min="0" step="0.01" value={employerPremiumAmount}
             onChange={event => setEmployerPremiumAmount(event.target.value)} />
-        </label>
+        </FormField>
       </div>
       <Button type="submit" disabled={mutation.isPending}>Save enrollment</Button>
     </fieldset>
@@ -709,33 +710,33 @@ function DependentVerificationForm({ company, enrollment, dependent, plan, saved
     {validationError && <Alert variant="destructive">{validationError}</Alert>}
     <fieldset className="space-y-3" disabled={mutation.isPending}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Verification status
+        <FormField label="Verification status">
           <Select value={verificationStatus} onChange={event => setVerificationStatus(Number(event.target.value))}>
             {Object.entries(VERIFICATION_STATUSES).map(([value, label]) =>
               <option key={value} value={value}>{label}</option>)}
           </Select>
-        </label>
-        <label className="grid gap-1">Additional premium
+        </FormField>
+        <FormField label="Additional premium">
           <Input type="number" min="0" step="0.01" value={additionalPremiumAmount}
             onChange={event => setAdditionalPremiumAmount(event.target.value)} />
-        </label>
-        <label className="grid gap-1">Document reference
+        </FormField>
+        <FormField label="Document reference">
           <Input maxLength={300} value={documentReference}
             onChange={event => setDocumentReference(event.target.value)} />
-        </label>
-        <label className="grid gap-1">Notes
+        </FormField>
+        <FormField label="Notes">
           <Input maxLength={1000} value={notes} onChange={event => setNotes(event.target.value)} />
-        </label>
-        <label className="grid gap-1">Dependent coverage start for {dependent.fullName}
+        </FormField>
+        <FormField label={<>Dependent coverage start for {dependent.fullName}</>}>
           <Input type="date" value={coverageStartDate} onChange={event => setCoverageStartDate(event.target.value)} />
-        </label>
-        <label className="grid gap-1">Dependent coverage end for {dependent.fullName}
+        </FormField>
+        <FormField label={<>Dependent coverage end for {dependent.fullName}</>}>
           <Input type="date" value={coverageEndDate} onChange={event => setCoverageEndDate(event.target.value)} />
-        </label>
-        <label className="grid gap-1">Dependent coverage limit for {dependent.fullName}
+        </FormField>
+        <FormField label={<>Dependent coverage limit for {dependent.fullName}</>}>
           <Input type="number" min="0" step="0.01" value={coverageLimit}
             onChange={event => setCoverageLimit(event.target.value)} />
-        </label>
+        </FormField>
       </div>
       <Button type="submit" disabled={mutation.isPending}>Save dependent</Button>
     </fieldset>
@@ -786,32 +787,32 @@ function AddDependentForm({ company, enrollment, options, plan, added }: {
     {validationError && <Alert variant="destructive">{validationError}</Alert>}
     <fieldset className="space-y-3" disabled={mutation.isPending}>
       <div className="grid gap-3 sm:grid-cols-3">
-        <label className="grid gap-1">Organization dependent
+        <FormField label="Organization dependent">
           <Select required value={dependentId} onChange={event => setDependentId(event.target.value)}>
             <option value="">Select dependent…</option>
             {options.map(item => <option key={item.id} value={item.id}>
               {item.fullName} ({item.relationship})
             </option>)}
           </Select>
-        </label>
-        <label className="grid gap-1">Dependent additional premium
+        </FormField>
+        <FormField label="Dependent additional premium">
           <Input type="number" min="0" step="0.01" value={additionalPremiumAmount}
             onChange={event => setAdditionalPremiumAmount(event.target.value)} />
-        </label>
-        <label className="grid gap-1">Dependent document reference
+        </FormField>
+        <FormField label="Dependent document reference">
           <Input maxLength={300} value={documentReference}
             onChange={event => setDocumentReference(event.target.value)} />
-        </label>
-        <label className="grid gap-1">New dependent coverage start
+        </FormField>
+        <FormField label="New dependent coverage start">
           <Input type="date" value={coverageStartDate} onChange={event => setCoverageStartDate(event.target.value)} />
-        </label>
-        <label className="grid gap-1">New dependent coverage end
+        </FormField>
+        <FormField label="New dependent coverage end">
           <Input type="date" value={coverageEndDate} onChange={event => setCoverageEndDate(event.target.value)} />
-        </label>
-        <label className="grid gap-1">New dependent coverage limit
+        </FormField>
+        <FormField label="New dependent coverage limit">
           <Input type="number" min="0" step="0.01" value={coverageLimit}
             onChange={event => setCoverageLimit(event.target.value)} />
-        </label>
+        </FormField>
       </div>
       <Button type="submit" disabled={mutation.isPending}>Add dependent</Button>
     </fieldset>

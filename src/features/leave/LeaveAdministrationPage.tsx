@@ -130,8 +130,12 @@ function Administration({ company, write }: { company: string; write: boolean })
         <option value="">All statuses</option>
         {Object.entries(statuses).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
       </Select>
-      <label className="flex items-center gap-1 text-sm">From <Input type="date" value={filters.from} onChange={event => update("from", event.target.value)} /></label>
-      <label className="flex items-center gap-1 text-sm">To <Input type="date" value={filters.to} onChange={event => update("to", event.target.value)} /></label>
+      <FormField label="From">
+        <Input type="date" value={filters.from} onChange={event => update("from", event.target.value)} />
+      </FormField>
+      <FormField label="To">
+        <Input type="date" value={filters.to} onChange={event => update("to", event.target.value)} />
+      </FormField>
     </div>} footer={(offset > 0 || list.data?.length === pageSize) && <Pager canPrevious={!!offset} canNext={list.data?.length === pageSize}
       onPrevious={() => setOffset(offset - pageSize)} onNext={() => setOffset(offset + pageSize)} />}>
       {filters.from && filters.to && filters.from > filters.to ? <Alert variant="destructive">The end date must be on or after the start date.</Alert>

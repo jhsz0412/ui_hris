@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { toast } from "@/components/ui/toast-manager"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
@@ -103,42 +104,64 @@ function TemplateEditor({ template, options, save }: {
   return <form onSubmit={submit} className="space-y-4">
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="grid gap-1">Name<Input required maxLength={150} value={draft.name} onChange={e => update({ name: e.target.value })} /></label>
-      <label className="grid gap-1">Description<Input maxLength={2000} value={draft.description} onChange={e => update({ description: e.target.value })} /></label>
-      <label className="grid gap-1">Department<SearchableSelect disabled={draft.isDefault} value={draft.departmentId ?? ""}
+      <FormField label="Name">
+        <Input required maxLength={150} value={draft.name} onChange={e => update({ name: e.target.value })} />
+      </FormField>
+      <FormField label="Description">
+        <Input maxLength={2000} value={draft.description} onChange={e => update({ description: e.target.value })} />
+      </FormField>
+      <FormField label="Department">
+        <SearchableSelect disabled={draft.isDefault} value={draft.departmentId ?? ""}
         onValueChange={nextValue => update({ departmentId: nextValue || null, positionId: null })}
         aria-label="Department" placeholder="All departments"
-        options={choices(options.departments)} /></label>
-      <label className="grid gap-1">Position<SearchableSelect disabled={draft.isDefault} value={draft.positionId ?? ""}
+        options={choices(options.departments)} />
+      </FormField>
+      <FormField label="Position">
+        <SearchableSelect disabled={draft.isDefault} value={draft.positionId ?? ""}
         onValueChange={nextValue => update({ positionId: nextValue || null })} aria-label="Position"
         placeholder="All positions"
-        options={choices(positions)} /></label>
+        options={choices(positions)} />
+      </FormField>
       <label><Checkbox checked={draft.isActive} onChange={e => update({ isActive: e.target.checked, isDefault: e.target.checked && draft.isDefault })} /> Active</label>
       <label><Checkbox checked={draft.isDefault} onChange={e => update(e.target.checked
         ? { isDefault: true, isActive: true, departmentId: null, positionId: null } : { isDefault: false })} /> Company default</label>
     </div>
     {draft.tasks.map((task, index) => <fieldset key={index} className="grid gap-3 rounded-lg border p-3 sm:grid-cols-2">
       <legend className="px-1 font-medium">Task {index + 1}</legend>
-      <label className="grid gap-1">Task name<Input required maxLength={150} value={task.name} onChange={e => updateTask(index, { name: e.target.value })} /></label>
-      <label className="grid gap-1">Instructions<Input maxLength={2000} value={task.instructions ?? ""} onChange={e => updateTask(index, { instructions: e.target.value })} /></label>
-      <label className="grid gap-1">Responsible person or role<Select value={task.responsibility} onChange={e => updateTask(index, { responsibility: Number(e.target.value), employeeId: null })}>
+      <FormField label="Task name">
+        <Input required maxLength={150} value={task.name} onChange={e => updateTask(index, { name: e.target.value })} />
+      </FormField>
+      <FormField label="Instructions">
+        <Input maxLength={2000} value={task.instructions ?? ""} onChange={e => updateTask(index, { instructions: e.target.value })} />
+      </FormField>
+      <FormField label="Responsible person or role">
+        <Select value={task.responsibility} onChange={e => updateTask(index, { responsibility: Number(e.target.value), employeeId: null })}>
         {responsibilities.map((name, i) => <option value={i + 1} key={name}>{name}</option>)}
-      </Select></label>
-      {task.responsibility === 4 && <label className="grid gap-1">Employee<SearchableSelect required value={task.employeeId ?? ""}
+      </Select>
+      </FormField>
+      {task.responsibility === 4 && <FormField label="Employee">
+        <SearchableSelect required value={task.employeeId ?? ""}
         onValueChange={nextValue => updateTask(index, { employeeId: nextValue || null })} aria-label="Employee"
         placeholder="Select employee"
-        options={choices(options.employees)} /></label>}
-      <label className="grid gap-1">Verification<Select value={task.verification} onChange={e => {
+        options={choices(options.employees)} />
+      </FormField>}
+      <FormField label="Verification">
+        <Select value={task.verification} onChange={e => {
         const verification = Number(e.target.value)
         updateTask(index, { verification, documentTypeId: null, ...(verification === 5 ? { responsibility: 2, employeeId: null } : {}) })
       }}>
         {verificationMethods.map((name, i) => <option value={i + 1} key={name}>{name}</option>)}
-      </Select></label>
-      {task.verification === 3 && <label className="grid gap-1">Document type<SearchableSelect required value={task.documentTypeId ?? ""}
+      </Select>
+      </FormField>
+      {task.verification === 3 && <FormField label="Document type">
+        <SearchableSelect required value={task.documentTypeId ?? ""}
         onValueChange={nextValue => updateTask(index, { documentTypeId: nextValue || null })}
         aria-label="Document type" placeholder="Select document type"
-        options={choices(options.documentTypes)} /></label>}
-      <label className="grid gap-1">Due days from start date<Input type="number" required min={-365} max={365} value={task.dueOffset} onChange={e => updateTask(index, { dueOffset: Number(e.target.value) })} /></label>
+        options={choices(options.documentTypes)} />
+      </FormField>}
+      <FormField label="Due days from start date">
+        <Input type="number" required min={-365} max={365} value={task.dueOffset} onChange={e => updateTask(index, { dueOffset: Number(e.target.value) })} />
+      </FormField>
       <label className="self-end"><Checkbox checked={task.mandatory} onChange={e => updateTask(index, { mandatory: e.target.checked })} /> Mandatory</label>
       <div className="flex flex-wrap gap-2 sm:col-span-2">
         <Button type="button" size="sm" variant="outline" disabled={index === 0} onClick={() => move(index, -1)}>Move up</Button>

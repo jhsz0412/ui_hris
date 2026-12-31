@@ -339,10 +339,9 @@ function MovementDetails({ companyId, item, canManage, onClose, onEdit, onChange
           <div className="flex items-center justify-between">
             <div className="text-xs font-medium text-[var(--muted-foreground)]">Attachments</div>
             {canManage && current.status === "Draft" && (
-              <label className="cursor-pointer text-xs text-[var(--primary)] underline">
-                Upload PDF/Image/DOCX
+              <FormField label="Upload PDF/Image/DOCX">
                 <input type="file" className="hidden" disabled={busy} onChange={e => { void upload(e.target.files?.[0]); e.target.value = "" }} />
-              </label>
+              </FormField>
             )}
           </div>
           {uploadProgress !== null && <div className="text-xs text-[var(--muted-foreground)]">Uploading {uploadProgress}%...</div>}

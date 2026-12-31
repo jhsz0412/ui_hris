@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -171,7 +172,9 @@ function EvaluationCommand({ company, evaluation, action, close, changed }: {
     {action === "reassign" && <SearchableSelect aria-label="New reviewer"
       options={reviewers.data?.map(x => ({ value: x.id, label: x.name })) ?? []}
       value={reviewer} onValueChange={setReviewer} disabled={reviewers.isPending || mutation.isPending} />}
-    <label className="grid gap-1">Reason<Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></label>
+    <FormField label="Reason">
+      <Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} />
+    </FormField>
     <div className="flex flex-wrap gap-2">
       <Button type="submit" disabled={mutation.isPending || action === "reassign" && !reviewer}>
         {action === "reassign" ? "Confirm reassignment" : "Confirm cancellation"}

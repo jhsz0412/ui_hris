@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
@@ -41,24 +42,37 @@ export function ImprovementPlanEditor({ company, current, save }: {
     {results.error && <Alert variant="destructive">{results.error.message}</Alert>}
     <fieldset className="space-y-4" disabled={mutation.isPending}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Employee<SearchableSelect required disabled={!!current} value={employeeId}
+        <FormField label="Employee">
+          <SearchableSelect required disabled={!!current} value={employeeId}
           selectedLabel={current?.plan.employeeName} options={options.data.employees.map(item => ({ value: item.id, label: item.name }))}
           onValueChange={id => {
             setEmployee(id)
             setResult("")
             setSupervisor(options.data.employees.find(x => x.id === id)?.supervisorId ?? "")
-          }} /></label>
-        <label className="grid gap-1">Responsible supervisor<SearchableSelect required value={supervisorEmployeeId}
+          }} />
+        </FormField>
+        <FormField label="Responsible supervisor">
+          <SearchableSelect required value={supervisorEmployeeId}
           options={options.data.supervisors.filter(x => x.id !== employeeId).map(item => ({ value: item.id, label: item.name }))}
-          onValueChange={setSupervisor} /></label>
-        {selectedEmployee && results.data && results.data.length > 0 && <label className="grid gap-1">Finalized evaluation reference
-          <SearchableSelect value={result} options={results.data.map(item => ({ value: item.id, label: item.name }))} onValueChange={setResult} /></label>}
-        <label className="grid gap-1">Plan title<Input required maxLength={150} value={definition.title} onChange={e => update({ title: e.target.value })} /></label>
-        <label className="grid gap-1">Start date<Input required type="date" value={definition.start} onChange={e => update({ start: e.target.value })} /></label>
-        <label className="grid gap-1">Target completion date<Input required type="date" min={definition.start} value={definition.target}
-          onChange={e => update({ target: e.target.value })} /></label>
-        <label className="grid gap-1 sm:col-span-2">Development recommendation<Input maxLength={2000}
-          value={definition.developmentRecommendation ?? ""} onChange={e => update({ developmentRecommendation: e.target.value })} /></label>
+          onValueChange={setSupervisor} />
+        </FormField>
+        {selectedEmployee && results.data && results.data.length > 0 && <FormField label="Finalized evaluation reference">
+          <SearchableSelect value={result} options={results.data.map(item => ({ value: item.id, label: item.name }))} onValueChange={setResult} />
+        </FormField>}
+        <FormField label="Plan title">
+          <Input required maxLength={150} value={definition.title} onChange={e => update({ title: e.target.value })} />
+        </FormField>
+        <FormField label="Start date">
+          <Input required type="date" value={definition.start} onChange={e => update({ start: e.target.value })} />
+        </FormField>
+        <FormField label="Target completion date">
+          <Input required type="date" min={definition.start} value={definition.target}
+          onChange={e => update({ target: e.target.value })} />
+        </FormField>
+        <FormField className="sm:col-span-2" label="Development recommendation">
+          <Input maxLength={2000}
+          value={definition.developmentRecommendation ?? ""} onChange={e => update({ developmentRecommendation: e.target.value })} />
+        </FormField>
       </div>
       <fieldset className="space-y-2 rounded-lg border p-3">
         <legend>Review dates</legend>
@@ -74,9 +88,11 @@ export function ImprovementPlanEditor({ company, current, save }: {
       {definition.objectives.map((objective, index) => <fieldset className="space-y-3 rounded-lg border p-3" key={index}>
         <legend>Objective {index + 1}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
-          {fields.map(field => <label className="grid gap-1" key={field.key}>{field.label}<Input required maxLength={field.limit}
+          {fields.map(field => <FormField key={field.key} label={field.label}>
+            <Input required maxLength={field.limit}
             value={objective[field.key]} onChange={e => update({ objectives: definition.objectives.map((item, position) =>
-              position === index ? { ...item, [field.key]: e.target.value } : item) })} /></label>)}
+              position === index ? { ...item, [field.key]: e.target.value } : item) })} />
+          </FormField>)}
         </div>
         <Button variant="outline" disabled={definition.objectives.length <= 1}
           onClick={() => update({ objectives: definition.objectives.filter((_, position) => position !== index) })}>Remove objective</Button>

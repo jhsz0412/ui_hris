@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState } from "react"
@@ -49,29 +50,41 @@ function EmploymentDialog({ mode, employee, onClose }: { mode: Mode; employee: E
       effectiveTo: form.effectiveTo || null, sourceEndStatusId: form.sourceEndStatusId || null },
   }), onSuccess: async () => { await client.invalidateQueries(); onClose() } })
   const optionField = (key: "departmentId" | "positionId" | "employmentTypeId" | "employmentStatusId" | "sourceEndStatusId", label: string, items: Option[] = []) =>
-    <label className="block space-y-1 text-sm">{label}<SearchableSelect required value={form[key]} onValueChange={nextValue => setForm({ ...form, [key]: nextValue })}
+    <FormField label={label}>
+      <SearchableSelect required value={form[key]} onValueChange={nextValue => setForm({ ...form, [key]: nextValue })}
       placeholder={`Select ${label.toLowerCase()}`}
-      options={items.filter(item => item.isActive).map(item => ({ value: item.id, label: item.name }))} /></label>
+      options={items.filter(item => item.isActive).map(item => ({ value: item.id, label: item.name }))} />
+    </FormField>
   return <Dialog title={titles[mode]} onClose={() => { if (!save.isPending) onClose() }}>
     <form className="space-y-4" onSubmit={event => { event.preventDefault(); save.mutate() }}>
       <p className="text-sm text-muted-foreground">Source: {companies.data?.find(c => c.id === selected)?.displayName} · {employee.employeeNumber}</p>
-      {!additional && <label className="block space-y-1 text-sm">Destination company<SearchableSelect required value={target}
+      {!additional && <FormField label="Destination company">
+        <SearchableSelect required value={target}
         onValueChange={nextValue => {
         setTarget(nextValue); setForm({ ...form, departmentId: "", positionId: "", employmentTypeId: "", employmentStatusId: "" })
       }}
         aria-label="Destination company" placeholder="Select destination"
-        options={companies.data?.filter(c => c.id !== selected).map(c => ({ value: c.id, label: `${c.displayName} (${c.code})` }))} /></label>}
+        options={companies.data?.filter(c => c.id !== selected).map(c => ({ value: c.id, label: `${c.displayName} (${c.code})` }))} />
+      </FormField>}
       {target && lookups.isPending && <LoadingState className="p-0">Loading destination organization…</LoadingState>}
       {lookups.isError && <Alert variant="destructive">{lookups.error.message}</Alert>}
-      {!additional && <label className="block space-y-1 text-sm">Destination employee number<Input required maxLength={50} value={form.employeeNumber} onChange={event => setForm({ ...form, employeeNumber: event.target.value })} /></label>}
+      {!additional && <FormField label="Destination employee number">
+        <Input required maxLength={50} value={form.employeeNumber} onChange={event => setForm({ ...form, employeeNumber: event.target.value })} />
+      </FormField>}
       {optionField("departmentId", "Department", lookups.data?.departments)}
       {optionField("positionId", "Position", lookups.data?.positions)}
       {optionField("employmentTypeId", "Employment type", lookups.data?.types)}
       {!additional && optionField("employmentStatusId", "Destination employment status", lookups.data?.statuses.filter(s => s.allowsAccess))}
       {mode === "transfer" && optionField("sourceEndStatusId", "Source ending status", sourceStatuses.data?.filter(s => !s.allowsAccess))}
-      <label className="block space-y-1 text-sm">Effective from<Input type="date" required value={form.effectiveFrom} onChange={event => setForm({ ...form, effectiveFrom: event.target.value })} /></label>
-      {additional && <label className="block space-y-1 text-sm">Effective to (optional)<Input type="date" value={form.effectiveTo} onChange={event => setForm({ ...form, effectiveTo: event.target.value })} /></label>}
-      <label className="block space-y-1 text-sm">Reason<Input required maxLength={500} value={form.reason} onChange={event => setForm({ ...form, reason: event.target.value })} /></label>
+      <FormField label="Effective from">
+        <Input type="date" required value={form.effectiveFrom} onChange={event => setForm({ ...form, effectiveFrom: event.target.value })} />
+      </FormField>
+      {additional && <FormField label="Effective to (optional)">
+        <Input type="date" value={form.effectiveTo} onChange={event => setForm({ ...form, effectiveTo: event.target.value })} />
+      </FormField>}
+      <FormField label="Reason">
+        <Input required maxLength={500} value={form.reason} onChange={event => setForm({ ...form, reason: event.target.value })} />
+      </FormField>
       {mode === "transfer" && <Alert variant="info">The source employment and assignments close the day before the destination starts. Both companies must authorize this transfer.</Alert>}
       {save.isError && <Alert variant="destructive">{save.error.message}</Alert>}
       <Button type="submit" disabled={save.isPending || !lookups.data}>{save.isPending ? "Saving…" : "Save employment change"}</Button>

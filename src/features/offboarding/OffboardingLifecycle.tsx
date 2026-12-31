@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { useState, type FormEvent } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -141,13 +142,19 @@ export default function OffboardingLifecycle({ record, company, manage, changed 
       </div>
       <form className="grid gap-2 rounded border p-3 sm:grid-cols-2" onSubmit={event => { event.preventDefault(); payMutation.mutate() }}>
         <h4 className="font-medium sm:col-span-2">Final-pay handoff (no pay calculation)</h4>
-        <label className="grid gap-1 text-sm">Handoff status<Select value={payStatus} onChange={event => setPayStatus(event.target.value as typeof payStatus)}>
+        <FormField label="Handoff status">
+          <Select value={payStatus} onChange={event => setPayStatus(event.target.value as typeof payStatus)}>
           <option value="Requested">Requested</option><option value="Completed">Completed</option><option value="NotApplicable">Not applicable</option>
-        </Select></label>
-        <label className="grid gap-1 text-sm">Reference<Input required={payStatus === "Completed"} maxLength={200}
-          value={payReference} onChange={event => setPayReference(event.target.value)} /></label>
-        <label className="grid gap-1 text-sm sm:col-span-2">Notes<Input required={payStatus === "NotApplicable"} maxLength={2000}
-          value={payNotes} onChange={event => setPayNotes(event.target.value)} /></label>
+        </Select>
+        </FormField>
+        <FormField label="Reference">
+          <Input required={payStatus === "Completed"} maxLength={200}
+          value={payReference} onChange={event => setPayReference(event.target.value)} />
+        </FormField>
+        <FormField className="sm:col-span-2" label="Notes">
+          <Input required={payStatus === "NotApplicable"} maxLength={2000}
+          value={payNotes} onChange={event => setPayNotes(event.target.value)} />
+        </FormField>
         <p className="text-sm text-muted-foreground sm:col-span-2">Current status: {record.finalPay.status}{record.finalPay.reference ? ` · ${record.finalPay.reference}` : ""}</p>
         <Button size="sm" type="submit" className="sm:col-span-2 sm:justify-self-end" disabled={payMutation.isPending}>Update handoff</Button>
       </form>
@@ -157,14 +164,13 @@ export default function OffboardingLifecycle({ record, company, manage, changed 
     {actionError && <Alert variant="destructive">{actionError.message}</Alert>}
     {command && <form className="grid gap-2 border-t pt-3" onSubmit={submit}>
       {command.kind === "obligation" && <p className="text-sm">{command.obligationAction === "waive" ? "Waiver reason" : "Reopening reason"}</p>}
-      {command.kind !== "close" && <label className="grid gap-1 text-sm">
-        {command.kind === "cancel" ? "Cancellation reason" : command.kind === "reopen" ? "Review reopening reason" : "Reason"}
+      {command.kind !== "close" && <FormField label={command.kind === "cancel" ? "Cancellation reason" : command.kind === "reopen" ? "Review reopening reason" : "Reason"}>
         <Input autoFocus required={command.kind !== "obligation" || command.obligationAction !== "resolve"}
           maxLength={2000} value={remarks} onChange={event => setRemarks(event.target.value)} />
-      </label>}
-      {command.kind === "close" && <label className="grid gap-1 text-sm">Closure remarks
+      </FormField>}
+      {command.kind === "close" && <FormField label="Closure remarks">
         <Input maxLength={2000} value={remarks} onChange={event => setRemarks(event.target.value)} />
-      </label>}
+      </FormField>}
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={mutation.isPending || ((command.kind === "cancel" || command.kind === "reopen") && !remarks.trim())}>
           Confirm {command.kind === "obligation" ? command.obligationAction : command.kind}

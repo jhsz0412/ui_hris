@@ -236,9 +236,9 @@ function IncidentDetail({ report, canManage, canAssess, busy, onClose, onSubmit,
               <Button size="sm" variant="outline" disabled={busy} onClick={() => onRemoveAttachment(attachment.id)}>Remove</Button>}
           </div>)}
         {canManage && ["Draft", "Submitted", "UnderReview"].includes(report.status) &&
-          <label className="cursor-pointer text-xs text-primary underline">Upload evidence
+          <FormField label="Upload evidence">
             <input type="file" className="hidden" disabled={busy} onChange={e => onUpload(e.target.files?.[0])} />
-          </label>}
+          </FormField>}
       </div>
       {canAssess && ["Submitted", "UnderReview"].includes(report.status) && (
         <div className="space-y-3 rounded-md border border-border p-3">

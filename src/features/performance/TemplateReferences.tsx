@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -9,8 +10,12 @@ function ReferenceIdentity({ code, name, existing, setCode, setName }: {
   code: string; name: string; existing: boolean; setCode: (value: string) => void; setName: (value: string) => void
 }) {
   return <div className="grid gap-3 sm:grid-cols-2">
-    <label className="grid gap-1">Name<Input required maxLength={100} value={name} onChange={e => setName(e.target.value)} /></label>
-    <label className="grid gap-1">Code<Input required disabled={existing} maxLength={40} pattern="[A-Za-z0-9\-]+" value={code} onChange={e => setCode(e.target.value)} /></label>
+    <FormField label="Name">
+      <Input required maxLength={100} value={name} onChange={e => setName(e.target.value)} />
+    </FormField>
+    <FormField label="Code">
+      <Input required disabled={existing} maxLength={40} pattern="[A-Za-z0-9\-]+" value={code} onChange={e => setCode(e.target.value)} />
+    </FormField>
   </div>
 }
 
@@ -65,12 +70,18 @@ export function ScaleEditor({ scale, manage, save }: {
       {levels.map((level, i) => <fieldset key={i} className="space-y-2 rounded-lg border p-3">
         <legend>Rating {i + 1}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className="grid gap-1">Value<Input type="number" required min="0" max="100" step="0.01" value={level.value}
-            onChange={e => updateLevel(i, { value: Number(e.target.value) })} /></label>
-          <label className="grid gap-1">Label<Input required maxLength={100} value={level.label}
-            onChange={e => updateLevel(i, { label: e.target.value })} /></label>
-          <label className="grid gap-1 sm:col-span-2">Description<Input maxLength={1000} value={level.description ?? ""}
-            onChange={e => updateLevel(i, { description: e.target.value })} /></label>
+          <FormField label="Value">
+            <Input type="number" required min="0" max="100" step="0.01" value={level.value}
+            onChange={e => updateLevel(i, { value: Number(e.target.value) })} />
+          </FormField>
+          <FormField label="Label">
+            <Input required maxLength={100} value={level.label}
+            onChange={e => updateLevel(i, { label: e.target.value })} />
+          </FormField>
+          <FormField className="sm:col-span-2" label="Description">
+            <Input maxLength={1000} value={level.description ?? ""}
+            onChange={e => updateLevel(i, { description: e.target.value })} />
+          </FormField>
         </div>
         <Button variant="outline" disabled={levels.length <= 2} onClick={() => setLevels(current => current.filter((_, index) => index !== i))}>Remove rating</Button>
       </fieldset>)}
@@ -83,10 +94,14 @@ export function ScaleEditor({ scale, manage, save }: {
       {thresholds.map((threshold, i) => <fieldset key={i} className="space-y-2 rounded-lg border p-3">
         <legend>Threshold {i + 1}</legend>
         <div className="grid gap-2 sm:grid-cols-2">
-          <label className="grid gap-1">Minimum<Input type="number" required min="0" max="100" step="0.01" value={threshold.minimum}
-            onChange={e => updateThreshold(i, { minimum: Number(e.target.value) })} /></label>
-          <label className="grid gap-1">Classification<Input required maxLength={100} value={threshold.label}
-            onChange={e => updateThreshold(i, { label: e.target.value })} /></label>
+          <FormField label="Minimum">
+            <Input type="number" required min="0" max="100" step="0.01" value={threshold.minimum}
+            onChange={e => updateThreshold(i, { minimum: Number(e.target.value) })} />
+          </FormField>
+          <FormField label="Classification">
+            <Input required maxLength={100} value={threshold.label}
+            onChange={e => updateThreshold(i, { label: e.target.value })} />
+          </FormField>
         </div>
         <Button variant="outline" disabled={thresholds.length <= 1}
           onClick={() => setThresholds(current => current.filter((_, index) => index !== i))}>Remove threshold</Button>

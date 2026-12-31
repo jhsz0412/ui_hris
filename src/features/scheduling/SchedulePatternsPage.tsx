@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { DialogActions } from "@/components/ui/dialog-actions"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
@@ -117,15 +118,27 @@ export function PatternEditor({ company, pattern, close, saved }: { company: str
         <section className="space-y-3" aria-label="Pattern details">
           <h3 className="text-sm font-semibold text-foreground">Pattern details</h3>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label>Code<Input required maxLength={30} value={code} onChange={event => setCode(event.target.value)} /></label>
-            <label>Name<Input required maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>
-            <label>Pattern type<Select value={kind} onChange={event => { setKind(Number(event.target.value)); if (event.target.value === "1") setLength(7) }}>
-              <option value={1}>Weekly</option><option value={2}>Rotating</option></Select></label>
-            <label>Cycle days<Input type="number" min={1} max={56} required disabled={kind === 1} value={length} onChange={event => setLength(Number(event.target.value))} /></label>
-            <label>Status<Select value={active ? "active" : "inactive"} onChange={event => setActive(event.target.value === "active")}>
-              <option value="active">Active</option><option value="inactive">Inactive</option></Select></label>
-            <label className="sm:col-span-2">Description<Input maxLength={500} value={description} placeholder="Optional pattern notes"
-              onChange={event => setDescription(event.target.value)} /></label>
+            <FormField label="Code">
+              <Input required maxLength={30} value={code} onChange={event => setCode(event.target.value)} />
+            </FormField>
+            <FormField label="Name">
+              <Input required maxLength={100} value={name} onChange={event => setName(event.target.value)} />
+            </FormField>
+            <FormField label="Pattern type">
+              <Select value={kind} onChange={event => { setKind(Number(event.target.value)); if (event.target.value === "1") setLength(7) }}>
+              <option value={1}>Weekly</option><option value={2}>Rotating</option></Select>
+            </FormField>
+            <FormField label="Cycle days">
+              <Input type="number" min={1} max={56} required disabled={kind === 1} value={length} onChange={event => setLength(Number(event.target.value))} />
+            </FormField>
+            <FormField label="Status">
+              <Select value={active ? "active" : "inactive"} onChange={event => setActive(event.target.value === "active")}>
+              <option value="active">Active</option><option value="inactive">Inactive</option></Select>
+            </FormField>
+            <FormField className="sm:col-span-2" label="Description">
+              <Input maxLength={500} value={description} placeholder="Optional pattern notes"
+              onChange={event => setDescription(event.target.value)} />
+            </FormField>
           </div>
         </section>
         <section className="space-y-3" aria-label="Cycle lines">
@@ -141,27 +154,35 @@ export function PatternEditor({ company, pattern, close, saved }: { company: str
               const overrideAllowed = !shift || (shift.schedulingMode === 1 && shift.shiftType !== 4)
               return <fieldset key={day} className="min-w-0 space-y-3 rounded-lg border border-border p-3">
                 <legend className="px-1 text-sm font-semibold text-foreground">Day {day}</legend>
-                <label>Shift or rest<SearchableSelect required value={line.choice}
+                <FormField label="Shift or rest">
+                  <SearchableSelect required value={line.choice}
                   onValueChange={nextValue => chooseLine(day, nextValue)} aria-label="Shift or rest"
                   placeholder="Choose shift or rest"
                   options={[
                     { value: "rest", label: "Rest day" },
                     ...(line.choice && line.choice !== "rest" && !choices.data?.some(shiftRow => shiftRow.revisionId === line.choice) ? [{ value: line.choice, label: "Keep previous shift revision" }] : []),
                     ...(choices.data?.map(shiftRow => ({ value: shiftRow.revisionId, label: `${shiftRow.code} · ${shiftRow.name}` })) ?? []),
-                  ]} /></label>
+                  ]} />
+                </FormField>
                 <div className="grid gap-2 sm:grid-cols-2">
-                  <label>Line name<Input maxLength={100} value={line.lineName} placeholder="Optional line name"
-                    onChange={event => updateLine(day, { lineName: event.target.value })} /></label>
-                  <label>Work location<SearchableSelect value={line.workLocationId} aria-label="Work location"
+                  <FormField label="Line name">
+                    <Input maxLength={100} value={line.lineName} placeholder="Optional line name"
+                    onChange={event => updateLine(day, { lineName: event.target.value })} />
+                  </FormField>
+                  <FormField label="Work location">
+                    <SearchableSelect value={line.workLocationId} aria-label="Work location"
                     placeholder="Select a work location"
                     onValueChange={value => updateLine(day, { workLocationId: value, location: "" })}
                     options={[
                       ...(line.workLocationId && !locations.data?.some(item => item.id === line.workLocationId)
                         ? [{ value: line.workLocationId, label: line.location || "Previous work location" }] : []),
                       ...(locations.data?.map(item => ({ value: item.id, label: item.name })) ?? []),
-                    ]} /></label>
-                  {!line.workLocationId && <label>Location<Input maxLength={200} value={line.location} placeholder="Optional location label"
-                    onChange={event => updateLine(day, { location: event.target.value })} /></label>}
+                    ]} />
+                  </FormField>
+                  {!line.workLocationId && <FormField label="Location">
+                    <Input maxLength={200} value={line.location} placeholder="Optional location label"
+                    onChange={event => updateLine(day, { location: event.target.value })} />
+                  </FormField>}
                 </div>
                 {shift && !line.overrideEnabled && <p className="text-sm">
                   {shift.flexible ? `Flexible: time in ${optionLabel(shift.flexible.earliestTimeIn)} to ${optionLabel(shift.flexible.latestTimeIn)}`
@@ -175,12 +196,18 @@ export function PatternEditor({ company, pattern, close, saved }: { company: str
                     Override shift time</label>
                   {!overrideAllowed && <p className="text-xs text-muted-foreground">Time overrides apply only to fixed non-split shifts.</p>}
                   {line.overrideEnabled && overrideAllowed && <div className="grid gap-2 sm:grid-cols-3">
-                    <label>Start time<Input type="time" required value={line.startTime}
-                      onChange={event => updateLine(day, { startTime: event.target.value })} /></label>
-                    <label>End time<Input type="time" required value={line.endTime}
-                      onChange={event => updateLine(day, { endTime: event.target.value })} /></label>
-                    <label>End day<Select value={line.endDayOffset} onChange={event => updateLine(day, { endDayOffset: Number(event.target.value) })}>
-                      <option value={0}>Same day</option><option value={1}>Next day</option></Select></label>
+                    <FormField label="Start time">
+                      <Input type="time" required value={line.startTime}
+                      onChange={event => updateLine(day, { startTime: event.target.value })} />
+                    </FormField>
+                    <FormField label="End time">
+                      <Input type="time" required value={line.endTime}
+                      onChange={event => updateLine(day, { endTime: event.target.value })} />
+                    </FormField>
+                    <FormField label="End day">
+                      <Select value={line.endDayOffset} onChange={event => updateLine(day, { endDayOffset: Number(event.target.value) })}>
+                      <option value={0}>Same day</option><option value={1}>Next day</option></Select>
+                    </FormField>
                   </div>}
                 </div>}
               </fieldset>
@@ -214,9 +241,9 @@ export function PatternPreview({ company, pattern, close }: { company: string; p
       {pattern.description && <p className="text-sm text-muted-foreground">{pattern.description}</p>}
       <ul className="space-y-1 text-sm">{pattern.days.map(day => <li key={day.dayNumber}>{lineSummary(day)}</li>)}</ul>
       <form className="grid gap-2 sm:grid-cols-3" onSubmit={submit}>
-        <label>Cycle day one<Input required type="date" name="anchor" /></label>
-        <label>From<Input required type="date" name="from" /></label>
-        <label>Through<Input required type="date" name="to" /></label>
+        <FormField label="Cycle day one"><Input required type="date" name="anchor" /></FormField>
+        <FormField label="From"><Input required type="date" name="from" /></FormField>
+        <FormField label="Through"><Input required type="date" name="to" /></FormField>
         <Button type="submit" disabled={busy}>Preview pattern</Button>
       </form>
       {error && <Alert variant="destructive">{error}</Alert>}

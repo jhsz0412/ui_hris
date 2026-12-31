@@ -195,8 +195,9 @@ function UserDetailPanel({ user, onChanged, onClose }: { user: User; onChanged: 
             </div>
             <div className="flex flex-wrap items-end gap-2 pt-2">
               <div className="min-w-48 flex-1">
-                <Label htmlFor="status-reason">Status change reason</Label>
-                <Input id="status-reason" value={statusReason} onChange={e => setStatusReason(e.target.value)} placeholder="Optional reason"/>
+                <FormField label="Status change reason" htmlFor="status-reason">
+                  <Input id="status-reason" value={statusReason} onChange={e => setStatusReason(e.target.value)} placeholder="Optional reason"/>
+                </FormField>
               </div>
               <Button type="button" variant={user.isActive ? "destructive" : "outline"} disabled={toggleStatus.isPending} onClick={() => toggleStatus.mutate()}>
                 {user.isActive ? "Deactivate user" : "Activate user"}

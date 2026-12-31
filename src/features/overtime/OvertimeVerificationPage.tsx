@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Textarea } from "@/components/ui/textarea"
@@ -64,12 +65,16 @@ function VerificationWorkspace({ company, manage, review }: { company: string; m
 
   return <>
     <DirectorySurface title="Verification queue" toolbar={<div className="flex flex-wrap items-end gap-2">
-      <label>From<Input type="date" value={from} onChange={e => { setFrom(e.target.value); setOffset(0) }} /></label>
-      <label>To<Input type="date" value={to} onChange={e => { setTo(e.target.value); setOffset(0) }} /></label>
-      <label>Status<Select value={view} onChange={e => { setView(e.target.value); setOffset(0) }}>
+      <FormField label="From">
+        <Input type="date" value={from} onChange={e => { setFrom(e.target.value); setOffset(0) }} />
+      </FormField>
+      <FormField label="To"><Input type="date" value={to} onChange={e => { setTo(e.target.value); setOffset(0) }} /></FormField>
+      <FormField label="Status">
+        <Select value={view} onChange={e => { setView(e.target.value); setOffset(0) }}>
         <option value="">All statuses</option><option value="pending">Awaiting verification</option><option value="review">Requires review</option>
         <option value="payroll">Pending Payroll handoff</option><option value="reconciliation">CTO reconciliation</option>
-      </Select></label>
+      </Select>
+      </FormField>
       {employee && <Button variant="outline" onClick={() => { setEmployee(""); setOffset(0) }}>Clear employment filter</Button>}
       {manage && <Button onClick={() => { setSelection(null); setEditing("record") }}>Record unapproved actual work</Button>}
       <PayrollHandoffExport company={company} />
@@ -131,7 +136,7 @@ function VerificationHistory({ company, detail, manage, review, edit, updated }:
       reopen.mutate(String(new FormData(e.currentTarget).get("remarks")))
     }}>
       {reopen.error && <Alert variant="destructive">{reopen.error.message}</Alert>}
-      <label className="grid gap-1">Reopening reason<Input name="remarks" required maxLength={1000} /></label>
+      <FormField label="Reopening reason"><Input name="remarks" required maxLength={1000} /></FormField>
       <Button variant="outline" type="submit" disabled={reopen.isPending}>Reopen verification</Button>
     </form>}
     {latest && <OvertimeCompensationPanel company={company} verification={latest} />}
@@ -178,21 +183,33 @@ function VerificationForm({ company, detail, resolve, updated }: {
     {(save.error || options.error) && <Alert variant="destructive">{(save.error ?? options.error)?.message}</Alert>}
     <fieldset className="space-y-3" disabled={save.isPending}>
       {!detail ? <div className="grid gap-3 sm:grid-cols-2">
-        <label>Employment<Select required value={employee} onChange={e => setEmployee(e.target.value)}>
+        <FormField label="Employment">
+          <Select required value={employee} onChange={e => setEmployee(e.target.value)}>
           <option value="">Select employment</option>{options.data?.map(x => <option key={x.id} value={x.id}>{x.name} · {x.number}</option>)}
-        </Select></label>
-        <label>Target work date<Input type="date" required value={date} onChange={e => setDate(e.target.value)} /></label>
+        </Select>
+        </FormField>
+        <FormField label="Target work date">
+          <Input type="date" required value={date} onChange={e => setDate(e.target.value)} />
+        </FormField>
       </div> : <p>{detail.record.employeeName} · {date} · {detail.record.approvedMinutes} approved minutes</p>}
       {!!detail?.authorization && <label className="flex items-center gap-2"><Checkbox checked={notPerformed}
         onChange={e => setNotPerformed(e.target.checked)} /> Work was not performed</label>}
       {!notPerformed && <div className="grid gap-3 sm:grid-cols-2">
-        <label>Actual start (company local time)<Input type="datetime-local" name="start" required defaultValue={latest?.snapshot.actual?.start.slice(0, 16)} /></label>
-        <label>Actual end (company local time)<Input type="datetime-local" name="end" required defaultValue={latest?.snapshot.actual?.end.slice(0, 16)} /></label>
-        <label>Actual unpaid break minutes<Input type="number" name="break" required min={0} max={1439} defaultValue={latest?.snapshot.breakMinutes ?? 0} /></label>
+        <FormField label="Actual start (company local time)">
+          <Input type="datetime-local" name="start" required defaultValue={latest?.snapshot.actual?.start.slice(0, 16)} />
+        </FormField>
+        <FormField label="Actual end (company local time)">
+          <Input type="datetime-local" name="end" required defaultValue={latest?.snapshot.actual?.end.slice(0, 16)} />
+        </FormField>
+        <FormField label="Actual unpaid break minutes">
+          <Input type="number" name="break" required min={0} max={1439} defaultValue={latest?.snapshot.breakMinutes ?? 0} />
+        </FormField>
       </div>}
       {detail && !resolve && <label className="flex items-center gap-2"><Checkbox name="review" /> Send for independent review</label>}
-      <label className="grid gap-1">Verification remarks<Textarea
-        name="remarks" required maxLength={1000} /></label>
+      <FormField label="Verification remarks">
+        <Textarea
+        name="remarks" required maxLength={1000} />
+      </FormField>
       {punches.data?.length ? <fieldset className="space-y-1"><legend className="font-medium">Raw attendance evidence</legend>
         {punches.data.map(x => <label key={JSON.stringify(x.reference)} className="flex items-center gap-2">
           <Checkbox name="punches" value={JSON.stringify(x.reference)} defaultChecked={latest?.snapshot.punches.some(y => JSON.stringify(y) === JSON.stringify(x.reference))} />

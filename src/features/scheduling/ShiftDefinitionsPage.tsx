@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { DialogActions } from "@/components/ui/dialog-actions"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
@@ -239,44 +240,70 @@ export function ShiftEditor({ company, shift, close, saved }: {
         <section className="space-y-3" aria-label="Shift details">
           <h3 className="text-sm font-semibold text-foreground">Shift details</h3>
           <div className="grid gap-3 sm:grid-cols-2">
-            <label>Code<Input maxLength={30} required value={input.code} onChange={event => update("code", event.target.value)} /></label>
-            <label>Name<Input maxLength={100} required value={input.name} onChange={event => update("name", event.target.value)} /></label>
-            <label>Shift type<Select value={input.shiftType ?? 1} onChange={event => changeType(Number(event.target.value))}>
+            <FormField label="Code">
+              <Input maxLength={30} required value={input.code} onChange={event => update("code", event.target.value)} />
+            </FormField>
+            <FormField label="Name">
+              <Input maxLength={100} required value={input.name} onChange={event => update("name", event.target.value)} />
+            </FormField>
+            <FormField label="Shift type">
+              <Select value={input.shiftType ?? 1} onChange={event => changeType(Number(event.target.value))}>
               {shiftTypes.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </Select></label>
-            <label>Status<Select value={input.isActive ? "active" : "inactive"} onChange={event => update("isActive", event.target.value === "active")}>
+            </Select>
+            </FormField>
+            <FormField label="Status">
+              <Select value={input.isActive ? "active" : "inactive"} onChange={event => update("isActive", event.target.value === "active")}>
               <option value="active">Active</option><option value="inactive">Inactive</option>
-            </Select></label>
-            <label>Scheduling mode<Select value={schedulingMode} onChange={event => changeMode(Number(event.target.value))}>
+            </Select>
+            </FormField>
+            <FormField label="Scheduling mode">
+              <Select value={schedulingMode} onChange={event => changeMode(Number(event.target.value))}>
               {schedulingModes.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </Select></label>
-            <label className="sm:col-span-2">Description<Input maxLength={500} value={input.description ?? ""}
-              onChange={event => update("description", event.target.value)} /></label>
+            </Select>
+            </FormField>
+            <FormField className="sm:col-span-2" label="Description">
+              <Input maxLength={500} value={input.description ?? ""}
+              onChange={event => update("description", event.target.value)} />
+            </FormField>
           </div>
         </section>
         {input.shiftType !== 4 ? <section className="space-y-3" aria-label="Working hours">
           <h3 className="text-sm font-semibold text-foreground">Working hours</h3>
           <div className="grid gap-3 sm:grid-cols-3">
-            <label>Start time<Input type="time" required value={input.startTime.slice(0, 5)} onChange={event => updateWorkingTime("startTime", event.target.value)} /></label>
-            <label>End time<Input type="time" required value={input.endTime.slice(0, 5)} onChange={event => updateWorkingTime("endTime", event.target.value)} /></label>
-            <label>End day<Select value={input.endDayOffset} onChange={event => update("endDayOffset", Number(event.target.value))}>
+            <FormField label="Start time">
+              <Input type="time" required value={input.startTime.slice(0, 5)} onChange={event => updateWorkingTime("startTime", event.target.value)} />
+            </FormField>
+            <FormField label="End time">
+              <Input type="time" required value={input.endTime.slice(0, 5)} onChange={event => updateWorkingTime("endTime", event.target.value)} />
+            </FormField>
+            <FormField label="End day">
+              <Select value={input.endDayOffset} onChange={event => update("endDayOffset", Number(event.target.value))}>
               <option value={0}>Same day</option><option value={1}>Next day</option>
-            </Select></label>
+            </Select>
+            </FormField>
           </div>
         </section> : <section className="space-y-2" aria-label="Working segments">
           <h3 className="text-sm font-semibold text-foreground">Working segments</h3>
           <p className="text-xs text-muted-foreground">Add at least two non-overlapping segments in chronological order. Times use day offsets from the work date.</p>
           {segments.map((segment, index) => <div key={index} className="grid gap-2 rounded-lg border border-border p-3 sm:grid-cols-[repeat(4,minmax(0,1fr))_auto] sm:items-end">
-            <label>Segment {index + 1} start day<Select value={segment.startDayOffset} onChange={event => updateSegment(index, { startDayOffset: Number(event.target.value) })}>
+            <FormField label={<>Segment {index + 1} start day</>}>
+              <Select value={segment.startDayOffset} onChange={event => updateSegment(index, { startDayOffset: Number(event.target.value) })}>
               <option value={0}>Day 0</option><option value={1}>Day 1</option><option value={2}>Day 2</option>
-            </Select></label>
-            <label>Segment {index + 1} start time<Input type="time" required value={segment.startTime.slice(0, 5)}
-              onChange={event => updateSegment(index, { startTime: event.target.value })} /></label>
-            <label>Segment {index + 1} end day<Select value={segment.endDayOffset} onChange={event => updateSegment(index, { endDayOffset: Number(event.target.value) })}>
+            </Select>
+            </FormField>
+            <FormField label={<>Segment {index + 1} start time</>}>
+              <Input type="time" required value={segment.startTime.slice(0, 5)}
+              onChange={event => updateSegment(index, { startTime: event.target.value })} />
+            </FormField>
+            <FormField label={<>Segment {index + 1} end day</>}>
+              <Select value={segment.endDayOffset} onChange={event => updateSegment(index, { endDayOffset: Number(event.target.value) })}>
               <option value={0}>Day 0</option><option value={1}>Day 1</option><option value={2}>Day 2</option>
-            </Select></label>
-            <label>Segment {index + 1} end time<Input type="time" required value={segment.endTime.slice(0, 5)}
-              onChange={event => updateSegment(index, { endTime: event.target.value })} /></label>
+            </Select>
+            </FormField>
+            <FormField label={<>Segment {index + 1} end time</>}>
+              <Input type="time" required value={segment.endTime.slice(0, 5)}
+              onChange={event => updateSegment(index, { endTime: event.target.value })} />
+            </FormField>
             <Button type="button" variant="outline" disabled={segments.length <= 2}
               onClick={() => update("segments", segments.filter((_, i) => i !== index))}>Remove</Button>
           </div>)}
@@ -286,37 +313,59 @@ export function ShiftEditor({ company, shift, close, saved }: {
           <h3 className="text-sm font-semibold text-foreground">Flexible schedule</h3>
           <p className="text-xs text-muted-foreground">Flexible settings are stored and validated for preview only; attendance capture and payroll are not applied here.</p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <label>Required net minutes<Input type="number" min={1} max={1440} required value={flexible.requiredNetMinutes}
-              onChange={event => updateFlexible({ requiredNetMinutes: Number(event.target.value) })} /></label>
-            <label>Earliest time-in<Input type="time" required value={flexible.earliestTimeIn.slice(0, 5)}
-              onChange={event => updateFlexible({ earliestTimeIn: event.target.value })} /></label>
-            <label>Latest time-in<Input type="time" required value={flexible.latestTimeIn.slice(0, 5)}
-              onChange={event => updateFlexible({ latestTimeIn: event.target.value })} /></label>
-            <label>Latest time-in day<Select value={flexible.latestTimeInDayOffset ?? 0}
+            <FormField label="Required net minutes">
+              <Input type="number" min={1} max={1440} required value={flexible.requiredNetMinutes}
+              onChange={event => updateFlexible({ requiredNetMinutes: Number(event.target.value) })} />
+            </FormField>
+            <FormField label="Earliest time-in">
+              <Input type="time" required value={flexible.earliestTimeIn.slice(0, 5)}
+              onChange={event => updateFlexible({ earliestTimeIn: event.target.value })} />
+            </FormField>
+            <FormField label="Latest time-in">
+              <Input type="time" required value={flexible.latestTimeIn.slice(0, 5)}
+              onChange={event => updateFlexible({ latestTimeIn: event.target.value })} />
+            </FormField>
+            <FormField label="Latest time-in day">
+              <Select value={flexible.latestTimeInDayOffset ?? 0}
               onChange={event => updateFlexible({ latestTimeInDayOffset: Number(event.target.value) })}>
               <option value={0}>Work date</option><option value={1}>Next day</option>
-            </Select></label>
-            <label>Latest time-out<Input type="time" required value={flexible.latestTimeOut.slice(0, 5)}
-              onChange={event => updateFlexible({ latestTimeOut: event.target.value })} /></label>
-            <label>Latest time-out day<Select value={flexible.latestTimeOutDayOffset ?? 0}
+            </Select>
+            </FormField>
+            <FormField label="Latest time-out">
+              <Input type="time" required value={flexible.latestTimeOut.slice(0, 5)}
+              onChange={event => updateFlexible({ latestTimeOut: event.target.value })} />
+            </FormField>
+            <FormField label="Latest time-out day">
+              <Select value={flexible.latestTimeOutDayOffset ?? 0}
               onChange={event => updateFlexible({ latestTimeOutDayOffset: Number(event.target.value) })}>
               <option value={0}>Work date</option><option value={1}>Next day</option>
-            </Select></label>
-            <label>Core start (optional)<Input type="time" value={flexible.coreStart?.slice(0, 5) ?? ""}
-              onChange={event => updateFlexible({ coreStart: event.target.value || null })} /></label>
-            {flexible.coreStart && <label>Core start day<Select value={flexible.coreStartDayOffset ?? 0}
+            </Select>
+            </FormField>
+            <FormField label="Core start (optional)">
+              <Input type="time" value={flexible.coreStart?.slice(0, 5) ?? ""}
+              onChange={event => updateFlexible({ coreStart: event.target.value || null })} />
+            </FormField>
+            {flexible.coreStart && <FormField label="Core start day">
+              <Select value={flexible.coreStartDayOffset ?? 0}
               onChange={event => updateFlexible({ coreStartDayOffset: Number(event.target.value) })}>
               <option value={0}>Work date</option><option value={1}>Next day</option>
-            </Select></label>}
-            <label>Core end (optional)<Input type="time" value={flexible.coreEnd?.slice(0, 5) ?? ""}
-              onChange={event => updateFlexible({ coreEnd: event.target.value || null })} /></label>
-            {flexible.coreEnd && <label>Core end day<Select value={flexible.coreEndDayOffset ?? 0}
+            </Select>
+            </FormField>}
+            <FormField label="Core end (optional)">
+              <Input type="time" value={flexible.coreEnd?.slice(0, 5) ?? ""}
+              onChange={event => updateFlexible({ coreEnd: event.target.value || null })} />
+            </FormField>
+            {flexible.coreEnd && <FormField label="Core end day">
+              <Select value={flexible.coreEndDayOffset ?? 0}
               onChange={event => updateFlexible({ coreEndDayOffset: Number(event.target.value) })}>
               <option value={0}>Work date</option><option value={1}>Next day</option>
-            </Select></label>}
-            <label>Break rule<Select value={flexible.breakRule} onChange={event => updateFlexible({ breakRule: Number(event.target.value) })}>
+            </Select>
+            </FormField>}
+            <FormField label="Break rule">
+              <Select value={flexible.breakRule} onChange={event => updateFlexible({ breakRule: Number(event.target.value) })}>
               {breakRules.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
-            </Select></label>
+            </Select>
+            </FormField>
           </div>
           <p className="text-xs text-muted-foreground">
             Availability window {formatDuration(Math.max(0, minutesOf(flexible.latestTimeOut) +
@@ -336,12 +385,18 @@ export function ShiftEditor({ company, shift, close, saved }: {
               Start counting lateness after the grace period</label>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
-            {grace.enabled && <label>Grace minutes<Input type="number" min={1} max={240} required value={grace.minutes}
-              onChange={event => updateGrace({ minutes: Number(event.target.value) })} /></label>}
-            <label>Pre-shift capture minutes<Input type="number" min={0} max={720} required value={grace.preCaptureMinutes}
-              onChange={event => updateGrace({ preCaptureMinutes: Number(event.target.value) })} /></label>
-            <label>Post-shift capture minutes<Input type="number" min={0} max={720} required value={grace.postCaptureMinutes}
-              onChange={event => updateGrace({ postCaptureMinutes: Number(event.target.value) })} /></label>
+            {grace.enabled && <FormField label="Grace minutes">
+              <Input type="number" min={1} max={240} required value={grace.minutes}
+              onChange={event => updateGrace({ minutes: Number(event.target.value) })} />
+            </FormField>}
+            <FormField label="Pre-shift capture minutes">
+              <Input type="number" min={0} max={720} required value={grace.preCaptureMinutes}
+              onChange={event => updateGrace({ preCaptureMinutes: Number(event.target.value) })} />
+            </FormField>
+            <FormField label="Post-shift capture minutes">
+              <Input type="number" min={0} max={720} required value={grace.postCaptureMinutes}
+              onChange={event => updateGrace({ postCaptureMinutes: Number(event.target.value) })} />
+            </FormField>
           </div>
         </section>
         <section className="space-y-3" aria-label="Overtime settings">
@@ -351,37 +406,55 @@ export function ShiftEditor({ company, shift, close, saved }: {
             a 0 minimum adds no shift minimum. Shift settings can only narrow company and statutory rules.
           </p>
           <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-            <label>Maximum application minutes<Input type="number" min={0} max={1440} placeholder="Inherit"
+            <FormField label="Maximum application minutes">
+              <Input type="number" min={0} max={1440} placeholder="Inherit"
               value={numberText(overtime.maximumApplicationMinutes)}
-              onChange={event => updateOvertime({ maximumApplicationMinutes: numberOrNull(event.target.value) })} /></label>
-            <label>Maximum unpaid break minutes<Input type="number" min={0} max={1439} placeholder="Inherit"
+              onChange={event => updateOvertime({ maximumApplicationMinutes: numberOrNull(event.target.value) })} />
+            </FormField>
+            <FormField label="Maximum unpaid break minutes">
+              <Input type="number" min={0} max={1439} placeholder="Inherit"
               value={numberText(overtime.maximumUnpaidBreakMinutes)}
-              onChange={event => updateOvertime({ maximumUnpaidBreakMinutes: numberOrNull(event.target.value) })} /></label>
-            <label>Maximum daily overtime minutes<Input type="number" min={0} max={1440} placeholder="Inherit"
+              onChange={event => updateOvertime({ maximumUnpaidBreakMinutes: numberOrNull(event.target.value) })} />
+            </FormField>
+            <FormField label="Maximum daily overtime minutes">
+              <Input type="number" min={0} max={1440} placeholder="Inherit"
               value={numberText(overtime.maximumDailyMinutes)}
-              onChange={event => updateOvertime({ maximumDailyMinutes: numberOrNull(event.target.value) })} /></label>
-            <label>Minimum daily overtime minutes<Input type="number" min={0} max={1440} placeholder="Inherit"
+              onChange={event => updateOvertime({ maximumDailyMinutes: numberOrNull(event.target.value) })} />
+            </FormField>
+            <FormField label="Minimum daily overtime minutes">
+              <Input type="number" min={0} max={1440} placeholder="Inherit"
               value={numberText(overtime.minimumDailyMinutes)}
-              onChange={event => updateOvertime({ minimumDailyMinutes: numberOrNull(event.target.value) })} /></label>
-            <label>Minimum application overtime minutes<Input type="number" min={0} max={1440} placeholder="Inherit"
+              onChange={event => updateOvertime({ minimumDailyMinutes: numberOrNull(event.target.value) })} />
+            </FormField>
+            <FormField label="Minimum application overtime minutes">
+              <Input type="number" min={0} max={1440} placeholder="Inherit"
               value={numberText(overtime.minimumApplicationMinutes)}
-              onChange={event => updateOvertime({ minimumApplicationMinutes: numberOrNull(event.target.value) })} /></label>
-            <label>Overtime before shift<Select
+              onChange={event => updateOvertime({ minimumApplicationMinutes: numberOrNull(event.target.value) })} />
+            </FormField>
+            <FormField label="Overtime before shift">
+              <Select
               value={overtime.allowBeforeShift == null ? "" : String(overtime.allowBeforeShift)}
               onChange={event => updateOvertime({ allowBeforeShift: event.target.value === "" ? null : event.target.value === "true" })}>
               <option value="">Inherit policy</option><option value="true">Allow</option><option value="false">Disallow</option>
-            </Select></label>
-            <label>Overtime after shift<Select
+            </Select>
+            </FormField>
+            <FormField label="Overtime after shift">
+              <Select
               value={overtime.allowAfterShift == null ? "" : String(overtime.allowAfterShift)}
               onChange={event => updateOvertime({ allowAfterShift: event.target.value === "" ? null : event.target.value === "true" })}>
               <option value="">Inherit policy</option><option value="true">Allow</option><option value="false">Disallow</option>
-            </Select></label>
-            <label>Auto break threshold minutes<Input type="number" min={0} max={1440} placeholder="Inherit"
+            </Select>
+            </FormField>
+            <FormField label="Auto break threshold minutes">
+              <Input type="number" min={0} max={1440} placeholder="Inherit"
               value={numberText(overtime.autoBreakThresholdMinutes)}
-              onChange={event => updateOvertime({ autoBreakThresholdMinutes: numberOrNull(event.target.value) })} /></label>
-            <label>Auto break deduction minutes<Input type="number" min={0} max={1440} placeholder="Inherit"
+              onChange={event => updateOvertime({ autoBreakThresholdMinutes: numberOrNull(event.target.value) })} />
+            </FormField>
+            <FormField label="Auto break deduction minutes">
+              <Input type="number" min={0} max={1440} placeholder="Inherit"
               value={numberText(overtime.autoBreakDeductionMinutes)}
-              onChange={event => updateOvertime({ autoBreakDeductionMinutes: numberOrNull(event.target.value) })} /></label>
+              onChange={event => updateOvertime({ autoBreakDeductionMinutes: numberOrNull(event.target.value) })} />
+            </FormField>
           </div>
           <p className="text-xs text-muted-foreground">
             Auto break requires a threshold above 0 with a smaller positive deduction; 0 or blank disables it.
@@ -401,18 +474,26 @@ export function ShiftEditor({ company, shift, close, saved }: {
                 onChange={event => updateNight(window.kind, { enabled: event.target.checked })} />
                 Enable {label.toLowerCase()} night differential</label>
               {window.enabled && <div className="grid gap-2 sm:grid-cols-4">
-                <label>{label} start day<Select value={window.startDayOffset}
+                <FormField label={<>{label} start day</>}>
+                  <Select value={window.startDayOffset}
                   onChange={event => updateNight(window.kind, { startDayOffset: Number(event.target.value) })}>
                   {[0, 1, 2].map(offset => <option key={offset} value={offset}>{dayOffsetLabel(offset)}</option>)}
-                </Select></label>
-                <label>{label} start time<Input type="time" required value={window.startTime.slice(0, 5)}
-                  onChange={event => updateNight(window.kind, { startTime: event.target.value })} /></label>
-                <label>{label} end day<Select value={window.endDayOffset}
+                </Select>
+                </FormField>
+                <FormField label={<>{label} start time</>}>
+                  <Input type="time" required value={window.startTime.slice(0, 5)}
+                  onChange={event => updateNight(window.kind, { startTime: event.target.value })} />
+                </FormField>
+                <FormField label={<>{label} end day</>}>
+                  <Select value={window.endDayOffset}
                   onChange={event => updateNight(window.kind, { endDayOffset: Number(event.target.value) })}>
                   {[0, 1, 2].map(offset => <option key={offset} value={offset}>{dayOffsetLabel(offset)}</option>)}
-                </Select></label>
-                <label>{label} end time<Input type="time" required value={window.endTime.slice(0, 5)}
-                  onChange={event => updateNight(window.kind, { endTime: event.target.value })} /></label>
+                </Select>
+                </FormField>
+                <FormField label={<>{label} end time</>}>
+                  <Input type="time" required value={window.endTime.slice(0, 5)}
+                  onChange={event => updateNight(window.kind, { endTime: event.target.value })} />
+                </FormField>
               </div>}
             </div>
           })}
@@ -429,13 +510,19 @@ export function ShiftEditor({ company, shift, close, saved }: {
             ? "Enter each break in minutes from the first segment start. Breaks must fall inside a working segment."
             : "Enter each break in minutes from shift start."}</p>
           {input.breaks.map((item, index) => <div key={index} className="grid grid-cols-[1fr_1fr_1fr_auto] items-end gap-2">
-            <label>Start minute<Input type="number" min={0} max={1438} required value={item.startMinute} onChange={event =>
-              update("breaks", input.breaks.map((row, i) => i === index ? { ...row, startMinute: Number(event.target.value) } : row))} /></label>
-            <label>End minute<Input type="number" min={1} max={1439} required value={item.endMinute} onChange={event =>
-              update("breaks", input.breaks.map((row, i) => i === index ? { ...row, endMinute: Number(event.target.value) } : row))} /></label>
-            <label>Type<Select value={item.isPaid ? "paid" : "unpaid"} onChange={event =>
+            <FormField label="Start minute">
+              <Input type="number" min={0} max={1438} required value={item.startMinute} onChange={event =>
+              update("breaks", input.breaks.map((row, i) => i === index ? { ...row, startMinute: Number(event.target.value) } : row))} />
+            </FormField>
+            <FormField label="End minute">
+              <Input type="number" min={1} max={1439} required value={item.endMinute} onChange={event =>
+              update("breaks", input.breaks.map((row, i) => i === index ? { ...row, endMinute: Number(event.target.value) } : row))} />
+            </FormField>
+            <FormField label="Type">
+              <Select value={item.isPaid ? "paid" : "unpaid"} onChange={event =>
               update("breaks", input.breaks.map((row, i) => i === index ? { ...row, isPaid: event.target.value === "paid" } : row))}>
-              <option value="unpaid">Unpaid</option><option value="paid">Paid</option></Select></label>
+              <option value="unpaid">Unpaid</option><option value="paid">Paid</option></Select>
+            </FormField>
             <Button type="button" variant="outline" onClick={() => update("breaks", input.breaks.filter((_, i) => i !== index))}>Remove</Button>
           </div>)}
           <Button type="button" variant="outline" onClick={() => update("breaks", [...input.breaks, { startMinute: 0, endMinute: 15, isPaid: false }])}>Add break</Button>
@@ -504,7 +591,9 @@ function ShiftPreview({ company, shift, close }: { company: string; shift: Shift
         </li>)}</ul>
       </div>}
       <form onSubmit={resolve} className="flex items-end gap-2">
-        <label>Work date<Input required type="date" value={date} onChange={event => { setDate(event.target.value); setResult(undefined) }} /></label>
+        <FormField label="Work date">
+          <Input required type="date" value={date} onChange={event => { setDate(event.target.value); setResult(undefined) }} />
+        </FormField>
         <Button type="submit" disabled={busy}>Preview date</Button>
       </form>
       {error && <Alert variant="destructive">{error}</Alert>}

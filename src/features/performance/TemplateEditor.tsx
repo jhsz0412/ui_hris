@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
@@ -31,12 +32,12 @@ function OrderActions({ index, count, reorder, remove }: {
 function ChoiceField({ label, value, choices, required, change }: {
   label: string; value: string | null; choices: PerformanceChoice[]; required?: boolean; change: (value: string) => void
 }) {
-  return <label className="grid gap-1">{label}
+  return <FormField label={label}>
     <Select value={value ?? ""} required={required} onChange={event => change(event.target.value)}>
       <option value="">{required ? "Select…" : "Any"}</option>
       {choices.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </Select>
-  </label>
+  </FormField>
 }
 
 export function TemplateEditor({ template, types, scales, options, save }: {
@@ -64,14 +65,20 @@ export function TemplateEditor({ template, types, scales, options, save }: {
     {template?.publishedRevision ? <Alert>Saving creates a draft. Published revisions stay available in history.</Alert> : null}
     <fieldset disabled={mutation.isPending} className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Name<Input required maxLength={150} value={draft.name} onChange={e => update({ name: e.target.value })} /></label>
-        <label className="grid gap-1">Code<Input required disabled={!!template} maxLength={40} pattern="[A-Za-z0-9\-]+" value={code} onChange={e => setCode(e.target.value)} /></label>
+        <FormField label="Name">
+          <Input required maxLength={150} value={draft.name} onChange={e => update({ name: e.target.value })} />
+        </FormField>
+        <FormField label="Code">
+          <Input required disabled={!!template} maxLength={40} pattern="[A-Za-z0-9\-]+" value={code} onChange={e => setCode(e.target.value)} />
+        </FormField>
         <ChoiceField label="Evaluation type" required choices={types} value={draft.evaluationTypeId} change={evaluationTypeId => update({ evaluationTypeId })} />
         <ChoiceField label="Rating scale" required choices={scales} value={draft.ratingScaleId} change={ratingScaleId => update({ ratingScaleId })} />
         <ChoiceField label="Department" choices={options.departments} value={draft.departmentId} change={id => update({ departmentId: id || null, positionId: null })} />
         <ChoiceField label="Position" choices={positions} value={draft.positionId} change={id => update({ positionId: id || null })} />
         <ChoiceField label="Employment type" choices={options.employmentTypes} value={draft.employmentTypeId} change={id => update({ employmentTypeId: id || null })} />
-        <label className="grid gap-1">Description<Input maxLength={2000} value={draft.description ?? ""} onChange={e => update({ description: e.target.value })} /></label>
+        <FormField label="Description">
+          <Input maxLength={2000} value={draft.description ?? ""} onChange={e => update({ description: e.target.value })} />
+        </FormField>
       </div>
       <div className="flex flex-wrap gap-4">
         <label className="flex items-center gap-2"><Checkbox checked={draft.requiresSelfAssessment} onChange={e => update({ requiresSelfAssessment: e.target.checked })} />Require self-assessment</label>
@@ -86,9 +93,13 @@ export function TemplateEditor({ template, types, scales, options, save }: {
       {draft.categories.map((category, index) => <fieldset key={index} className="space-y-3 rounded-lg border p-3">
         <legend>Category {index + 1}</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1">Category name<Input required maxLength={150} value={category.name} onChange={e => updateCategory(index, { name: e.target.value })} /></label>
-          <label className="grid gap-1">Category weight (%)<Input required type="number" min="0.01" max="100" step="0.01"
-            value={category.weight || ""} onChange={e => updateCategory(index, { weight: Number(e.target.value) })} /></label>
+          <FormField label="Category name">
+            <Input required maxLength={150} value={category.name} onChange={e => updateCategory(index, { name: e.target.value })} />
+          </FormField>
+          <FormField label="Category weight (%)">
+            <Input required type="number" min="0.01" max="100" step="0.01"
+            value={category.weight || ""} onChange={e => updateCategory(index, { weight: Number(e.target.value) })} />
+          </FormField>
         </div>
         <OrderActions index={index} count={draft.categories.length}
           reorder={direction => update({ categories: move(draft.categories, index, direction) })}
@@ -115,15 +126,25 @@ function CriterionFields({ criterion, index, update, actions }: {
   return <fieldset className="space-y-3 rounded-lg border p-3">
     <legend>Criterion {index + 1}</legend>
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="grid gap-1">Criterion name<Input required maxLength={150} value={criterion.name} onChange={e => update({ name: e.target.value })} /></label>
-      <label className="grid gap-1">Classification<Select value={criterion.kind} onChange={e => update({ kind: Number(e.target.value) })}>
+      <FormField label="Criterion name">
+        <Input required maxLength={150} value={criterion.name} onChange={e => update({ name: e.target.value })} />
+      </FormField>
+      <FormField label="Classification">
+        <Select value={criterion.kind} onChange={e => update({ kind: Number(e.target.value) })}>
         <option value={1}>KPI</option><option value={2}>Competency</option>
-      </Select></label>
-      <label className="grid gap-1">Criterion weight (%)<Input required type="number" min="0.01" max="100" step="0.01"
-        value={criterion.weight || ""} onChange={e => update({ weight: Number(e.target.value) })} /></label>
-      <label className="grid gap-1">Instructions<Input maxLength={2000} value={criterion.instructions ?? ""} onChange={e => update({ instructions: e.target.value })} /></label>
-      <label className="grid gap-1 sm:col-span-2">Measurable expectations<Input required maxLength={2000}
-        value={criterion.expectations} onChange={e => update({ expectations: e.target.value })} /></label>
+      </Select>
+      </FormField>
+      <FormField label="Criterion weight (%)">
+        <Input required type="number" min="0.01" max="100" step="0.01"
+        value={criterion.weight || ""} onChange={e => update({ weight: Number(e.target.value) })} />
+      </FormField>
+      <FormField label="Instructions">
+        <Input maxLength={2000} value={criterion.instructions ?? ""} onChange={e => update({ instructions: e.target.value })} />
+      </FormField>
+      <FormField className="sm:col-span-2" label="Measurable expectations">
+        <Input required maxLength={2000}
+        value={criterion.expectations} onChange={e => update({ expectations: e.target.value })} />
+      </FormField>
     </div>
     <label className="flex items-center gap-2"><Checkbox checked={criterion.requiresRemarks} onChange={e => update({ requiresRemarks: e.target.checked })} />Require remarks</label>
     {actions}

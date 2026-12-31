@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { BarList } from "@/components/ui/bar-list"
 import { StatCard, StatGrid } from "@/components/ui/stat-card"
 import { LoadingState } from "@/components/ui/loading-state"
@@ -42,14 +43,18 @@ function Overview({ company }: { company: string }) {
   }
   return <div className="space-y-5">
     <div className="flex flex-wrap gap-3">
-      <label className="grid min-w-48 gap-1">Evaluation period<Select value={period} onChange={e => setPeriod(e.target.value)}>
+      <FormField className="min-w-48" label="Evaluation period">
+        <Select value={period} onChange={e => setPeriod(e.target.value)}>
         <option value="">All periods</option>
         {data.periods.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
-      </Select></label>
-      <label className="grid min-w-48 gap-1">Department<Select value={department} onChange={e => setDepartment(e.target.value)}>
+      </Select>
+      </FormField>
+      <FormField className="min-w-48" label="Department">
+        <Select value={department} onChange={e => setDepartment(e.target.value)}>
         <option value="">All departments</option>
         {data.departments.map(item => <option value={item.id} key={item.id}>{item.name}</option>)}
-      </Select></label>
+      </Select>
+      </FormField>
     </div>
     <StatGrid>
       <StatCard label="Active periods" value={data.activePeriods} href={periodsRead ? "/performance/periods" : undefined} />

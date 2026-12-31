@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { DirectoryRows } from "@/components/directory/DirectorySurface"
+import { FormField } from "./form-field"
 import { BarList } from "./bar-list"
 import { handleTabKeys } from "./tab-keys"
 import { ErrorState } from "./error-state"
@@ -68,5 +69,12 @@ describe("shared states and controls", () => {
     fireEvent.keyDown(screen.getByRole("tab", { name: "One" }), { key: "ArrowRight" })
     expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Two" }))
     expect(select).toHaveBeenCalledOnce()
+  })
+
+  it("labels a control without an explicit id, separately for repeated fields", () => {
+    render(<>{["First", "Second"].map(name => <FormField key={name} label={name}><input/></FormField>)}
+      <FormField label="Own"><input id="own-id"/></FormField></>)
+    expect(screen.getByLabelText("First").id).not.toBe(screen.getByLabelText("Second").id)
+    expect(screen.getByLabelText("Own").id).toBe("own-id")
   })
 })

@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -157,8 +158,8 @@ function PolicyForm({ source, options, editing, save }: {
     {publish.error && <Alert variant="destructive">{publish.error.message}</Alert>}
     <fieldset className="space-y-4" disabled={!editing || publish.isPending}>
       {editing && <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Policy name<Input name="name" required maxLength={120} defaultValue={source?.name} /></label>
-        <label className="grid gap-1">Effective from<Input name="effectiveFrom" type="date" required /></label>
+        <FormField label="Policy name"><Input name="name" required maxLength={120} defaultValue={source?.name} /></FormField>
+        <FormField label="Effective from"><Input name="effectiveFrom" type="date" required /></FormField>
       </div>}
       <Classifications label="Employment types" name="employmentTypeIds" options={options.employmentTypes} selected={rules?.employmentTypeIds} />
       <Classifications label="Employment statuses" name="employmentStatusIds" options={options.employmentStatuses} selected={rules?.employmentStatusIds} />
@@ -168,27 +169,37 @@ function PolicyForm({ source, options, editing, save }: {
         </label>)}
       </div>
       <div className="grid gap-3 sm:grid-cols-2">
-        {limitKeys.map(key => <label key={key} className="grid gap-1">{limits[key][0]}
+        {limitKeys.map(key => <FormField key={key} label={limits[key][0]}>
           <Input name={key} type="number" min={limits[key][1]} max={limits[key][2]} defaultValue={rules?.[key] ?? ""} />
-        </label>)}
-        <label className="grid gap-1">Minimum unpaid break minutes<Input name="minimumUnpaidBreakMinutes" type="number"
-          min={0} max={1439} defaultValue={rules?.minimumUnpaidBreakMinutes ?? 0} /></label>
-        <label className="grid gap-1">Rounding<Select value={rounding} onChange={e => setRounding(Number(e.target.value))}>
+        </FormField>)}
+        <FormField label="Minimum unpaid break minutes">
+          <Input name="minimumUnpaidBreakMinutes" type="number"
+          min={0} max={1439} defaultValue={rules?.minimumUnpaidBreakMinutes ?? 0} />
+        </FormField>
+        <FormField label="Rounding">
+          <Select value={rounding} onChange={e => setRounding(Number(e.target.value))}>
           <option value={0}>None</option><option value={1}>Down</option><option value={2}>Nearest</option><option value={3}>Up</option>
-        </Select></label>
-        {rounding !== 0 && <label className="grid gap-1">Rounding increment (minutes)<Input name="roundingIncrementMinutes"
-          type="number" min={1} max={60} required defaultValue={rules?.roundingIncrementMinutes ?? 1} /></label>}
+        </Select>
+        </FormField>
+        {rounding !== 0 && <FormField label="Rounding increment (minutes)">
+          <Input name="roundingIncrementMinutes"
+          type="number" min={1} max={60} required defaultValue={rules?.roundingIncrementMinutes ?? 1} />
+        </FormField>}
       </div>
       <label className="flex items-center gap-2"><Checkbox checked={ctoEnabled} onChange={e => setCtoEnabled(e.target.checked)} />Enable CTO</label>
       {ctoEnabled && <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Leave entitlement<Select name="leaveTypeId" required defaultValue={rules?.cto?.leaveTypeId ?? ""}>
+        <FormField label="Leave entitlement">
+          <Select name="leaveTypeId" required defaultValue={rules?.cto?.leaveTypeId ?? ""}>
           <option value="">Select a Leave type</option>{options.leaveTypes.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
-        </Select></label>
-        <label className="grid gap-1">Verified legal and company authorization reference<Input name="authorizationReference"
-          required maxLength={500} defaultValue={rules?.cto?.authorizationReference} /></label>
-        {ctoKeys.map(key => <label key={key} className="grid gap-1">{ctoNumbers[key][0]}
+        </Select>
+        </FormField>
+        <FormField label="Verified legal and company authorization reference">
+          <Input name="authorizationReference"
+          required maxLength={500} defaultValue={rules?.cto?.authorizationReference} />
+        </FormField>
+        {ctoKeys.map(key => <FormField key={key} label={ctoNumbers[key][0]}>
           <Input name={key} type="number" min={1} max={ctoNumbers[key][1]} required defaultValue={rules?.cto?.[key]} />
-        </label>)}
+        </FormField>)}
       </div>}
     </fieldset>
     {editing && <Button type="submit" disabled={publish.isPending}>{publish.isPending ? "Publishing…" : "Publish revision"}</Button>}

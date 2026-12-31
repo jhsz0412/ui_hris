@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { useRef, useState, type FormEvent } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -111,17 +112,20 @@ export function OvertimeCompensationPanel({ company, verification }: { company: 
       {choices.map(action => <Button key={action} variant="outline" onClick={() => setSelected(action)}>{actions[action]}</Button>)}
     </div>
     {selected !== undefined && <form key={selected} className="space-y-2" onSubmit={submit}>
-      {selected === -1 && <label>Compensation path<Select name="kind">
+      {selected === -1 && <FormField label="Compensation path">
+        <Select name="kind">
         {verification.allowsPayroll && <option value={0}>Payroll</option>}{verification.allowsCto && <option value={1}>CTO</option>}
-      </Select></label>}
-      <label className="grid gap-1">Reason<Input name="remarks" required maxLength={500} /></label>
-      {(selected === -1 && verification.allowsCto || selected !== -1) && <label className="grid gap-1">
-        {selected === -1 ? "Verified CTO authorization reference" : "External confirmation reference"}
+      </Select>
+      </FormField>}
+      <FormField label="Reason"><Input name="remarks" required maxLength={500} /></FormField>
+      {(selected === -1 && verification.allowsCto || selected !== -1) && <FormField label={selected === -1 ? "Verified CTO authorization reference" : "External confirmation reference"}>
         <Input name="reference" maxLength={200} required={selected === 0 || selected === 1 || selected === 3 ||
           selected === 2 && latest?.kind === 0 && latest.status !== 0} />
-      </label>}
-      {selected === 3 && <label className="grid gap-1">Unused Leave days to remove<Input name="days" type="number" min={0}
-        max={latest?.source.ctoDays ?? undefined} step={0.01} required /></label>}
+      </FormField>}
+      {selected === 3 && <FormField label="Unused Leave days to remove">
+        <Input name="days" type="number" min={0}
+        max={latest?.source.ctoDays ?? undefined} step={0.01} required />
+      </FormField>}
       <Button type="submit" disabled={save.isPending}>Confirm compensation action</Button>
     </form>}
   </section>

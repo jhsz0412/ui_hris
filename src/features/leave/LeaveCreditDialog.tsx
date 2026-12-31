@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { useState, type FormEvent } from "react"
 import { DirectoryRows } from "@/components/directory/DirectorySurface"
 import { Alert } from "@/components/ui/alert"
@@ -49,25 +50,30 @@ export function LeaveCreditDialog({ company, options, refresh, close }: {
   return <Dialog title="Leave credit operations" size="lg" onClose={() => { if (!busy) close() }}>
     <form className="space-y-4" onSubmit={previewRun} onChange={() => setPreview(undefined)}>
       <fieldset disabled={busy} className="grid gap-3 sm:grid-cols-2">
-        <label>Operation<Select value={operation} onChange={event => setOperation(Number(event.target.value))}>
+        <FormField label="Operation">
+          <Select value={operation} onChange={event => setOperation(Number(event.target.value))}>
           <option value={1}>Bulk allocation</option><option value={2}>Scheduled accrual</option>
           <option value={3}>Carryover to selected period</option><option value={4}>Expire unused credits</option>
-        </Select></label>
-        <label>Leave period<Select name="period" required defaultValue="">
+        </Select>
+        </FormField>
+        <FormField label="Leave period">
+          <Select name="period" required defaultValue="">
           <option value="" disabled>Choose a period</option>
           {options.periods.map(period => <option key={period.id} value={period.id}>{period.leaveTypeName} · {period.name}</option>)}
-        </Select></label>
-        <label>Effective date<Input name="date" type="date" required /></label>
+        </Select>
+        </FormField>
+        <FormField label="Effective date"><Input name="date" type="date" required /></FormField>
         <div className="sm:col-span-2">
-          <label htmlFor="leave-credit-employees">Employees</label>
-          <SearchableMultiSelect id="leave-credit-employees" value={employees} disabled={busy}
+          <FormField label="Employees" htmlFor="leave-credit-employees">
+            <SearchableMultiSelect id="leave-credit-employees" value={employees} disabled={busy}
             placeholder={operation === 1 ? "Select employees" : "All eligible employments"}
             onValueChange={value => { setEmployees(value); setPreview(undefined) }}
             options={options.employees.map(item => ({ value: item.id, label: `${item.name} · ${item.employeeNumber}` }))} />
+          </FormField>
         </div>
         {operation === 1 && <>
-          <label>Days per employee<Input name="days" type="number" min={0.01} step={0.01} required /></label>
-          <label>Reason<Input name="reason" maxLength={500} required /></label>
+          <FormField label="Days per employee"><Input name="days" type="number" min={0.01} step={0.01} required /></FormField>
+          <FormField label="Reason"><Input name="reason" maxLength={500} required /></FormField>
         </>}
       </fieldset>
       {error && <Alert variant="destructive">{error}</Alert>}

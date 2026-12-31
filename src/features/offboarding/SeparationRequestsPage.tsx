@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Textarea } from "@/components/ui/textarea"
@@ -125,40 +126,58 @@ function RequestForm({ company, self, current, updated }: {
   return <form onSubmit={submit} className="grid gap-3">
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     {!self && <>
-      <label className="grid gap-1">Employee<SearchableSelect required disabled={!!current} value={employee}
+      <FormField label="Employee">
+        <SearchableSelect required disabled={!!current} value={employee}
         onValueChange={nextValue => update({ employeeId: nextValue, references: { contractId: null, disciplinaryActionId: null, documentId: null, documentVersionId: null } })}
         aria-label="Employee" placeholder="Select employee"
-        options={options.data.employees.map(item => ({ value: item.id, label: item.name }))} /></label>
-      <label className="grid gap-1">Separation type<SearchableSelect required value={draft.reasonId} onValueChange={nextValue => update({ reasonId: nextValue })}
+        options={options.data.employees.map(item => ({ value: item.id, label: item.name }))} />
+      </FormField>
+      <FormField label="Separation type">
+        <SearchableSelect required value={draft.reasonId} onValueChange={nextValue => update({ reasonId: nextValue })}
         aria-label="Separation type" placeholder="Select type"
-        options={options.data.reasons.map(item => ({ value: item.id, label: item.name }))} /></label>
+        options={options.data.reasons.map(item => ({ value: item.id, label: item.name }))} />
+      </FormField>
     </>}
-    <label className="grid gap-1">Reason<Textarea required maxLength={2000} value={draft.reason}
-      onChange={e => update({ reason: e.target.value })} /></label>
-    {confidential && <label className="grid gap-1">Confidential remarks<Textarea maxLength={2000}
-      value={draft.confidentialRemarks ?? ""} onChange={e => update({ confidentialRemarks: e.target.value || null })} /></label>}
+    <FormField label="Reason">
+      <Textarea required maxLength={2000} value={draft.reason}
+      onChange={e => update({ reason: e.target.value })} />
+    </FormField>
+    {confidential && <FormField label="Confidential remarks">
+      <Textarea maxLength={2000}
+      value={draft.confidentialRemarks ?? ""} onChange={e => update({ confidentialRemarks: e.target.value || null })} />
+    </FormField>}
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="grid gap-1">Last working day<Input required type="date" value={draft.lastWorkingDay} onChange={e => update({ lastWorkingDay: e.target.value })} /></label>
-      <label className="grid gap-1">Proposed effective date<Input required type="date" min={draft.lastWorkingDay} value={draft.effectiveDate}
-        onChange={e => update({ effectiveDate: e.target.value })} /></label>
+      <FormField label="Last working day">
+        <Input required type="date" value={draft.lastWorkingDay} onChange={e => update({ lastWorkingDay: e.target.value })} />
+      </FormField>
+      <FormField label="Proposed effective date">
+        <Input required type="date" min={draft.lastWorkingDay} value={draft.effectiveDate}
+        onChange={e => update({ effectiveDate: e.target.value })} />
+      </FormField>
     </div>
     {notice > 0 && <p className="text-sm text-muted-foreground">Company notice guidance: {notice} calendar days. HR reviews the applicable effective date.</p>}
     {sources.error && <Alert variant="destructive">{sources.error.message}</Alert>}
-    {!!sources.data?.contracts.length && <label className="grid gap-1">Contract<SearchableSelect value={draft.references.contractId ?? ""}
+    {!!sources.data?.contracts.length && <FormField label="Contract">
+      <SearchableSelect value={draft.references.contractId ?? ""}
       onValueChange={nextValue => update({ references: { ...draft.references, contractId: nextValue || null } })}
       aria-label="Contract" placeholder="No contract reference"
-      options={sources.data.contracts.map(x => ({ value: x.id, label: x.name }))} /></label>}
-    {!!sources.data?.disciplinaryActions.length && <label className="grid gap-1">Disciplinary action<SearchableSelect value={draft.references.disciplinaryActionId ?? ""}
+      options={sources.data.contracts.map(x => ({ value: x.id, label: x.name }))} />
+    </FormField>}
+    {!!sources.data?.disciplinaryActions.length && <FormField label="Disciplinary action">
+      <SearchableSelect value={draft.references.disciplinaryActionId ?? ""}
       onValueChange={nextValue => update({ references: { ...draft.references, disciplinaryActionId: nextValue || null } })}
       aria-label="Disciplinary action" placeholder="No action reference"
-      options={sources.data.disciplinaryActions.map(x => ({ value: x.id, label: x.name }))} /></label>}
-    {!!sources.data?.documents.length && <label className="grid gap-1">Existing Employee Files document<SearchableSelect value={draft.references.documentId ?? ""}
+      options={sources.data.disciplinaryActions.map(x => ({ value: x.id, label: x.name }))} />
+    </FormField>}
+    {!!sources.data?.documents.length && <FormField label="Existing Employee Files document">
+      <SearchableSelect value={draft.references.documentId ?? ""}
       onValueChange={nextValue => {
         const selected = sources.data?.documents.find(x => x.id === nextValue)
         update({ references: { ...draft.references, documentId: selected?.id ?? null, documentVersionId: selected?.versionId ?? null } })
       }}
       aria-label="Existing Employee Files document" placeholder="No document reference"
-      options={sources.data.documents.map(x => ({ value: x.id, label: x.name }))} /></label>}
+      options={sources.data.documents.map(x => ({ value: x.id, label: x.name }))} />
+    </FormField>}
     <Button type="submit" className="justify-self-end" disabled={mutation.isPending}>Save draft</Button>
   </form>
 }
@@ -187,8 +206,9 @@ function RequestActions({ item, company, self, updated, edit }: {
         onClick={() => choose(self ? "withdraw" : "cancel")}>{self ? "Withdraw" : "Cancel request"}</Button>}
     </div>
     {action && <form className="flex flex-wrap items-end gap-2" onSubmit={e => { e.preventDefault(); mutation.mutate(action) }}>
-      <label className="grid flex-1 gap-1">{action === "confirm" ? "Recorded authority or resignation basis" : "Reason"}
-        <Input required maxLength={2000} value={remarks} onChange={e => setRemarks(e.target.value)} /></label>
+      <FormField className="flex-1" label={action === "confirm" ? "Recorded authority or resignation basis" : "Reason"}>
+        <Input required maxLength={2000} value={remarks} onChange={e => setRemarks(e.target.value)} />
+      </FormField>
       <Button type="submit" disabled={mutation.isPending}>Confirm</Button>
       <Button type="button" variant="outline" onClick={() => choose(null)}>Back</Button>
     </form>}

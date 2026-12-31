@@ -149,15 +149,23 @@ function AssignmentEditor({ company, options, editing, targets, run, onSaved }: 
       <section className="space-y-3" aria-label="Assignment details">
         <h3 className="text-sm font-semibold text-foreground">Assignment details</h3>
         <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-          <label>Assignment name<Input maxLength={150} value={draft.name} placeholder="Optional descriptive name"
-            onChange={event => updateDraft({ name: event.target.value })} /></label>
-          <label>Assignment Type<Select value={draft.assignmentType}
+          <FormField label="Assignment name">
+            <Input maxLength={150} value={draft.name} placeholder="Optional descriptive name"
+            onChange={event => updateDraft({ name: event.target.value })} />
+          </FormField>
+          <FormField label="Assignment Type">
+            <Select value={draft.assignmentType}
             onChange={event => updateDraft({ assignmentType: Number(event.target.value) as AssignmentType })}>
-            <option value={1}>Range</option><option value={2}>Template</option></Select></label>
-          <label>Effective from<Input required type="date" value={draft.effectiveFrom}
-            onChange={event => updateDraft({ effectiveFrom: event.target.value })} /></label>
-          <label>Effective through<Input type="date" value={draft.effectiveTo}
-            onChange={event => updateDraft({ effectiveTo: event.target.value })} /></label>
+            <option value={1}>Range</option><option value={2}>Template</option></Select>
+          </FormField>
+          <FormField label="Effective from">
+            <Input required type="date" value={draft.effectiveFrom}
+            onChange={event => updateDraft({ effectiveFrom: event.target.value })} />
+          </FormField>
+          <FormField label="Effective through">
+            <Input type="date" value={draft.effectiveTo}
+            onChange={event => updateDraft({ effectiveTo: event.target.value })} />
+          </FormField>
         </div>
         <p className="text-xs text-muted-foreground">
           {draft.effectiveTo ? (duration == null ? "Check the effective date range." : `Duration: ${duration} ${duration === 1 ? "day" : "days"}.`) : "Duration: ongoing."}
@@ -223,8 +231,10 @@ function AssignmentEditor({ company, options, editing, targets, run, onSaved }: 
       </section>}
 
       <section className="space-y-3" aria-label="Assignment notes and actions">
-        <label>Remarks<Textarea rows={2} maxLength={1000} value={draft.remarks} placeholder="Optional assignment remarks"
-          onChange={event => updateDraft({ remarks: event.target.value })} /></label>
+        <FormField label="Remarks">
+          <Textarea rows={2} maxLength={1000} value={draft.remarks} placeholder="Optional assignment remarks"
+          onChange={event => updateDraft({ remarks: event.target.value })} />
+        </FormField>
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" disabled={false} onClick={previewAssignment}>Preview assignment</Button>
           <Button type="submit" disabled={!preview?.canSave}>{editing ? "Save assignment" : "Assign to confirmed targets"}</Button>
@@ -338,10 +348,12 @@ function CompanySchedules({ company, write }: { company: string; write: boolean 
     <DirectorySurface title="Target employments">
       <div className="space-y-3 p-4">
         <div className="grid gap-3 sm:grid-cols-3">
-          <label>Department<SearchableSelect value={department} disabled={busy}
+          <FormField label="Department">
+            <SearchableSelect value={department} disabled={busy}
             onValueChange={nextValue => { setDepartment(nextValue); resetTargets() }}
             aria-label="Department" placeholder="All departments"
-            options={options.data.departments.map(group => ({ value: group.id, label: group.name }))} /></label>
+            options={options.data.departments.map(group => ({ value: group.id, label: group.name }))} />
+          </FormField>
           <FormField label="Employee search" htmlFor="schedule-target-search">
             <Input id="schedule-target-search" value={search} disabled={busy} placeholder="Name or employee number"
               onChange={event => { setSearch(event.target.value); resetTargets() }} />
@@ -418,8 +430,12 @@ function CompanySchedules({ company, write }: { company: string; write: boolean 
       }
       void run(async () => { setPublication({ input, result: await schedulesApi.publish(company, input, true) }) })
     }} className="flex flex-wrap items-end gap-2">
-      <label>Publish from<Input name="from" required type="date" defaultValue={options.data.localToday} onChange={() => setPublication(undefined)} /></label>
-      <label>Publish through<Input name="to" required type="date" defaultValue={options.data.localToday} onChange={() => setPublication(undefined)} /></label>
+      <FormField label="Publish from">
+        <Input name="from" required type="date" defaultValue={options.data.localToday} onChange={() => setPublication(undefined)} />
+      </FormField>
+      <FormField label="Publish through">
+        <Input name="to" required type="date" defaultValue={options.data.localToday} onChange={() => setPublication(undefined)} />
+      </FormField>
       <label className="flex items-center gap-2 pb-1 text-sm">
         <Checkbox checked={publishReplace} onChange={event => { setPublishReplace(event.target.checked); setPublication(undefined) }} />
         Replace conflicting future schedules

@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Pager } from "@/components/ui/pager"
@@ -69,11 +70,15 @@ export function RequestsWorkspace({ company, manage, review = false, self = fals
 
   return <>
     <DirectorySurface title="Requests" toolbar={<div className="flex flex-wrap items-end gap-3">
-      <label>From<Input type="date" value={from} onChange={e => { setFrom(e.target.value); setOffset(0) }} /></label>
-      <label>To<Input type="date" value={to} onChange={e => { setTo(e.target.value); setOffset(0) }} /></label>
-      <label>Status<Select value={state} onChange={e => { setState(e.target.value); setOffset(0) }}>
+      <FormField label="From">
+        <Input type="date" value={from} onChange={e => { setFrom(e.target.value); setOffset(0) }} />
+      </FormField>
+      <FormField label="To"><Input type="date" value={to} onChange={e => { setTo(e.target.value); setOffset(0) }} /></FormField>
+      <FormField label="Status">
+        <Select value={state} onChange={e => { setState(e.target.value); setOffset(0) }}>
         <option value="">All statuses</option>{requestStates.map((label, value) => <option key={label} value={value}>{label}</option>)}
-      </Select></label>
+      </Select>
+      </FormField>
       {employee && <Button variant="outline" onClick={() => { setEmployee(""); setOffset(0) }}>Clear employment filter</Button>}
       {manage && <Button onClick={() => { setSelected(null); setEditing(true) }}>New request</Button>}
     </div>}>

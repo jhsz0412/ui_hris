@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { StatCard, StatGrid } from "@/components/ui/stat-card"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Table } from "@/components/ui/table"
@@ -61,11 +62,13 @@ function Workspace({ company }: { company: string }) {
       const values = new FormData(event.currentTarget)
       setFilters(Object.fromEntries([...values].filter(([, value]) => value).map(([key, value]) => [key, String(value)])))
     }}>
-      <label className="grid gap-1">From<Input name="from" type="date" defaultValue="" /></label>
-      <label className="grid gap-1">To<Input name="to" type="date" defaultValue="" /></label>
-      <label className="grid gap-1">Department<Select name="department">
+      <FormField label="From"><Input name="from" type="date" defaultValue="" /></FormField>
+      <FormField label="To"><Input name="to" type="date" defaultValue="" /></FormField>
+      <FormField label="Department">
+        <Select name="department">
         <option value="">All departments</option>{data?.departments.map(row => <option key={row.id} value={row.id}>{row.name}</option>)}
-      </Select></label>
+      </Select>
+      </FormField>
       <Button type="submit" variant="outline">Apply filters</Button>
     </form>
     {overview.error && <Alert variant="destructive">{overview.error.message}</Alert>}
@@ -152,13 +155,17 @@ function Handoffs({ company }: { company: string }) {
       row.reconciliationStatus === "Pending")} onClick={() => download.mutate()}>Export pending CSV</Button>}>
     {error && <Alert variant="destructive">{error.message}</Alert>}
     {manage && <form className="flex flex-wrap items-end gap-3 p-4" onSubmit={event => { event.preventDefault(); prepare.mutate() }}>
-      <label className="grid gap-1">Handoff type<Select value={kind} onChange={e => { setKind(Number(e.target.value)); setSource("") }}>
+      <FormField label="Handoff type">
+        <Select value={kind} onChange={e => { setKind(Number(e.target.value)); setSource("") }}>
         {handoffKinds.slice(1).map((label, index) => <option key={label} value={index + 1}>{label}</option>)}
-      </Select></label>
-      <label className="grid gap-1">Source record<Select required value={source} onChange={e => setSource(e.target.value)}>
+      </Select>
+      </FormField>
+      <FormField label="Source record">
+        <Select required value={source} onChange={e => setSource(e.target.value)}>
         <option value="">Select an eligible source</option>
         {choices.map(row => <option key={row.id} value={row.id}>{row.title}</option>)}
-      </Select></label>
+      </Select>
+      </FormField>
       <Button type="submit" disabled={!source || prepare.isPending}>Prepare handoff</Button>
     </form>}
     {prepare.isSuccess && <p className="px-4 pb-3" role="status">Handoff prepared.</p>}

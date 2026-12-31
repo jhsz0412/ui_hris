@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { ErrorState } from "@/components/ui/error-state"
 import { useState, type FormEvent } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -20,8 +21,8 @@ function Schedule({ company }: { company: string }) {
     setRange({ from: String(form.get("from")), to: String(form.get("to")) })
   }
   return <DirectorySurface title="Published schedule" toolbar={<form onSubmit={search} className="flex flex-wrap items-end gap-2">
-    <label>From<Input name="from" type="date" required /></label>
-    <label>Through<Input name="to" type="date" required /></label>
+    <FormField label="From"><Input name="from" type="date" required /></FormField>
+    <FormField label="Through"><Input name="to" type="date" required /></FormField>
     <Button type="submit">View schedule</Button>
   </form>}>
     {schedule.error ? <ErrorState className="p-4" message={schedule.error.message} onRetry={() => void schedule.refetch()} />

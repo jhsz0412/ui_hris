@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { useMemo, useState } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -61,16 +62,14 @@ export default function EmploymentHistoryPage() {
               <option value="Contract">Contract</option>
               <option value="Movement">Movement</option>
             </Select>
-            <label className="space-y-1 text-sm">
-              <span className="text-xs text-muted-foreground">Effective from</span>
+            <FormField label="Effective from">
               <input aria-label="Effective from" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 type="date" value={filters.from ?? ""} onChange={event => setFilters(current => ({ ...current, from: event.target.value || undefined }))} />
-            </label>
-            <label className="space-y-1 text-sm">
-              <span className="text-xs text-muted-foreground">Effective to</span>
+            </FormField>
+            <FormField label="Effective to">
               <input aria-label="Effective to" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
                 type="date" value={filters.to ?? ""} onChange={event => setFilters(current => ({ ...current, to: event.target.value || undefined }))} />
-            </label>
+            </FormField>
           </div>
         }
       >

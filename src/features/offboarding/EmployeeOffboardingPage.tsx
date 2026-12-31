@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -223,37 +224,57 @@ function Initialize({ company, saved }: { company: string; saved: (item: Offboar
 
   return <form className="grid gap-3" onSubmit={submit}>
     {(mutation.error || templates.error) && <Alert variant="destructive">{(mutation.error ?? templates.error)?.message}</Alert>}
-    <label className="grid gap-1">Source<Select value={input.source} onChange={e => {
+    <FormField label="Source">
+      <Select value={input.source} onChange={e => {
       update({ source: Number(e.target.value) })
       selectSource("")
     }}>
       {kinds.map((x, i) => <option key={x} value={i + 1}>{x}</option>)}
-    </Select></label>
-    {input.source === 1 ? <label className="grid gap-1">Employee<SearchableSelect required value={input.employeeId}
+    </Select>
+    </FormField>
+    {input.source === 1 ? <FormField label="Employee">
+      <SearchableSelect required value={input.employeeId}
       onValueChange={nextValue => update({ employeeId: nextValue, templateId: null })} aria-label="Employee"
       placeholder="Select employee"
-      options={options.data.employees.map(x => ({ value: x.id, label: x.name }))} /></label> : <label className="grid gap-1">Source record<SearchableSelect required value={input.sourceId ?? ""} onValueChange={nextValue => selectSource(nextValue)}
+      options={options.data.employees.map(x => ({ value: x.id, label: x.name }))} />
+    </FormField> : <FormField label="Source record">
+        <SearchableSelect required value={input.sourceId ?? ""} onValueChange={nextValue => selectSource(nextValue)}
       aria-label="Source record" placeholder="Select source"
-      options={options.data.sources.filter(x => x.kind === input.source).map(x => ({ value: x.id, label: `${options.data.employees.find(e => e.id === x.employeeId)?.name} · ${x.name}` }))} /></label>}
+      options={options.data.sources.filter(x => x.kind === input.source).map(x => ({ value: x.id, label: `${options.data.employees.find(e => e.id === x.employeeId)?.name} · ${x.name}` }))} />
+      </FormField>}
     {input.source !== 2 && <>
-      <label className="grid gap-1">Separation type<SearchableSelect required value={input.reasonId}
+      <FormField label="Separation type">
+        <SearchableSelect required value={input.reasonId}
         onValueChange={nextValue => update({ reasonId: nextValue, templateId: null })} aria-label="Separation type"
         placeholder="Select type"
-        options={options.data.reasons.map(x => ({ value: x.id, label: x.name }))} /></label>
-      <label className="grid gap-1">Independent authority reference<Input required maxLength={2000} value={input.authorization ?? ""}
-        onChange={e => update({ authorization: e.target.value })} /></label>
+        options={options.data.reasons.map(x => ({ value: x.id, label: x.name }))} />
+      </FormField>
+      <FormField label="Independent authority reference">
+        <Input required maxLength={2000} value={input.authorization ?? ""}
+        onChange={e => update({ authorization: e.target.value })} />
+      </FormField>
     </>}
     <div className="grid gap-3 sm:grid-cols-2">
-      <label className="grid gap-1">Last working day<Input type="date" required readOnly={input.source === 2} value={input.lastWorkingDay} onChange={e => update({ lastWorkingDay: e.target.value })} /></label>
-      <label className="grid gap-1">Effective date<Input type="date" required readOnly={input.source === 2} min={input.lastWorkingDay} value={input.effectiveDate} onChange={e => update({ effectiveDate: e.target.value })} /></label>
+      <FormField label="Last working day">
+        <Input type="date" required readOnly={input.source === 2} value={input.lastWorkingDay} onChange={e => update({ lastWorkingDay: e.target.value })} />
+      </FormField>
+      <FormField label="Effective date">
+        <Input type="date" required readOnly={input.source === 2} min={input.lastWorkingDay} value={input.effectiveDate} onChange={e => update({ effectiveDate: e.target.value })} />
+      </FormField>
     </div>
-    <label className="grid gap-1">Clearance target date<Input required type="date" min={input.lastWorkingDay} value={input.targetDate} onChange={e => update({ targetDate: e.target.value })} /></label>
-    <label className="grid gap-1">Coordinator<SearchableSelect required value={input.coordinatorId} onValueChange={nextValue => update({ coordinatorId: nextValue })}
+    <FormField label="Clearance target date">
+      <Input required type="date" min={input.lastWorkingDay} value={input.targetDate} onChange={e => update({ targetDate: e.target.value })} />
+    </FormField>
+    <FormField label="Coordinator">
+      <SearchableSelect required value={input.coordinatorId} onValueChange={nextValue => update({ coordinatorId: nextValue })}
       aria-label="Coordinator" placeholder="Select coordinator"
-      options={options.data.employees.map(x => ({ value: x.id, label: x.name }))} /></label>
-    <label className="grid gap-1">Clearance template<SearchableSelect required value={selected} onValueChange={nextValue => update({ templateId: nextValue || null })}
+      options={options.data.employees.map(x => ({ value: x.id, label: x.name }))} />
+    </FormField>
+    <FormField label="Clearance template">
+      <SearchableSelect required value={selected} onValueChange={nextValue => update({ templateId: nextValue || null })}
       aria-label="Clearance template" placeholder="Select template"
-      options={templates.data?.map(x => ({ value: x.id, label: `${x.name}${x.suggested ? " (suggested)" : ""}` }))} /></label>
+      options={templates.data?.map(x => ({ value: x.id, label: `${x.name}${x.suggested ? " (suggested)" : ""}` }))} />
+    </FormField>
     <Button type="submit" className="justify-self-end" disabled={mutation.isPending || !selected}>Initialize clearance</Button>
   </form>
 }

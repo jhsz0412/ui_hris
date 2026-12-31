@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -125,26 +126,31 @@ function GoalEditor({ editor, view, company, evaluation, self, changed, close }:
 
   return <form className="space-y-3 rounded-lg border bg-card p-4" onSubmit={event => { event.preventDefault(); mutation.mutate() }}>
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
-    {editor.action === "propose" && <label className="grid gap-1">KPI criterion
+    {editor.action === "propose" && <FormField label="KPI criterion">
       <Select value={criterion} disabled={!!goal} required onChange={e => setCriterion(e.target.value)}>
         {choices.map(item => <option key={criterionKey(item)} value={criterionKey(item)}>{item.categoryName} · {item.name} · {item.weight}%</option>)}
-      </Select></label>}
+      </Select>
+    </FormField>}
     {hasTarget && <GoalTargetFields target={target} change={setTarget} />}
     {editor.action === "progress" && target.measurementType !== 4 && <MeasurementField label="Actual achievement" value={actual}
       kind={target.measurementType} change={setActual} />}
-    {(editor.action === "progress" || editor.action === "resolve") && <label className="grid gap-1">
-      {editor.action === "resolve" ? "Verification remarks" : "Supporting remarks"}<Input maxLength={2000}
+    {(editor.action === "progress" || editor.action === "resolve") && <FormField label={editor.action === "resolve" ? "Verification remarks" : "Supporting remarks"}>
+      <Input maxLength={2000}
         required={editor.action === "resolve"} value={remarks} onChange={e => setRemarks(e.target.value)} />
-    </label>}
-    {editor.action === "progress" && view.documents.length > 0 && <label className="grid gap-1">Evidence from Employee Files
+    </FormField>}
+    {editor.action === "progress" && view.documents.length > 0 && <FormField label="Evidence from Employee Files">
       <Select value={version} onChange={e => setVersion(e.target.value)}><option value="">No evidence selected</option>
         {view.documents.map(doc => <option key={doc.versionId} value={doc.versionId}>{doc.name}</option>)}
-      </Select></label>}
-    {editor.action === "resolve" && target.measurementType === 4 && <label className="grid gap-1">Outcome
+      </Select>
+    </FormField>}
+    {editor.action === "resolve" && target.measurementType === 4 && <FormField label="Outcome">
       <Select value={outcome} required onChange={e => setOutcome(e.target.value)}><option value="">Select outcome…</option>
         <option value="achieved">Achieved</option><option value="not-achieved">Not achieved</option>
-      </Select></label>}
-    {needsReason && <label className="grid gap-1">Reason<Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></label>}
+      </Select>
+    </FormField>}
+    {needsReason && <FormField label="Reason">
+      <Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} />
+    </FormField>}
     <div className="flex flex-wrap gap-2">
       <Button disabled={mutation.isPending} type="submit">{editor.action === "propose" ? "Save goal draft" : actionLabels[editor.action]}</Button>
       <Button disabled={mutation.isPending} variant="outline" onClick={close}>Back</Button>
@@ -159,35 +165,49 @@ function criterionKey(item: GoalCriterion) {
 function GoalTargetFields({ target, change }: { target: GoalTarget; change: (value: GoalTarget) => void }) {
   const update = (value: Partial<GoalTarget>) => change({ ...target, ...value })
   return <div className="grid gap-3 sm:grid-cols-2">
-    <label className="grid gap-1">Goal title<Input required maxLength={150} value={target.title} onChange={e => update({ title: e.target.value })} /></label>
-    <label className="grid gap-1">Target date<Input type="date" required value={target.targetDate} onChange={e => update({ targetDate: e.target.value })} /></label>
-    <label className="grid gap-1 sm:col-span-2">Description<Input maxLength={2000} value={target.description ?? ""} onChange={e => update({ description: e.target.value })} /></label>
-    <label className="grid gap-1">Measurement type<Select value={target.measurementType} onChange={e => {
+    <FormField label="Goal title">
+      <Input required maxLength={150} value={target.title} onChange={e => update({ title: e.target.value })} />
+    </FormField>
+    <FormField label="Target date">
+      <Input type="date" required value={target.targetDate} onChange={e => update({ targetDate: e.target.value })} />
+    </FormField>
+    <FormField className="sm:col-span-2" label="Description">
+      <Input maxLength={2000} value={target.description ?? ""} onChange={e => update({ description: e.target.value })} />
+    </FormField>
+    <FormField label="Measurement type">
+      <Select value={target.measurementType} onChange={e => {
       const measurementType = Number(e.target.value)
       update({ measurementType, unit: null, baseline: null, target: null, direction: measurementType === 4 ? null : 1 })
     }}>
       {measurements.slice(1).map((label, i) => <option key={label} value={i + 1}>{label}</option>)}
-    </Select></label>
-    {target.measurementType === 1 && <label className="grid gap-1">Unit<Input required maxLength={60} value={target.unit ?? ""} onChange={e => update({ unit: e.target.value })} /></label>}
+    </Select>
+    </FormField>
+    {target.measurementType === 1 && <FormField label="Unit">
+      <Input required maxLength={60} value={target.unit ?? ""} onChange={e => update({ unit: e.target.value })} />
+    </FormField>}
     {target.measurementType !== 4 && <>
-      <label className="grid gap-1">Improvement direction<Select value={target.direction ?? 1} onChange={e => update({ direction: Number(e.target.value) })}>
+      <FormField label="Improvement direction">
+        <Select value={target.direction ?? 1} onChange={e => update({ direction: Number(e.target.value) })}>
         <option value={1}>Higher is better</option><option value={2}>Lower is better</option>
-      </Select></label>
+      </Select>
+      </FormField>
       <MeasurementField required label="Baseline value" kind={target.measurementType} value={target.baseline} change={baseline => update({ baseline })} />
       <MeasurementField required label="Target value" kind={target.measurementType} value={target.target} change={value => update({ target: value })} />
     </>}
-    <label className="grid gap-1 sm:col-span-2">Expected outcome<Input required maxLength={2000} value={target.expectedOutcome}
-      onChange={e => update({ expectedOutcome: e.target.value })} /></label>
+    <FormField className="sm:col-span-2" label="Expected outcome">
+      <Input required maxLength={2000} value={target.expectedOutcome}
+      onChange={e => update({ expectedOutcome: e.target.value })} />
+    </FormField>
   </div>
 }
 
 function MeasurementField({ label, kind, value, change, required }: {
   label: string; kind: number; value: number | null; change: (value: number | null) => void; required?: boolean
 }) {
-  return <label className="grid gap-1">{label}
+  return <FormField label={label}>
     {kind === 3 ? <Select required={required} value={value ?? ""} onChange={e => change(e.target.value === "" ? null : Number(e.target.value))}>
       <option value="">Select a value…</option><option value={0}>Incomplete</option><option value={1}>Complete</option>
     </Select> : <Input required={required} type="number" step="0.0001" min={kind === 2 ? 0 : undefined} max={kind === 2 ? 100 : undefined}
       value={value ?? ""} onChange={e => change(e.target.value === "" ? null : Number(e.target.value))} />}
-  </label>
+  </FormField>
 }

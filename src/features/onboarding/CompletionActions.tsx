@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { useState, type FormEvent } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -32,9 +33,9 @@ export default function CompletionActions({ company, record, changed }: {
     {record.completedAtUtc && <p className="text-sm">Completed {new Date(record.completedAtUtc).toLocaleString()}</p>}
     {action ? <form className="grid gap-2" onSubmit={submit}>
       {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
-      <label className="grid gap-1">{action === "complete" ? "Completion remarks (optional)" : "Reason"}
+      <FormField label={action === "complete" ? "Completion remarks (optional)" : "Reason"}>
         <Input maxLength={2000} required={action !== "complete"} value={remarks} onChange={event => setRemarks(event.target.value)} />
-      </label>
+      </FormField>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" size="sm" disabled={mutation.isPending}>{action === "complete" ? "Confirm completion" : action === "reopen" ? "Confirm reopening" : "Confirm cancellation"}</Button>
         <Button size="sm" type="button" variant="outline" onClick={() => setAction(null)}>Back</Button>

@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -106,8 +107,11 @@ function PeriodEditor({ company, period, changed }: { company: string; period?: 
     {!query.data.templates.length && <Alert>Publish an evaluation template before configuring a period.</Alert>}
     <fieldset className="space-y-4" disabled={mutation.isPending}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Period name<Input required maxLength={150} value={draft.name} onChange={e => update({ name: e.target.value })} /></label>
-        <label className="grid gap-1">Published template<Select required value={draft.templateRevisionId} onChange={e => {
+        <FormField label="Period name">
+          <Input required maxLength={150} value={draft.name} onChange={e => update({ name: e.target.value })} />
+        </FormField>
+        <FormField label="Published template">
+          <Select required value={draft.templateRevisionId} onChange={e => {
           const selected = query.data.templates.find(x => x.revisionId === e.target.value)
           update({ templateRevisionId: e.target.value, departmentId: selected?.departmentId ?? null,
             positionId: selected?.positionId ?? null, employmentTypeId: selected?.employmentTypeId ?? null })
@@ -115,9 +119,14 @@ function PeriodEditor({ company, period, changed }: { company: string; period?: 
           <option value="">Select a template…</option>
           {!template && draft.templateRevisionId && <option value={draft.templateRevisionId}>Previously selected revision</option>}
           {query.data.templates.map(t => <option key={t.revisionId} value={t.revisionId}>{t.name} · {t.evaluationType} · r{t.number}</option>)}
-        </Select></label>
-        <label className="grid gap-1">Coverage start<Input required type="date" value={draft.coverageStart} onChange={e => update({ coverageStart: e.target.value })} /></label>
-        <label className="grid gap-1">Coverage end<Input required type="date" min={draft.coverageStart} value={draft.coverageEnd} onChange={e => update({ coverageEnd: e.target.value })} /></label>
+        </Select>
+        </FormField>
+        <FormField label="Coverage start">
+          <Input required type="date" value={draft.coverageStart} onChange={e => update({ coverageStart: e.target.value })} />
+        </FormField>
+        <FormField label="Coverage end">
+          <Input required type="date" min={draft.coverageStart} value={draft.coverageEnd} onChange={e => update({ coverageEnd: e.target.value })} />
+        </FormField>
         <Eligibility label="Department" value={draft.departmentId} choices={options.departments} locked={!!template?.departmentId}
           change={departmentId => update({ departmentId, positionId: template?.positionId ?? null })} />
         <Eligibility label="Position" value={draft.positionId} choices={positions} locked={!!template?.positionId} change={positionId => update({ positionId })} />
@@ -133,10 +142,12 @@ function PeriodEditor({ company, period, changed }: { company: string; period?: 
 function Eligibility({ label, value, choices, locked, change }: {
   label: string; value: string | null; choices: PerformanceChoice[]; locked: boolean; change: (id: string | null) => void
 }) {
-  return <label className="grid gap-1">{label}<Select disabled={locked} value={value ?? ""} onChange={e => change(e.target.value || null)}>
+  return <FormField label={label}>
+    <Select disabled={locked} value={value ?? ""} onChange={e => change(e.target.value || null)}>
     <option value="">Any</option>
     {choices.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
-  </Select></label>
+  </Select>
+  </FormField>
 }
 
 const actionNames: Record<PeriodAction, string> = {
@@ -172,9 +183,9 @@ function PeriodCommand({ company, period, action, changed }: {
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     {action === "cancel" && <Alert>Cancelling also cancels outstanding assignments in this period.</Alert>}
     {action === "extend" && <DeadlineFields deadlines={deadlines} change={setDeadlines} />}
-    {(action === "extend" || action === "cancel") && <label className="grid gap-1">Reason
+    {(action === "extend" || action === "cancel") && <FormField label="Reason">
       <Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} />
-    </label>}
+    </FormField>}
     <Button type="submit" disabled={mutation.isPending}>{actionNames[action]}</Button>
   </form>
 }
@@ -202,7 +213,9 @@ function AssignmentEditor({ company, period, changed }: { company: string; perio
       <label className="flex items-center gap-2"><Checkbox checked={distinct} onChange={e => {
         setDistinct(e.target.checked); setSelected([]); setRequestKey(crypto.randomUUID())
       }} />Authorize a distinct evaluation for one employee</label>
-      {distinct && <label className="grid gap-1">Reason<Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></label>}
+      {distinct && <FormField label="Reason">
+        <Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} />
+      </FormField>}
       <Input aria-label="Filter eligible employees" placeholder="Search employee or department" value={term} onChange={e => setTerm(e.target.value)} />
       <label className="flex items-center gap-2"><Checkbox checked={probationary}
         onChange={e => setProbationary(e.target.checked)} />Show probationary employees</label>

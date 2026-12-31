@@ -190,8 +190,13 @@ Props: `value`, `onChange(value)`, `label`, optional `id`, `placeholder`,
   Props: `label?`, `htmlFor?`, `description?`, `error?`, `required?`,
   `className?`, `children`.
 - Field errors render with `role="alert"` and compact destructive styling.
-- Always connect labels through `htmlFor` + matching input `id` (or `aria-label`
-  for controls without visible labels).
+- Wrap every text input, select, textarea and searchable picker in `FormField`.
+  Without `htmlFor` it gives the first element child a generated `id`, so keep
+  the control first and do not wrap it in another element. Pass `htmlFor` and a
+  matching `id` when that is not possible.
+- Do not wrap a control in a plain `<label>`. Checkbox and radio rows keep their
+  wrapping label.
+- Use `aria-label` for controls without visible labels.
 
 ### Alert (`alert.tsx`)
 

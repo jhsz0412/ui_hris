@@ -34,7 +34,7 @@ import { getDepartments } from "@/features/organization/departments/api/departme
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card"
 import { Badge } from "@/components/ui/badge"
 import { EmptyState } from "@/components/ui/empty-state"
-import { FormField, Label } from "@/components/ui/form-field"
+import { FormField } from "@/components/ui/form-field"
 import { PageHeader } from "@/components/ui/page-header"
 import { Pagination } from "@/components/ui/pagination"
 import { SearchInput } from "@/components/ui/search-input"
@@ -207,9 +207,10 @@ function ServiceAccountDetailPanel({ accountId, onRotated, onChanged, onClose }:
               <h3 className="text-base font-semibold text-foreground">Credentials</h3>
               <div className="flex items-end gap-2">
                 <div>
-                  <Label htmlFor="overlap-mins" className="text-xs">Overlap (min)</Label>
-                  <Input id="overlap-mins" className="w-24" type="number" min={0} max={1440}
+                  <FormField label="Overlap (min)" htmlFor="overlap-mins">
+                    <Input id="overlap-mins" className="w-24" type="number" min={0} max={1440}
                     value={overlapMinutes} onChange={e => setOverlapMinutes(e.target.value)}/>
+                  </FormField>
                 </div>
                 <Button size="sm" disabled={rotate.isPending} onClick={() => rotate.mutate()}>Rotate credential</Button>
               </div>

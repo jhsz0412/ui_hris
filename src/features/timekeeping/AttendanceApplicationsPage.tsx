@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { useState, type FormEvent } from "react"
 import { Link } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -66,27 +67,39 @@ function Editor({ company, mine, options, existing, close, saved }: {
     <form className="space-y-4" onSubmit={submit}>
       {error && <Alert variant="destructive">{error}</Alert>}
       <fieldset disabled={busy} className="space-y-3">
-        <label>Application type<Select value={type} disabled={!!existing} onChange={event => setType(Number(event.target.value))}>
+        <FormField label="Application type">
+          <Select value={type} disabled={!!existing} onChange={event => setType(Number(event.target.value))}>
           {attendanceTypes.map(item => <option value={item.value} key={item.value}>{item.label}</option>)}
-        </Select></label>
+        </Select>
+        </FormField>
         {type === 1 && (mine && canReadCto ? <CtoAttendancePanel company={company} />
           : canCto ? <Link className="text-primary underline" to="/leave/applications">Open CTO filing in My Leave</Link>
           : <Alert>CTO filing requires access to My Leave.</Alert>)}
         {type === 2 && (canChange ? <Link className="text-primary underline" to="/scheduling/changes">Open Change Schedule</Link>
           : <Alert>Change Schedule filing requires Scheduling access.</Alert>)}
         {type >= 3 && <>
-          {!mine && <label>Employee<SearchableSelect aria-label="Employee" required disabled={!!existing} value={employee}
+          {!mine && <FormField label="Employee">
+            <SearchableSelect aria-label="Employee" required disabled={!!existing} value={employee}
             onValueChange={value => { setEmployee(value); setFiles([]) }}
-            options={options.employees.map(item => ({ value: item.id, label: `${item.name} · ${item.number}` }))} /></label>}
+            options={options.employees.map(item => ({ value: item.id, label: `${item.name} · ${item.number}` }))} />
+          </FormField>}
           <div className="grid gap-3 sm:grid-cols-2">
-            <label>From work date<Input required name="from" type="date" defaultValue={existing?.item.from ?? options.localToday} /></label>
-            <label>Through work date<Input required name="to" type="date" defaultValue={existing?.item.to ?? options.localToday} /></label>
+            <FormField label="From work date">
+              <Input required name="from" type="date" defaultValue={existing?.item.from ?? options.localToday} />
+            </FormField>
+            <FormField label="Through work date">
+              <Input required name="to" type="date" defaultValue={existing?.item.to ?? options.localToday} />
+            </FormField>
           </div>
-          <label>Reason<Textarea name="reason" required maxLength={1000} defaultValue={existing?.reason} className="min-h-24" /></label>
-          <label>Remarks<Input name="remarks" maxLength={500} defaultValue={existing?.remarks ?? ""} /></label>
-          <label>Supporting files<SearchableMultiSelect aria-label="Supporting files" placeholder="Select Employee Files versions"
+          <FormField label="Reason">
+            <Textarea name="reason" required maxLength={1000} defaultValue={existing?.reason} className="min-h-24" />
+          </FormField>
+          <FormField label="Remarks"><Input name="remarks" maxLength={500} defaultValue={existing?.remarks ?? ""} /></FormField>
+          <FormField label="Supporting files">
+            <SearchableMultiSelect aria-label="Supporting files" placeholder="Select Employee Files versions"
             value={files} onValueChange={setFiles}
-            options={selectableFiles.map(file => ({ value: file.versionId, label: file.name }))} /></label>
+            options={selectableFiles.map(file => ({ value: file.versionId, label: file.name }))} />
+          </FormField>
         </>}
       </fieldset>
       <DialogActions>

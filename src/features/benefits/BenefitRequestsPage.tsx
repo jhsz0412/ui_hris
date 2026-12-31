@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Textarea } from "@/components/ui/textarea"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -159,48 +160,50 @@ export function RequestEditor({ company, id, row, employees, close, saved, mine 
     {error && <Alert variant="destructive">{error.message}</Alert>}
     <form onSubmit={event => { event.preventDefault(); mutation.mutate(new FormData(event.currentTarget)) }}>
       <fieldset className="grid gap-3 sm:grid-cols-2" disabled={mutation.isPending}>
-        {!mine && <label className="grid gap-1">Employee
+        {!mine && <FormField label="Employee">
           <Select required value={employee} disabled={!!row} onChange={e => { setEmployee(e.target.value); setEnrollment(""); setDocument("") }}>
             <option value="">Select an employee</option>{employees.map(item =>
               <option key={item.employeeId} value={item.employeeId}>{item.fullName} ({item.employeeNumber})</option>)}
           </Select>
-        </label>}
-        <label className="grid gap-1">Request type
+        </FormField>}
+        <FormField label="Request type">
           <Select value={kind} onChange={e => { setKind(Number(e.target.value)); setEnrollment("") }}>
             {mine || sensitive ? options(REQUEST_TYPES) : <><option value={1}>Enrollment</option><option value={3}>Benefit application</option></>}
           </Select>
-        </label>
-        <label className="grid gap-1">Benefit plan
+        </FormField>
+        <FormField label="Benefit plan">
           <Select required value={plan} onChange={e => { setPlan(e.target.value); setEnrollment("") }}>
             <option value="">Select a plan</option>{Array.from(planChoices, ([id, title]) =>
               <option key={id} value={id}>{title}</option>)}
           </Select>
-        </label>
-        <label className="grid gap-1">Occurrence date<Input type="date" name="occurrence" required defaultValue={row?.occurrenceDate} /></label>
-        {kind !== 1 && (mine || readEnrollments) && <label className="grid gap-1">Enrollment
+        </FormField>
+        <FormField label="Occurrence date">
+          <Input type="date" name="occurrence" required defaultValue={row?.occurrenceDate} />
+        </FormField>
+        {kind !== 1 && (mine || readEnrollments) && <FormField label="Enrollment">
           <Select value={enrollment} onChange={e => setEnrollment(e.target.value)}>
             <option value="">Select coverage if applicable</option>{coverageChoices.filter(item => item.employeeId === employee &&
               item.planId === plan).map(item => <option key={item.id} value={item.id}>{item.coverageStartDate} to {item.coverageEndDate ?? "open"}</option>)}
           </Select>
-        </label>}
-        {kind === 2 && <label className="grid gap-1">Dependent
+        </FormField>}
+        {kind === 2 && <FormField label="Dependent">
           <Select name="dependent" required defaultValue={row?.dependentId ?? ""}><option value="">Select a dependent</option>
             {(mine?.dependents ?? dependents.data)?.filter(item => item.isDependent).map(item => <option key={item.id} value={item.id}>{item.fullName}</option>)}
           </Select>
-        </label>}
-        {claim && <label className="grid gap-1">Amount or quantity
+        </FormField>}
+        {claim && <FormField label="Amount or quantity">
           <Input name="amount" type="number" min="0.01" step="0.01" required defaultValue={row?.requestedAmount ?? ""} />
-        </label>}
-        {claim && (mine || readEntitlements) && !!enrollment && <label className="grid gap-1">Entitlement
+        </FormField>}
+        {claim && (mine || readEntitlements) && !!enrollment && <FormField label="Entitlement">
           <Select key={enrollment} name="entitlement" defaultValue={row?.entitlementId ?? ""}>
             <option value="">No entitlement selected</option>{(mine?.entitlements ?? entitlements.data)?.filter(item => item.enrollmentId === enrollment)
               .map(item => <option key={item.id} value={item.id}>{item.name} ({item.totalAvailable} available)</option>)}
           </Select>
-        </label>}
-        {claim && <label className="grid gap-1">Receipt reference
+        </FormField>}
+        {claim && <FormField label="Receipt reference">
           <Input name="receipt" required={kind === 4} maxLength={100} defaultValue={row?.receiptReference ?? ""} />
-        </label>}
-        {(mine ? canOpenOwnFiles : sensitive) && !!employee && <label className="grid gap-1">Employee Files evidence
+        </FormField>}
+        {(mine ? canOpenOwnFiles : sensitive) && !!employee && <FormField label="Employee Files evidence">
           <Select value={document} onChange={e => setDocument(e.target.value)} required={kind === 4}>
             <option value="">Choose an authorized document version</option>
             {evidence.data?.map(file => <option key={file.versionId} value={file.versionId}>{file.fileName}</option>)}
@@ -208,14 +211,14 @@ export function RequestEditor({ company, id, row, employees, close, saved, mine 
           {(mine || canOpenFiles) && <Link className="text-sm underline"
             to={mine ? "/account#employee-files" : "/organization/employees/" + employee + "?tab=documents"}>Open Employee Files</Link>}
           {evidence.error && <span className="text-sm text-muted-foreground">{evidence.error.message}</span>}
-        </label>}
-        <label className="grid gap-1 sm:col-span-2">Reason
+        </FormField>}
+        <FormField className="sm:col-span-2" label="Reason">
           <Textarea name="reason" required maxLength={1000}
             defaultValue={row?.reason ?? ""} />
-        </label>
-        <label className="grid gap-1 sm:col-span-2">Remarks
+        </FormField>
+        <FormField className="sm:col-span-2" label="Remarks">
           <Input name="remarks" maxLength={1000} defaultValue={row?.remarks ?? ""} />
-        </label>
+        </FormField>
         <div><Button type="submit">Save draft</Button></div>
       </fieldset>
     </form>
@@ -296,12 +299,12 @@ export function RequestDetail({ company, row, manage, settle, edit, close, refre
           </div>
           {action && <div key={action} className="space-y-2 rounded-lg border border-border p-3">
             {action === "5" && row.requestedAmount !== null &&
-              <label className="grid gap-1">Approved amount<Input name="amount" type="number" min="0.01"
-                max={row.requestedAmount} step="0.01" defaultValue={row.requestedAmount} /></label>}
-            {action !== "submit" && action !== "settle" && <label className="grid gap-1">Decision reason
-              <Input name="reason" maxLength={1000} required={action !== "5"} /></label>}
-            {action === "settle" && <label className="grid gap-1">Confirmed settlement reference
-              <Input name="reference" required maxLength={150} /></label>}
+              <FormField label="Approved amount">
+                <Input name="amount" type="number" min="0.01"
+                max={row.requestedAmount} step="0.01" defaultValue={row.requestedAmount} />
+              </FormField>}
+            {action !== "submit" && action !== "settle" && <FormField label="Decision reason"><Input name="reason" maxLength={1000} required={action !== "5"} /></FormField>}
+            {action === "settle" && <FormField label="Confirmed settlement reference"><Input name="reference" required maxLength={150} /></FormField>}
             <Button type="submit">Confirm {REQUEST_STATUSES[Number(action)]?.toLowerCase() ?? action}</Button>
           </div>}
         </fieldset>

@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
@@ -62,10 +63,10 @@ function AssessmentEditor({ view, save }: { view: OwnAssessment; save: (content:
   }}>
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     <fieldset disabled={mutation.isPending} className="space-y-4">
-      <div className="grid gap-3 sm:grid-cols-2">{labels.map(field => <label key={field.key} className="grid gap-1">
-        {field.label}<Textarea maxLength={4000}
+      <div className="grid gap-3 sm:grid-cols-2">{labels.map(field => <FormField key={field.key} label={field.label}>
+        <Textarea maxLength={4000}
           value={draft[field.key] ?? ""} onChange={event => setDraft(current => ({ ...current, [field.key]: event.target.value }))} />
-      </label>)}</div>
+      </FormField>)}</div>
       {view.template.categories.map((category, categoryIndex) => <fieldset key={categoryIndex} className="space-y-3 rounded-lg border p-3">
         <legend>{category.name}</legend>
         {category.criteria.map((criterion, index) => {
@@ -75,15 +76,17 @@ function AssessmentEditor({ view, save }: { view: OwnAssessment; save: (content:
             <p>{criterion.expectations}</p>
             {criterion.instructions && <p className="text-sm text-muted-foreground">{criterion.instructions}</p>}
             <div className="grid gap-2 sm:grid-cols-2">
-              <label className="grid gap-1">Self-rating{view.template.requiresSelfAssessment && " (required for submission)"}
+              <FormField label={<>Self-rating{view.template.requiresSelfAssessment && " (required for submission)"}</>}>
                 <Select value={rating?.rating ?? ""} onChange={e => updateRating(categoryIndex, index,
                   { rating: e.target.value === "" ? null : Number(e.target.value) })}>
                   <option value="">Select a rating…</option>
                   {view.levels.map(level => <option key={level.value} value={level.value}>{level.value} · {level.label}</option>)}
-                </Select></label>
-              <label className="grid gap-1">Remarks{criterion.requiresRemarks && " (required for submission)"}
+                </Select>
+              </FormField>
+              <FormField label={<>Remarks{criterion.requiresRemarks && " (required for submission)"}</>}>
                 <Input maxLength={2000} value={rating?.remarks ?? ""}
-                  onChange={e => updateRating(categoryIndex, index, { remarks: e.target.value })} /></label>
+                  onChange={e => updateRating(categoryIndex, index, { remarks: e.target.value })} />
+              </FormField>
             </div>
           </div>
         })}
@@ -132,7 +135,9 @@ export function ReviewerSelfAssessmentPanel({ company, id, template, writable, m
     {writable && (manage || view.assignedReviewer) && view.canReturn && version && (returning ?
       <form className="space-y-3" onSubmit={e => { e.preventDefault(); mutation.mutate(version) }}>
         {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
-        <label className="grid gap-1">Reason for return<Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <FormField label="Reason for return">
+          <Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} />
+        </FormField>
         <div className="flex flex-wrap gap-2"><Button type="submit" disabled={mutation.isPending}>Confirm return</Button>
           <Button variant="outline" onClick={() => setReturning(false)}>Back</Button></div>
       </form> : <Button variant="outline" onClick={() => setReturning(true)}>Return for correction</Button>)}

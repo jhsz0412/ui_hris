@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { Textarea } from "@/components/ui/textarea"
 import { useState, type FormEvent } from "react"
 import { useMutation } from "@tanstack/react-query"
@@ -114,67 +115,67 @@ export default function ExitInterviewPanel({ record, company, canEdit, self = fa
     {showForm && <form className="grid gap-3" onSubmit={submit}>
       {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1 text-sm">Interview date
+        <FormField label="Interview date">
           <Input type="date" disabled={!editable} value={interviewDate}
             onChange={event => setInterviewDate(event.target.value)} />
-        </label>
-        <label className="grid gap-1 text-sm">Interviewer
+        </FormField>
+        <FormField label="Interviewer">
           <Input maxLength={150} disabled={!editable} value={interviewer}
             onChange={event => setInterviewer(event.target.value)} />
-        </label>
+        </FormField>
       </div>
-      <label className="grid gap-1 text-sm">Reason for leaving
+      <FormField label="Reason for leaving">
         <Input maxLength={500} disabled={!editable} value={reason}
           onChange={event => setReason(event.target.value)} />
-      </label>
+      </FormField>
       <p className="text-sm text-muted-foreground">
         Provide at least one structured feedback field before submitting or recording the interview.
       </p>
-      <label className="grid gap-1 text-sm">What went well
+      <FormField label="What went well">
         <Textarea rows={3} maxLength={2000} disabled={!editable} value={whatWentWell}
           onChange={event => setWhatWentWell(event.target.value)} />
-      </label>
-      <label className="grid gap-1 text-sm">What could improve
+      </FormField>
+      <FormField label="What could improve">
         <Textarea rows={3} maxLength={2000} disabled={!editable} value={whatCouldImprove}
           onChange={event => setWhatCouldImprove(event.target.value)} />
-      </label>
-      <label className="grid gap-1 text-sm">Suggestions
+      </FormField>
+      <FormField label="Suggestions">
         <Textarea rows={3} maxLength={2000} disabled={!editable} value={suggestions}
           onChange={event => setSuggestions(event.target.value)} />
-      </label>
+      </FormField>
       <div className="grid gap-3 sm:grid-cols-3">
-        <label className="grid gap-1 text-sm">Overall rating
+        <FormField label="Overall rating">
           <Select aria-label="Overall rating" disabled={!editable} value={overallRating}
             onChange={event => setOverallRating(event.target.value)}>
             <option value="">No rating</option>
             {[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}
           </Select>
-        </label>
-        <label className="grid gap-1 text-sm">Management rating
+        </FormField>
+        <FormField label="Management rating">
           <Select aria-label="Management rating" disabled={!editable} value={managementRating}
             onChange={event => setManagementRating(event.target.value)}>
             <option value="">No rating</option>
             {[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}
           </Select>
-        </label>
-        <label className="grid gap-1 text-sm">Work environment rating
+        </FormField>
+        <FormField label="Work environment rating">
           <Select aria-label="Work environment rating" disabled={!editable} value={workEnvironmentRating}
             onChange={event => setWorkEnvironmentRating(event.target.value)}>
             <option value="">No rating</option>
             {[1, 2, 3, 4, 5].map(value => <option key={value} value={value}>{value}</option>)}
           </Select>
-        </label>
+        </FormField>
       </div>
-      <label className="grid gap-1 text-sm">Additional comments
+      <FormField label="Additional comments">
         <Textarea rows={2} maxLength={2000} disabled={!editable} value={comments}
           className="min-h-16"
           onChange={event => setComments(event.target.value)} />
-      </label>
-      {confidential && <label className="grid gap-1 text-sm">Restricted HR notes (confidential)
+      </FormField>
+      {confidential && <FormField label="Restricted HR notes (confidential)">
         <Textarea rows={2} maxLength={2000} disabled={!editable} value={hrNotes}
           className="min-h-16"
           onChange={event => setHrNotes(event.target.value)} />
-      </label>}
+      </FormField>}
       {!self && !confidential && interview?.hasHrNotes && <p className="text-sm text-muted-foreground">
         Restricted HR notes are recorded and visible only to authorized HR staff.
       </p>}

@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { useState } from "react"
 import { useMutation } from "@tanstack/react-query"
 import { Alert } from "@/components/ui/alert"
@@ -95,12 +96,12 @@ function ChoiceField({ label, value, choices, required, placeholder = "Select…
   placeholder?: string
   change: (value: string) => void
 }) {
-  return <label className="grid gap-1">{label}
+  return <FormField label={label}>
     <Select value={value ?? ""} required={required} onChange={event => change(event.target.value)}>
       <option value="">{placeholder}</option>
       {choices.map(item => <option key={item.id} value={item.id}>{item.name}</option>)}
     </Select>
-  </label>
+  </FormField>
 }
 
 function ContributionFields({ label, rule, change }: {
@@ -109,20 +110,20 @@ function ContributionFields({ label, rule, change }: {
   change: (rule: BenefitPlanDefinition["employeeContribution"]) => void
 }) {
   return <>
-    <label className="grid gap-1">{label} contribution type
+    <FormField label={<>{label} contribution type</>}>
       <Select value={rule.type} onChange={event => {
         const type = Number(event.target.value)
         change({ type, value: type === 0 ? 0 : rule.value || (type === 1 ? 0 : 0) })
       }}>
         {Object.entries(CONTRIBUTION_TYPES).map(([value, text]) => <option key={value} value={value}>{text}</option>)}
       </Select>
-    </label>
-    <label className="grid gap-1">{label} contribution value
+    </FormField>
+    <FormField label={<>{label} contribution value</>}>
       <Input type="number" disabled={rule.type === 0} required={rule.type !== 0}
         min="0.01" max={rule.type === 2 ? "100" : undefined} step="0.01"
         value={rule.type === 0 ? 0 : rule.value || ""}
         onChange={event => change({ ...rule, value: Number(event.target.value) })} />
-    </label>
+    </FormField>
   </>
 }
 
@@ -185,51 +186,71 @@ export function PlanEditor({ plan, options, directory, save, readOnly }: {
     {plan?.publishedRevision ? <Alert>Saving creates a draft. Published revisions stay available in history.</Alert> : null}
     <fieldset disabled={mutation.isPending} className="space-y-4">
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Plan name<Input required maxLength={150} value={draft.name}
-          onChange={e => update({ name: e.target.value })} /></label>
-        <label className="grid gap-1">Plan code<Input required disabled={!!plan} maxLength={40} pattern="[A-Za-z0-9\-]+"
-          value={code} onChange={e => setCode(e.target.value)} /></label>
+        <FormField label="Plan name">
+          <Input required maxLength={150} value={draft.name}
+          onChange={e => update({ name: e.target.value })} />
+        </FormField>
+        <FormField label="Plan code">
+          <Input required disabled={!!plan} maxLength={40} pattern="[A-Za-z0-9\-]+"
+          value={code} onChange={e => setCode(e.target.value)} />
+        </FormField>
         <ChoiceField label="Benefit category" required choices={options.categories.filter(item => item.isActive || item.id === draft.categoryId)}
           value={draft.categoryId} change={categoryId => update({ categoryId })} />
         <ChoiceField label="Benefit type" required choices={options.types.filter(item => item.isActive || item.id === draft.benefitTypeId)}
           value={draft.benefitTypeId} change={benefitTypeId => update({ benefitTypeId })} />
         <ChoiceField label="Provider" choices={options.providers.filter(item => item.isActive || item.id === draft.providerId)}
           value={draft.providerId} placeholder="None" change={id => update({ providerId: id || null })} />
-        <label className="grid gap-1">Policy reference<Input maxLength={150} value={draft.policyReference ?? ""}
-          onChange={e => update({ policyReference: e.target.value })} /></label>
-        <label className="grid gap-1">Effective from<Input required type="date" value={draft.effectiveFrom}
-          onChange={e => update({ effectiveFrom: e.target.value })} /></label>
-        <label className="grid gap-1">Effective to<Input type="date" value={draft.effectiveTo ?? ""}
-          onChange={e => update({ effectiveTo: e.target.value || null })} /></label>
-        <label className="grid gap-1">Currency
+        <FormField label="Policy reference">
+          <Input maxLength={150} value={draft.policyReference ?? ""}
+          onChange={e => update({ policyReference: e.target.value })} />
+        </FormField>
+        <FormField label="Effective from">
+          <Input required type="date" value={draft.effectiveFrom}
+          onChange={e => update({ effectiveFrom: e.target.value })} />
+        </FormField>
+        <FormField label="Effective to">
+          <Input type="date" value={draft.effectiveTo ?? ""}
+          onChange={e => update({ effectiveTo: e.target.value || null })} />
+        </FormField>
+        <FormField label="Currency">
           <Input required pattern="[A-Z]{3}" maxLength={3} value={draft.currency ?? "PHP"}
             onChange={e => update({ currency: e.target.value.toUpperCase() })} />
-        </label>
-        <label className="grid gap-1">Renewal frequency
+        </FormField>
+        <FormField label="Renewal frequency">
           <Select value={draft.renewalFrequency ?? 0} onChange={e => update({ renewalFrequency: Number(e.target.value) })}>
             <option value="0">None</option><option value="1">Monthly</option><option value="2">Quarterly</option>
             <option value="3">Semiannual</option><option value="4">Annual</option>
           </Select>
-        </label>
-        <label className="grid gap-1">Coverage amount<Input required type="number" min="0" step="0.01"
-          value={draft.coverageAmount} onChange={e => update({ coverageAmount: Number(e.target.value) })} /></label>
-        <label className="grid gap-1">Coverage percentage (optional)<Input type="number" min="0.01" max="100" step="0.01"
-          value={draft.coveragePercentage ?? ""} onChange={e => update({ coveragePercentage: e.target.value === "" ? null : Number(e.target.value) })} /></label>
+        </FormField>
+        <FormField label="Coverage amount">
+          <Input required type="number" min="0" step="0.01"
+          value={draft.coverageAmount} onChange={e => update({ coverageAmount: Number(e.target.value) })} />
+        </FormField>
+        <FormField label="Coverage percentage (optional)">
+          <Input type="number" min="0.01" max="100" step="0.01"
+          value={draft.coveragePercentage ?? ""} onChange={e => update({ coveragePercentage: e.target.value === "" ? null : Number(e.target.value) })} />
+        </FormField>
         <ContributionFields label="Employee" rule={draft.employeeContribution}
           change={employeeContribution => update({ employeeContribution })} />
         <ContributionFields label="Employer" rule={draft.employerContribution}
           change={employerContribution => update({ employerContribution })} />
-        <label className="grid gap-1">Maximum dependents<Input type="number" min="1" max="20" step="1"
+        <FormField label="Maximum dependents">
+          <Input type="number" min="1" max="20" step="1"
           disabled={!draft.allowsDependents} value={draft.maxDependents ?? ""}
-          onChange={e => update({ maxDependents: e.target.value === "" ? null : Number(e.target.value) })} /></label>
-        {draft.allowsDependents && <label className="grid gap-1">Allowed dependent relationships
+          onChange={e => update({ maxDependents: e.target.value === "" ? null : Number(e.target.value) })} />
+        </FormField>
+        {draft.allowsDependents && <FormField label="Allowed dependent relationships">
           <Input placeholder="Spouse, Child" value={draft.allowedDependentRelationships?.join(",") ?? ""}
             onChange={e => update({ allowedDependentRelationships: e.target.value.split(",") })} />
-        </label>}
-        <label className="grid gap-1 sm:col-span-2">Description<Input maxLength={2000} value={draft.description ?? ""}
-          onChange={e => update({ description: e.target.value })} /></label>
-        <label className="grid gap-1 sm:col-span-2">Notes<Input maxLength={2000} value={draft.notes ?? ""}
-          onChange={e => update({ notes: e.target.value })} /></label>
+        </FormField>}
+        <FormField className="sm:col-span-2" label="Description">
+          <Input maxLength={2000} value={draft.description ?? ""}
+          onChange={e => update({ description: e.target.value })} />
+        </FormField>
+        <FormField className="sm:col-span-2" label="Notes">
+          <Input maxLength={2000} value={draft.notes ?? ""}
+          onChange={e => update({ notes: e.target.value })} />
+        </FormField>
       </div>
       <div className="flex flex-wrap gap-4">
         <label className="flex items-center gap-2"><Checkbox checked={draft.allowsDependents}
@@ -244,10 +265,10 @@ export function PlanEditor({ plan, options, directory, save, readOnly }: {
           onChange={e => update({ allowsConcurrentCoverage: e.target.checked })} />Allow overlapping plans in this category</label>
         <fieldset className="grid gap-2 rounded-lg border border-border p-3 sm:col-span-2">
           <legend className="px-1 font-medium">Request and claim rules</legend>
-          <label className="grid gap-1">Submission deadline in days after occurrence
+          <FormField label="Submission deadline in days after occurrence">
             <Input type="number" min="0" max="3650" placeholder="No deadline" value={rules.submissionDeadlineDays ?? ""}
               onChange={e => update({ requestRules: { ...rules, submissionDeadlineDays: e.target.value === "" ? null : Number(e.target.value) } })} />
-          </label>
+          </FormField>
           <label className="flex items-center gap-2"><Checkbox checked={rules.requiresEvidence}
             onChange={e => update({ requestRules: { ...rules, requiresEvidence: e.target.checked } })} />Require supporting evidence</label>
           <label className="flex items-center gap-2"><Checkbox checked={rules.requiresEntitlement}
@@ -276,12 +297,14 @@ export function PlanEditor({ plan, options, directory, save, readOnly }: {
             change={employmentStatusIds => updateEligibility({ employmentStatusIds })} />
         </div>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="grid gap-1">Minimum tenure (days)
+          <FormField label="Minimum tenure (days)">
             <Input type="number" min="0" max="36500" step="1" value={eligibility.minimumTenureDays}
-              onChange={e => updateEligibility({ minimumTenureDays: Number(e.target.value) })} /></label>
-          <label className="grid gap-1">Waiting period (days)
+              onChange={e => updateEligibility({ minimumTenureDays: Number(e.target.value) })} />
+          </FormField>
+          <FormField label="Waiting period (days)">
             <Input type="number" min="0" max="365" step="1" value={eligibility.waitingPeriodDays}
-              onChange={e => updateEligibility({ waitingPeriodDays: Number(e.target.value) })} /></label>
+              onChange={e => updateEligibility({ waitingPeriodDays: Number(e.target.value) })} />
+          </FormField>
         </div>
         <label className="flex items-center gap-2"><Checkbox checked={eligibility.requiresRegularization}
           onChange={e => updateEligibility({ requiresRegularization: e.target.checked })} />Require regularization</label>

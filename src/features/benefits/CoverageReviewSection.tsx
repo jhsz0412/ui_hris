@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
@@ -119,12 +120,12 @@ function ReviewDialog({ company, selected, manage, close, openEnrollment, renew 
         {review.error && <Alert variant="destructive">{review.error.message}</Alert>}
         {review.isSuccess && <p role="status">Review recorded in enrollment history.</p>}
         <fieldset className="space-y-3" disabled={review.isPending || review.isSuccess}>
-          <label className="grid gap-1">Review reason<Input required maxLength={1000} name="reason" /></label>
-          {!!performance.length && <label className="grid gap-1">Finalized performance reference
+          <FormField label="Review reason"><Input required maxLength={1000} name="reason" /></FormField>
+          {!!performance.length && <FormField label="Finalized performance reference">
             <Select name="performanceResult"><option value="">No reference</option>
               {performance.map(item => <option key={item.id} value={item.id}>{item.label}</option>)}
             </Select>
-          </label>}
+          </FormField>}
           <Button type="submit">Record coverage review</Button>
         </fieldset>
       </form>}

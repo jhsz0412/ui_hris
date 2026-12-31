@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { DialogActions } from "@/components/ui/dialog-actions"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
@@ -62,22 +63,30 @@ function ChangeForm({ company, hr, options, draft, close, saved }: {
     }}>
       {error && <Alert variant="destructive">{error}</Alert>}
       <fieldset className="space-y-3" disabled={busy}>
-        {options.employees.length > 0 && <label>Employment<SearchableSelect value={employee} required disabled={!!draft}
+        {options.employees.length > 0 && <FormField label="Employment">
+          <SearchableSelect value={employee} required disabled={!!draft}
           onValueChange={nextValue => { setEmployee(nextValue); setPreview(undefined) }} aria-label="Employment"
           placeholder="Select employment"
-          options={options.employees.map(row => ({ value: row.id, label: `${row.name} · ${row.number}` }))} /></label>}
-        <label>Future work date<Input type="date" required min={options.localToday} value={date}
-          onChange={event => { setDate(event.target.value); setPreview(undefined) }} /></label>
-        <label>Replacement<SearchableSelect required value={replacement}
+          options={options.employees.map(row => ({ value: row.id, label: `${row.name} · ${row.number}` }))} />
+        </FormField>}
+        <FormField label="Future work date">
+          <Input type="date" required min={options.localToday} value={date}
+          onChange={event => { setDate(event.target.value); setPreview(undefined) }} />
+        </FormField>
+        <FormField label="Replacement">
+          <SearchableSelect required value={replacement}
           onValueChange={nextValue => { setReplacement(nextValue); setPreview(undefined) }} aria-label="Replacement"
           placeholder="Choose shift or rest"
           options={[
             { value: "rest", label: "Rest day" },
             ...options.shifts.map(row => ({ value: row.revisionId, label: `${row.code} · ${row.name}` })),
-          ]} /></label>
+          ]} />
+        </FormField>
         {hr && !isRest && <label className="flex gap-2"><Checkbox checked={permission}
           onChange={event => { setPermission(event.target.checked); setPreview(undefined) }} />Authorize work on a company holiday</label>}
-        <label>Reason<Input required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></label>
+        <FormField label="Reason">
+          <Input required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} />
+        </FormField>
         {preview && <>
           <div className="grid gap-2 sm:grid-cols-2">
             {([["Original schedule", preview.original], ["Proposed schedule", preview.proposed]] as const).map(([label, day]) =>
@@ -145,7 +154,9 @@ function ChangeDetail({ company, id, edit, close, manage, cancel, override }: {
         {action ? <form onSubmit={confirm} className="space-y-2">
           <p>{action === "submit" ? "Submit this change for approval?" : action === "cancel" ? "Cancel this approval request?"
             : "Dismiss this conflict and retain the current schedule?"}</p>
-          {action === "dismiss-conflict" && <label>Resolution reason<Input maxLength={500} required value={reason} onChange={event => setReason(event.target.value)} /></label>}
+          {action === "dismiss-conflict" && <FormField label="Resolution reason">
+            <Input maxLength={500} required value={reason} onChange={event => setReason(event.target.value)} />
+          </FormField>}
           <DialogActions><Button variant="outline" type="button" disabled={busy} onClick={() => setAction(undefined)}>Back</Button>
             <Button type="submit" disabled={busy}>Confirm</Button></DialogActions>
         </form> : <div className="flex flex-wrap justify-end gap-2">

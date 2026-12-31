@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useState } from "react"
@@ -53,7 +54,9 @@ export function SupervisorReviewPanel({ company, id, writable, manage }: {
     {writable && manage && !view.assignedReviewer && view.canReturn && version && (returning ?
       <form className="space-y-3" onSubmit={event => { event.preventDefault(); returned.mutate(version) }}>
         {returned.error && <Alert variant="destructive">{returned.error.message}</Alert>}
-        <label className="grid gap-1">Correction reason<Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></label>
+        <FormField label="Correction reason">
+          <Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} />
+        </FormField>
         <div className="flex flex-wrap gap-2"><Button type="submit" disabled={returned.isPending}>Confirm return</Button>
           <Button variant="outline" onClick={() => setReturning(false)}>Back</Button></div>
       </form> : <Button variant="outline" onClick={() => setReturning(true)}>Return supervisor review</Button>)}
@@ -93,30 +96,42 @@ function SupervisorEditor({ view, score, save }: {
             <p>{criterion.expectations}</p>
             <p className="text-sm text-muted-foreground">Employee rating · {self?.rating ?? "Unavailable"}{self?.remarks && " · " + self.remarks}</p>
             <div className="grid gap-2 sm:grid-cols-2">
-              <label className="grid gap-1">Supervisor rating<Select value={rating?.rating ?? ""} disabled={rating?.notApplicable}
+              <FormField label="Supervisor rating">
+                <Select value={rating?.rating ?? ""} disabled={rating?.notApplicable}
                 onChange={e => update(c, i, { rating: e.target.value === "" ? null : Number(e.target.value) })}>
                 <option value="">Select a rating…</option>
                 {view.levels.map(level => <option key={level.value} value={level.value}>{level.value} · {level.label}</option>)}
-              </Select></label>
-              <label className="grid gap-1">Remarks<Input maxLength={2000} value={rating?.remarks ?? ""}
-                onChange={e => update(c, i, { remarks: e.target.value })} /></label>
+              </Select>
+              </FormField>
+              <FormField label="Remarks">
+                <Input maxLength={2000} value={rating?.remarks ?? ""}
+                onChange={e => update(c, i, { remarks: e.target.value })} />
+              </FormField>
             </div>
             <label className="flex items-center gap-2"><Checkbox checked={rating?.notApplicable ?? false}
               onChange={e => update(c, i, { notApplicable: e.target.checked, rating: null, exclusionReason: null })} />Not applicable</label>
-            {rating?.notApplicable && <label className="grid gap-1">Reason for exclusion<Input maxLength={2000} value={rating.exclusionReason ?? ""}
-              onChange={e => update(c, i, { exclusionReason: e.target.value })} /></label>}
+            {rating?.notApplicable && <FormField label="Reason for exclusion">
+              <Input maxLength={2000} value={rating.exclusionReason ?? ""}
+              onChange={e => update(c, i, { exclusionReason: e.target.value })} />
+            </FormField>}
           </div>
         })}
       </fieldset>)}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Supervisor feedback<Input maxLength={4000} value={draft.feedback ?? ""}
-          onChange={e => setDraft(current => ({ ...current, feedback: e.target.value }))} /></label>
-        <label className="grid gap-1">Recommendations<Input maxLength={4000} value={draft.recommendations ?? ""}
-          onChange={e => setDraft(current => ({ ...current, recommendations: e.target.value }))} /></label>
-        <label className="grid gap-1">Personnel recommendation<Select value={draft.personnelRecommendation ?? ""}
+        <FormField label="Supervisor feedback">
+          <Input maxLength={4000} value={draft.feedback ?? ""}
+          onChange={e => setDraft(current => ({ ...current, feedback: e.target.value }))} />
+        </FormField>
+        <FormField label="Recommendations">
+          <Input maxLength={4000} value={draft.recommendations ?? ""}
+          onChange={e => setDraft(current => ({ ...current, recommendations: e.target.value }))} />
+        </FormField>
+        <FormField label="Personnel recommendation">
+          <Select value={draft.personnelRecommendation ?? ""}
           onChange={e => setDraft(current => ({ ...current, personnelRecommendation: e.target.value ? Number(e.target.value) : null }))}>
           <option value="">None</option><option value={1}>Promotion</option><option value={2}>Regularization</option>
-        </Select></label>
+        </Select>
+        </FormField>
       </div>
       <div className="flex flex-wrap gap-2">
         <Button variant="outline" disabled={busy} onClick={() => preview.mutate()}>Preview weighted score</Button>

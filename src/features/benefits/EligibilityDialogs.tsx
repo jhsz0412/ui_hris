@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -52,9 +53,9 @@ export function EligibilityPreviewDialog({ company, plan, onClose }: {
   const eligibleCount = items.filter(item => item.result.eligible).length
   return <Dialog title={"Eligibility preview · " + plan.definition.name} size="xl" onClose={onClose}>
     <div className="space-y-4">
-      <label className="grid max-w-xs gap-1">Preview as of
+      <FormField className="max-w-xs" label="Preview as of">
         <Input type="date" value={asOf} onChange={event => setAsOf(event.target.value)} />
-      </label>
+      </FormField>
       {preview.error && <Alert variant="destructive">{preview.error.message}</Alert>}
       {preview.isPending ? <LoadingState className="p-0">Loading eligibility preview…</LoadingState>
         : preview.data && <>
@@ -145,29 +146,29 @@ function ExceptionForm({ company, plan, exception, employees, saved, cancel }: {
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     <fieldset className="space-y-3" disabled={mutation.isPending}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Employee
+        <FormField label="Employee">
           <Select required disabled={!!exception} value={employeeId} onChange={event => setEmployeeId(event.target.value)}>
             <option value="">Select employee…</option>
             {employees.map(employee => <option key={employee.employeeId} value={employee.employeeId}>
               {employee.fullName} ({employee.employeeNumber})
             </option>)}
           </Select>
-        </label>
-        <label className="grid gap-1">Exception type
+        </FormField>
+        <FormField label="Exception type">
           <Select value={exceptionType} onChange={event => setExceptionType(Number(event.target.value))}>
             {Object.entries(EXCEPTION_TYPES).map(([value, label]) =>
               <option key={value} value={value}>{label}</option>)}
           </Select>
-        </label>
-        <label className="grid gap-1">Effective from
+        </FormField>
+        <FormField label="Effective from">
           <Input required type="date" value={effectiveFrom} onChange={event => setEffectiveFrom(event.target.value)} />
-        </label>
-        <label className="grid gap-1">Effective to
+        </FormField>
+        <FormField label="Effective to">
           <Input type="date" value={effectiveTo} onChange={event => setEffectiveTo(event.target.value)} />
-        </label>
-        <label className="grid gap-1 sm:col-span-2">Reason
+        </FormField>
+        <FormField className="sm:col-span-2" label="Reason">
           <Input required maxLength={1000} value={reason} onChange={event => setReason(event.target.value)} />
-        </label>
+        </FormField>
       </div>
       <label className="flex items-center gap-2"><Checkbox checked={isActive}
         onChange={event => setIsActive(event.target.checked)} />Exception active</label>

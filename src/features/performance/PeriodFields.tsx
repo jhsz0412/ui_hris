@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import type { Deadlines, HistoryItem } from "./periods-api"
 
@@ -10,8 +11,10 @@ const fields = [
 
 export function DeadlineFields({ deadlines, change }: { deadlines: Deadlines; change: (value: Deadlines) => void }) {
   return <div className="grid gap-3 sm:grid-cols-2">{fields.map(({ key, label }) =>
-    <label className="grid gap-1" key={key}>{label}<Input required type="date" value={deadlines[key]}
-      onChange={e => change({ ...deadlines, [key]: e.target.value })} /></label>)}</div>
+    <FormField key={key} label={label}>
+      <Input required type="date" value={deadlines[key]}
+      onChange={e => change({ ...deadlines, [key]: e.target.value })} />
+    </FormField>)}</div>
 }
 
 export function DeadlineSummary({ deadlines }: { deadlines: Deadlines }) {

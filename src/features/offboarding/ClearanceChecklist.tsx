@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
@@ -131,29 +132,37 @@ export default function ClearanceChecklist({ record, company, manage, canAct, em
     </div>}
 
     <div className={self ? "grid gap-2 sm:grid-cols-2" : "grid gap-2 sm:grid-cols-2 lg:grid-cols-4"}>
-      {!self && <label className="grid gap-1 text-sm">Responsible person<SearchableSelect aria-label="Responsible person filter" value={person} onValueChange={nextValue => setPerson(nextValue || "all")}
+      {!self && <FormField label="Responsible person">
+        <SearchableSelect aria-label="Responsible person filter" value={person} onValueChange={nextValue => setPerson(nextValue || "all")}
         options={[
           { value: "all", label: "All responsible people" },
           ...(employeeId ? [{ value: "mine", label: "Assigned to me" }] : []),
           ...people.map(([id, name]) => ({ value: id, label: name })),
-        ]} /></label>}
-      <label className="grid gap-1 text-sm">Status<Select aria-label="Task status filter"
+        ]} />
+      </FormField>}
+      <FormField label="Status">
+        <Select aria-label="Task status filter"
         value={status} onChange={event => setStatus(event.target.value)}>
         <option value="all">All statuses</option><option value="open">Open tasks</option><option value="Pending">Pending</option>
         <option value="InProgress">In progress</option><option value="Completed">Completed</option>
         <option value="Waived">Waived</option><option value="overdue">Overdue</option>
-      </Select></label>
-      <label className="grid gap-1 text-sm">Category<Select aria-label="Clearance category filter"
+      </Select>
+      </FormField>
+      <FormField label="Category">
+        <Select aria-label="Clearance category filter"
         value={category} onChange={event => setCategory(event.target.value)}>
         <option value="all">All categories</option>
         {categories.map(value => <option key={value} value={value}>{categoryLabel(value)}</option>)}
-      </Select></label>
-      {!self && <label className="grid gap-1 text-sm">Department<SearchableSelect aria-label="Responsible department filter" value={department}
+      </Select>
+      </FormField>
+      {!self && <FormField label="Department">
+        <SearchableSelect aria-label="Responsible department filter" value={department}
         onValueChange={nextValue => setDepartment(nextValue || "all")}
         options={[
           { value: "all", label: "All departments" },
           ...summaries.map(item => ({ value: item.id, label: item.name })),
-        ]} /></label>}
+        ]} />
+      </FormField>}
     </div>
 
     {tasks.length === 0 && <p className="text-sm text-muted-foreground">No clearance tasks match these filters.</p>}
@@ -208,23 +217,26 @@ export default function ClearanceChecklist({ record, company, manage, canAct, em
         {editing?.task === task.id && <form onSubmit={submit} className="grid gap-2 border-t pt-2">
           {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
           {!self && editing.action === "reassign" && <>
-            <label className="grid gap-1">Assign to<SearchableSelect required value={assigned} onValueChange={nextValue => setAssigned(nextValue)} aria-label="Assign to"
+            <FormField label="Assign to">
+              <SearchableSelect required value={assigned} onValueChange={nextValue => setAssigned(nextValue)} aria-label="Assign to"
               placeholder="Select employee"
-              options={options.data?.employees.map(item => ({ value: item.id, label: item.name }))} /></label>
-            <label className="grid gap-1">Responsible department<SearchableSelect value={responsibleDepartment} onValueChange={nextValue => setResponsibleDepartment(nextValue)}
+              options={options.data?.employees.map(item => ({ value: item.id, label: item.name }))} />
+            </FormField>
+            <FormField label="Responsible department">
+              <SearchableSelect value={responsibleDepartment} onValueChange={nextValue => setResponsibleDepartment(nextValue)}
               aria-label="Responsible department" placeholder="No responsible department"
-              options={options.data?.departments.map(item => ({ value: item.id, label: item.name }))} /></label>
+              options={options.data?.departments.map(item => ({ value: item.id, label: item.name }))} />
+            </FormField>
             {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
           </>}
           {degraded && editing.action === "waive" &&
             <p className="text-sm text-muted-foreground">The previously verified source no longer qualifies.</p>}
-          <label className="grid gap-1">
-            {editing.action === "waive" ? "Waiver reason" : editing.action === "reopen" ? "Reopening reason"
+          <FormField label={editing.action === "waive" ? "Waiver reason" : editing.action === "reopen" ? "Reopening reason"
               : editing.action === "complete" ? "Completion remarks"
-              : editing.action === "acknowledge" ? "Acknowledgement remarks" : "Remarks"}
+              : editing.action === "acknowledge" ? "Acknowledgement remarks" : "Remarks"}>
             <Input required={editing.action === "waive" || editing.action === "reopen"} maxLength={2000}
               value={remarks} onChange={event => setRemarks(event.target.value)} />
-          </label>
+          </FormField>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm"
               disabled={mutation.isPending || (!self && editing.action === "reassign" && (!options.isSuccess || !assigned))}>

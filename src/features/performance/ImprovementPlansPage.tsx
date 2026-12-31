@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -163,20 +164,30 @@ function PlanActionForm({ action, company, plan, changed, close }: {
 
   return <form className="space-y-3 rounded-lg border p-3" onSubmit={event => { event.preventDefault(); mutation.mutate() }}>
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
-    {action !== "activate" && <label className="grid gap-1">Remarks or reason<Input required maxLength={2000}
-      value={remarks} onChange={e => setRemarks(e.target.value)} /></label>}
+    {action !== "activate" && <FormField label="Remarks or reason">
+      <Input required maxLength={2000}
+      value={remarks} onChange={e => setRemarks(e.target.value)} />
+    </FormField>}
     {action === "extend" && <div className="grid gap-2 sm:grid-cols-2">
-      <label className="grid gap-1">Extended target date<Input required type="date" value={target} onChange={e => setTarget(e.target.value)} /></label>
-      <label className="grid gap-1">New review date<Input required type="date" max={target} value={reviewDate} onChange={e => setReviewDate(e.target.value)} /></label>
+      <FormField label="Extended target date">
+        <Input required type="date" value={target} onChange={e => setTarget(e.target.value)} />
+      </FormField>
+      <FormField label="New review date">
+        <Input required type="date" max={target} value={reviewDate} onChange={e => setReviewDate(e.target.value)} />
+      </FormField>
     </div>}
-    {action === "complete" && <label className="grid gap-1">Final outcome<Select required value={outcome} onChange={e => setOutcome(e.target.value)}>
+    {action === "complete" && <FormField label="Final outcome">
+      <Select required value={outcome} onChange={e => setOutcome(e.target.value)}>
       <option value="">Select an outcome…</option>{outcomes.slice(1).map((label, i) => <option key={label} value={i + 1}>{label}</option>)}
-    </Select></label>}
+    </Select>
+    </FormField>}
     {(action === "review" || action === "progress") && plan.definition.objectives.map((objective, index) => {
       const current = objectives.find(x => x.objective === index)
       return <div className="rounded-lg border p-2" key={index}>
-        <label className="grid gap-1">{objective.area} progress<Input maxLength={2000} value={current?.progress ?? ""}
-          onChange={e => updateObjective(index, { progress: e.target.value })} /></label>
+        <FormField label={<>{objective.area} progress</>}>
+          <Input maxLength={2000} value={current?.progress ?? ""}
+          onChange={e => updateObjective(index, { progress: e.target.value })} />
+        </FormField>
         <label className="mt-2 flex items-center gap-2"><Checkbox checked={current?.met ?? false}
           onChange={e => updateObjective(index, { met: e.target.checked })} />Objective met</label>
       </div>
@@ -193,7 +204,9 @@ function PlanAcknowledgment({ company, plan, changed }: { company: string; plan:
   const mutation = useMutation({ mutationFn: () => api.acknowledge(company, plan, comment), onSuccess: changed })
   return <form className="space-y-3" onSubmit={event => { event.preventDefault(); mutation.mutate() }}>
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
-    <label className="grid gap-1">Acknowledgment comment<Input maxLength={2000} value={comment} onChange={e => setComment(e.target.value)} /></label>
+    <FormField label="Acknowledgment comment">
+      <Input maxLength={2000} value={comment} onChange={e => setComment(e.target.value)} />
+    </FormField>
     <Button type="submit" disabled={mutation.isPending}>Acknowledge plan</Button>
   </form>
 }

@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
 import { Link } from "react-router-dom"
@@ -51,10 +52,13 @@ function SourceActions({ view, company, evaluation, writable }: { view: RelatedS
     </div>}
     {kind && <form className="space-y-3 rounded-lg border p-3" onSubmit={e => { e.preventDefault(); mutation.mutate(kind) }}>
       {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
-      {kind === "case" && <label className="grid gap-1">Authorized case<SearchableSelect value={caseId} onValueChange={setCase}
-        options={view.authorizedCases.map(x => ({ value: x.id, label: x.name }))} /></label>}
-      <label className="grid gap-1">{kind === "case" ? "Reason for reference" : "Disposition and follow-up"}
-        <Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} /></label>
+      {kind === "case" && <FormField label="Authorized case">
+        <SearchableSelect value={caseId} onValueChange={setCase}
+        options={view.authorizedCases.map(x => ({ value: x.id, label: x.name }))} />
+      </FormField>}
+      <FormField label={kind === "case" ? "Reason for reference" : "Disposition and follow-up"}>
+        <Input required maxLength={2000} value={reason} onChange={e => setReason(e.target.value)} />
+      </FormField>
       <div className="flex flex-wrap gap-2"><Button type="submit" disabled={mutation.isPending}>Save</Button>
         <Button variant="outline" onClick={() => setKind(null)}>Back</Button></div>
     </form>}

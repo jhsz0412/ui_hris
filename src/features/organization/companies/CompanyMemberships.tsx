@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
@@ -30,8 +31,12 @@ export default function CompanyMemberships() {
       {canManage && <Button variant="outline" onClick={() => setForm({ ...member, employeeId: member.employeeId ?? "" })}>Edit membership</Button>}
     </div>)}
     {canManage && <form className="space-y-3" onSubmit={event => { event.preventDefault(); save.mutate() }}>
-      <label className="block text-sm">User or service account ID<Input required value={form.principalId} onChange={event => setForm({ ...form, principalId: event.target.value })} /></label>
-      <label className="block text-sm">Company employment ID (optional)<Input disabled={form.isService} value={form.employeeId} onChange={event => setForm({ ...form, employeeId: event.target.value })} /></label>
+      <FormField label="User or service account ID">
+        <Input required value={form.principalId} onChange={event => setForm({ ...form, principalId: event.target.value })} />
+      </FormField>
+      <FormField label="Company employment ID (optional)">
+        <Input disabled={form.isService} value={form.employeeId} onChange={event => setForm({ ...form, employeeId: event.target.value })} />
+      </FormField>
       <label className="flex gap-2 text-sm"><Checkbox checked={form.isService} onChange={event => setForm({ ...form, isService: event.target.checked, employeeId: "" })} />Service account</label>
       <label className="flex gap-2 text-sm"><Checkbox checked={form.isActive} onChange={event => setForm({ ...form, isActive: event.target.checked })} />Active membership</label>
       {save.isError && <Alert variant="destructive">{save.error.message}</Alert>}

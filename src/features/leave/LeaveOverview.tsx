@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { useState, type FormEvent } from "react"
@@ -53,8 +54,8 @@ export function LeaveOverview({ company, options }: {
         </dl>}
     </DirectorySurface>
     <DirectorySurface title="Leave Calendar" toolbar={<form className="flex flex-wrap items-end gap-2" onSubmit={viewCalendar}>
-      <label className="text-sm">Calendar from<Input name="from" type="date" required defaultValue={options.localToday} /></label>
-      <label className="text-sm">Calendar through<Input name="to" type="date" required defaultValue={options.localToday} /></label>
+      <FormField label="Calendar from"><Input name="from" type="date" required defaultValue={options.localToday} /></FormField>
+      <FormField label="Calendar through"><Input name="to" type="date" required defaultValue={options.localToday} /></FormField>
       <Button type="submit" variant="outline">View approved leave</Button>
     </form>}>
       {calendar.error ? <ErrorState className="p-4" message={calendar.error.message} onRetry={() => void calendar.refetch()} />

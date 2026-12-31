@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Checkbox } from "@/components/ui/checkbox"
 import { useState } from "react"
@@ -79,15 +80,23 @@ function FinalEditor({ review, save, close }: { review: FinalReview; save: (inpu
     comments, amendmentReason: review.canAmend ? amendmentReason : null }) })
   return <form className="space-y-3 rounded-lg border p-3" onSubmit={event => { event.preventDefault(); mutation.mutate() }}>
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
-    <label className="grid gap-1">Final review comments<Input required={review.requiresComments} maxLength={4000}
-      value={comments} onChange={e => setComments(e.target.value)} /></label>
-    <label className="grid gap-1">Adjusted rating<Input type="number" step="0.01"
+    <FormField label="Final review comments">
+      <Input required={review.requiresComments} maxLength={4000}
+      value={comments} onChange={e => setComments(e.target.value)} />
+    </FormField>
+    <FormField label="Adjusted rating">
+      <Input type="number" step="0.01"
       min={Math.min(...review.levels.map(x => x.value))} max={Math.max(...review.levels.map(x => x.value))}
-      placeholder={String(review.supervisorScore?.rating ?? "")} value={rating} onChange={e => setRating(e.target.value)} /></label>
-    {adjusted && <label className="grid gap-1">Reason for score adjustment<Input required maxLength={2000}
-      value={adjustmentReason} onChange={e => setAdjustmentReason(e.target.value)} /></label>}
-    {review.canAmend && <label className="grid gap-1">Reason for amendment<Input required maxLength={2000}
-      value={amendmentReason} onChange={e => setAmendmentReason(e.target.value)} /></label>}
+      placeholder={String(review.supervisorScore?.rating ?? "")} value={rating} onChange={e => setRating(e.target.value)} />
+    </FormField>
+    {adjusted && <FormField label="Reason for score adjustment">
+      <Input required maxLength={2000}
+      value={adjustmentReason} onChange={e => setAdjustmentReason(e.target.value)} />
+    </FormField>}
+    {review.canAmend && <FormField label="Reason for amendment">
+      <Input required maxLength={2000}
+      value={amendmentReason} onChange={e => setAmendmentReason(e.target.value)} />
+    </FormField>}
     <div className="flex flex-wrap gap-2"><Button type="submit" disabled={mutation.isPending}>
       {review.requiresApproval ? "Submit for approval" : "Finalize evaluation"}</Button>
       <Button variant="outline" disabled={mutation.isPending} onClick={close}>Back</Button></div>
@@ -102,8 +111,10 @@ function FinalCommand({ company, evaluation, record, action, close, changed }: {
   return <form className="space-y-3 rounded-lg border p-3" onSubmit={event => { event.preventDefault(); mutation.mutate() }}>
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     {action === "release" && <p>This will make final version {record.version} visible in My Performance.</p>}
-    {action === "return" && <label className="grid gap-1">Reason for return<Input required maxLength={2000}
-      value={reason} onChange={e => setReason(e.target.value)} /></label>}
+    {action === "return" && <FormField label="Reason for return">
+      <Input required maxLength={2000}
+      value={reason} onChange={e => setReason(e.target.value)} />
+    </FormField>}
     <div className="flex flex-wrap gap-2"><Button type="submit" disabled={mutation.isPending}>{commands[action]}</Button>
       <Button variant="outline" onClick={close}>Back</Button></div>
   </form>
@@ -146,7 +157,9 @@ function Acknowledgment({ save }: { save: (disagreed: boolean, comment: string) 
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     <p>Acknowledgment confirms receipt. You can record a disagreement for HR follow-up.</p>
     <label className="flex items-center gap-2"><Checkbox checked={disagreed} onChange={e => setDisagreed(e.target.checked)} />I disagree with the result</label>
-    <label className="grid gap-1">Employee comment<Input maxLength={2000} value={comment} onChange={e => setComment(e.target.value)} /></label>
+    <FormField label="Employee comment">
+      <Input maxLength={2000} value={comment} onChange={e => setComment(e.target.value)} />
+    </FormField>
     <Button type="submit" disabled={mutation.isPending}>Acknowledge receipt</Button>
   </form>
 }

@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { DialogActions } from "@/components/ui/dialog-actions"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
@@ -67,16 +68,20 @@ function BalanceEditor({ company, editor, options, refresh, close }: {
         name: get(data, "name"), startDate: get(data, "start"), endDate: get(data, "end"), rowVersion: period?.rowVersion }, period?.id)
       refresh()
     }}>
-      <label className="block" htmlFor={id + "type"}>Leave type</label>
-      <SearchableSelect id={id + "type"} name="type" defaultValue={period?.leaveTypeId ?? ""} disabled={!!period} required
+      <FormField label="Leave type" htmlFor={id + "type"}>
+        <SearchableSelect id={id + "type"} name="type" defaultValue={period?.leaveTypeId ?? ""} disabled={!!period} required
         placeholder="Select leave type"
         options={options.leaveTypes.map(item => ({ value: item.id, label: item.name }))} />
-      <label className="block" htmlFor={id + "name"}>Period name</label>
-      <Input id={id + "name"} name="name" maxLength={100} defaultValue={period?.name} required />
-      <label className="block" htmlFor={id + "start"}>Start date</label>
-      <Input id={id + "start"} name="start" type="date" defaultValue={period?.startDate} required />
-      <label className="block" htmlFor={id + "end"}>End date</label>
-      <Input id={id + "end"} name="end" type="date" defaultValue={period?.endDate} required />
+      </FormField>
+      <FormField label="Period name" htmlFor={id + "name"}>
+        <Input id={id + "name"} name="name" maxLength={100} defaultValue={period?.name} required />
+      </FormField>
+      <FormField label="Start date" htmlFor={id + "start"}>
+        <Input id={id + "start"} name="start" type="date" defaultValue={period?.startDate} required />
+      </FormField>
+      <FormField label="End date" htmlFor={id + "end"}>
+        <Input id={id + "end"} name="end" type="date" defaultValue={period?.endDate} required />
+      </FormField>
     </SaveDialog>
   }
   if (editor.kind !== "grants" && editor.kind !== "adjustments") return null
@@ -92,21 +97,26 @@ function BalanceEditor({ company, editor, options, refresh, close }: {
     refresh()
   }}>
     {balance ? <p>{balance.employeeName} · {balance.leaveTypeName} · {balance.leavePeriodName}</p> : <>
-      <label className="block" htmlFor={id + "employee"}>Employee</label>
-      <SearchableSelect id={id + "employee"} name="employee" required placeholder="Select employee"
+      <FormField label="Employee" htmlFor={id + "employee"}>
+        <SearchableSelect id={id + "employee"} name="employee" required placeholder="Select employee"
         options={options.employees.map(item => ({ value: item.id, label: `${item.name} · ${item.employeeNumber}` }))} />
-      <label className="block" htmlFor={id + "type"}>Leave type</label>
-      <SearchableSelect id={id + "type"} value={type} onValueChange={nextValue => setType(nextValue)} required
+      </FormField>
+      <FormField label="Leave type" htmlFor={id + "type"}>
+        <SearchableSelect id={id + "type"} value={type} onValueChange={nextValue => setType(nextValue)} required
         placeholder="Select leave type"
         options={types.map(item => ({ value: item.id, label: item.name }))} />
-      <label className="block" htmlFor={id + "period"}>Leave period</label>
-      <SearchableSelect key={type} id={id + "period"} name="period" required placeholder="Select leave period"
+      </FormField>
+      <FormField label="Leave period" htmlFor={id + "period"}>
+        <SearchableSelect key={type} id={id + "period"} name="period" required placeholder="Select leave period"
         options={options.periods.filter(item => item.leaveTypeId === type).map(item => ({ value: item.id, label: item.name }))} />
+      </FormField>
     </>}
-    <label className="block" htmlFor={id + "days"}>Days</label>
-    <Input id={id + "days"} name="days" type="number" step="0.01" min={kind === "grants" ? 0.01 : -100000} max={100000} required />
-    <label className="block" htmlFor={id + "reason"}>Reason</label>
-    <Input id={id + "reason"} name="reason" maxLength={500} required />
+    <FormField label="Days" htmlFor={id + "days"}>
+      <Input id={id + "days"} name="days" type="number" step="0.01" min={kind === "grants" ? 0.01 : -100000} max={100000} required />
+    </FormField>
+    <FormField label="Reason" htmlFor={id + "reason"}>
+      <Input id={id + "reason"} name="reason" maxLength={500} required />
+    </FormField>
   </SaveDialog>
 }
 

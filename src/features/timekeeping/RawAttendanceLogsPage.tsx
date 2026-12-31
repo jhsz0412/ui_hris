@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState } from "react"
@@ -87,16 +88,14 @@ function RawAttendanceForCompany({ company }: { company: string }) {
         <SearchableSelect aria-label="Filter by employee" className="w-full sm:w-64" value={employeeId}
           onValueChange={nextValue => { setEmployeeId(nextValue); setPage(1) }} placeholder="All employees"
           options={(options.data?.employees ?? []).map(employee => ({ value: employee.id, label: `${employee.name} (${employee.employeeNumber}) ${employee.biometricsId ? ` · ${employee.biometricsId}` : ""}` }))} />
-        <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-          From
+        <FormField label="From">
           <Input aria-label="From date" type="date" className="h-9 w-40" value={fromDate}
             onChange={event => { setFromDate(event.target.value); setPage(1) }}/>
-        </label>
-        <label className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
-          To
+        </FormField>
+        <FormField label="To">
           <Input aria-label="To date" type="date" className="h-9 w-40" value={toDate}
             onChange={event => { setToDate(event.target.value); setPage(1) }}/>
-        </label>
+        </FormField>
         {hasFilters && <Button variant="ghost" className="h-9" onClick={() => {
           setEmployeeId(""); setFromDate(""); setToDate(""); setPage(1)
         }}>Clear filters</Button>}

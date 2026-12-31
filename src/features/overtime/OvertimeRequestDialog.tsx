@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { Textarea } from "@/components/ui/textarea"
 import { useRef, useState, type FormEvent } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
@@ -90,19 +91,29 @@ export function RequestEditor({ company, request, onSaved, self = false }: {
     <fieldset className="space-y-4" disabled={busy}>
       {request ? <p>{request.plan.employment.name} · {request.plan.employment.employeeNumber}</p>
         : self ? <p>{employeeOptions.data?.[0]?.name ?? "Loading employment…"}</p>
-        : <label className="grid gap-1">Employment<Select required value={employee} onChange={e => setEmployee(e.target.value)}>
+        : <FormField label="Employment">
+          <Select required value={employee} onChange={e => setEmployee(e.target.value)}>
           <option value="">Choose an employment</option>
           {employeeOptions.data?.map(x => <option value={x.id} key={x.id}>{x.name} · {x.number}</option>)}
-        </Select></label>}
+        </Select>
+        </FormField>}
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Target work date<Input name="workDate" type="date" required value={workDate}
-          onChange={e => setWorkDate(e.target.value)} /></label>
-        <label className="grid gap-1">Unpaid break (minutes)<Input name="break" type="number" min={0} max={1439} required
-          defaultValue={request?.plan.unpaidBreakMinutes ?? 0} /></label>
-        <label className="grid gap-1">From (company local time)<Input name="start" type="datetime-local" required
-          defaultValue={request?.plan.window.start.slice(0, 16)} /></label>
-        <label className="grid gap-1">To (company local time)<Input name="end" type="datetime-local" required
-          defaultValue={request?.plan.window.end.slice(0, 16)} /></label>
+        <FormField label="Target work date">
+          <Input name="workDate" type="date" required value={workDate}
+          onChange={e => setWorkDate(e.target.value)} />
+        </FormField>
+        <FormField label="Unpaid break (minutes)">
+          <Input name="break" type="number" min={0} max={1439} required
+          defaultValue={request?.plan.unpaidBreakMinutes ?? 0} />
+        </FormField>
+        <FormField label="From (company local time)">
+          <Input name="start" type="datetime-local" required
+          defaultValue={request?.plan.window.start.slice(0, 16)} />
+        </FormField>
+        <FormField label="To (company local time)">
+          <Input name="end" type="datetime-local" required
+          defaultValue={request?.plan.window.end.slice(0, 16)} />
+        </FormField>
       </div>
       {context.data && <div className="rounded-lg border p-3">
         <p>{context.data.policyName ?? "No published policy"} · {context.data.timeZone}</p>
@@ -110,12 +121,14 @@ export function RequestEditor({ company, request, onSaved, self = false }: {
           {day.startsAt && ` · ${showTime(day.startsAt)} to ${showTime(day.endsAt)}`}</li>)}</ul>
       </div>}
       <label className="flex items-center gap-2"><Checkbox name="preferCto" defaultChecked={request?.plan.preferCto} /> Request CTO</label>
-      <label className="grid gap-1">Reason<Textarea
-        name="reason" maxLength={2000} defaultValue={request?.reason ?? ""} /></label>
-      {preview.data?.canAuthorizeException && <label className="grid gap-1">Authorized exception reason
+      <FormField label="Reason">
+        <Textarea
+        name="reason" maxLength={2000} defaultValue={request?.reason ?? ""} />
+      </FormField>
+      {preview.data?.canAuthorizeException && <FormField label="Authorized exception reason">
         <Textarea name="exceptionReason"
           maxLength={1000} defaultValue={request?.exceptionReason ?? ""} />
-      </label>}
+      </FormField>}
       {evidence.data?.length ? <fieldset className="space-y-1">
         <legend className="font-medium">Supporting attachments from Employee Files</legend>
         {evidence.data.map(x => <label key={x.versionId} className="flex items-center gap-2">
@@ -219,14 +232,20 @@ function ReviewForm({ company, request, action, onDone }: {
   }}>
     {save.error && <Alert variant="destructive">{save.error.message}</Alert>}
     {action === "partial" && <div className="grid gap-2 sm:grid-cols-2">
-      <label>Approved from<Input name="start" type="datetime-local" required defaultValue={request.plan.window.start.slice(0, 16)} /></label>
-      <label>Approved to<Input name="end" type="datetime-local" required defaultValue={request.plan.window.end.slice(0, 16)} /></label>
-      <label>Approved break minutes<Input name="break" type="number" required min={0} max={request.plan.unpaidBreakMinutes}
-        defaultValue={request.plan.unpaidBreakMinutes} /></label>
+      <FormField label="Approved from">
+        <Input name="start" type="datetime-local" required defaultValue={request.plan.window.start.slice(0, 16)} />
+      </FormField>
+      <FormField label="Approved to">
+        <Input name="end" type="datetime-local" required defaultValue={request.plan.window.end.slice(0, 16)} />
+      </FormField>
+      <FormField label="Approved break minutes">
+        <Input name="break" type="number" required min={0} max={request.plan.unpaidBreakMinutes}
+        defaultValue={request.plan.unpaidBreakMinutes} />
+      </FormField>
     </div>}
-    <label className="grid gap-1">{action === "return" ? "Correction needed" : "Review reason"}
+    <FormField label={action === "return" ? "Correction needed" : "Review reason"}>
       <Textarea name="reason" required maxLength={1000} />
-    </label>
+    </FormField>
     <Button type="submit" disabled={save.isPending}>Confirm review action</Button>
   </form>
 }

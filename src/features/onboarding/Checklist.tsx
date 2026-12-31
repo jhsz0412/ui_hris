@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState, type FormEvent } from "react"
 import { useMutation, useQuery } from "@tanstack/react-query"
@@ -93,13 +94,17 @@ export default function Checklist({ record, company, manage, canAct, employeeId,
         </div>}
         {editing?.task === task.id && <form onSubmit={submit} className="grid gap-2 border-t pt-2">
           {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
-          {editing.action === "reassign" && <label className="grid gap-1">Assign to<SearchableSelect required value={assigned} onValueChange={nextValue => setAssigned(nextValue)} aria-label="Assign to"
+          {editing.action === "reassign" && <FormField label="Assign to">
+            <SearchableSelect required value={assigned} onValueChange={nextValue => setAssigned(nextValue)} aria-label="Assign to"
             placeholder="Select employee"
-            options={options.data?.employees.map(item => ({ value: item.id, label: item.name }))} /></label>}
+            options={options.data?.employees.map(item => ({ value: item.id, label: item.name }))} />
+          </FormField>}
           {task.resolvedAtUtc && editing.action === "waive" && isSource(task) && <p className="text-sm text-muted-foreground">The previously verified source no longer qualifies.</p>}
           {options.error && editing.action === "reassign" && <Alert variant="destructive">{options.error.message}</Alert>}
-          <label className="grid gap-1">{editing.action === "waive" ? "Waiver reason" : "Remarks"}<Input
-            required={editing.action === "waive"} maxLength={2000} value={remarks} onChange={e => setRemarks(e.target.value)} /></label>
+          <FormField label={editing.action === "waive" ? "Waiver reason" : "Remarks"}>
+            <Input
+            required={editing.action === "waive"} maxLength={2000} value={remarks} onChange={e => setRemarks(e.target.value)} />
+          </FormField>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" size="sm" disabled={mutation.isPending || editing.action === "reassign" && !options.isSuccess}>{actionLabels[editing.action]} task</Button>
             <Button type="button" size="sm" variant="outline" onClick={() => setEditing(null)}>Cancel</Button>

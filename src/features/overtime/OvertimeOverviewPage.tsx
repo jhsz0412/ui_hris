@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { StatCard, StatGrid } from "@/components/ui/stat-card"
 import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -49,17 +50,25 @@ function Overview({ company }: { company: string }) {
 
   return <>
     <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
-      <label className="text-sm">From<Input type="date" value={filters.from} onChange={e => update("from", e.target.value)} /></label>
-      <label className="text-sm">To<Input type="date" value={filters.to} onChange={e => update("to", e.target.value)} /></label>
-      <label className="text-sm">Department<Select value={filters.department} onChange={e => update("department", e.target.value)}>
+      <FormField label="From">
+        <Input type="date" value={filters.from} onChange={e => update("from", e.target.value)} />
+      </FormField>
+      <FormField label="To"><Input type="date" value={filters.to} onChange={e => update("to", e.target.value)} /></FormField>
+      <FormField label="Department">
+        <Select value={filters.department} onChange={e => update("department", e.target.value)}>
         <option value="">All departments</option>{data?.departmentOptions.map(x => <option key={x.id} value={x.id}>{x.name}</option>)}
-      </Select></label>
-      <label className="text-sm">Employment<Select value={filters.employee} onChange={e => update("employee", e.target.value)}>
+      </Select>
+      </FormField>
+      <FormField label="Employment">
+        <Select value={filters.employee} onChange={e => update("employee", e.target.value)}>
         <option value="">All employments</option>{data?.employeeOptions.map(x => <option key={x.id} value={x.id}>{x.name} · {x.number}</option>)}
-      </Select></label>
-      <label className="text-sm">Work classification<Select value={filters.classification} onChange={e => update("classification", e.target.value)}>
+      </Select>
+      </FormField>
+      <FormField label="Work classification">
+        <Select value={filters.classification} onChange={e => update("classification", e.target.value)}>
         <option value="">All classifications</option>{workClasses.map((label, value) => <option key={label} value={value}>{label}</option>)}
-      </Select></label>
+      </Select>
+      </FormField>
     </div>
     {report.error && <Alert variant="destructive">{report.error.message}</Alert>}
     {report.isPending && <LoadingState className="p-0">Loading overtime overview…</LoadingState>}
@@ -91,10 +100,12 @@ function Overview({ company }: { company: string }) {
           </div>)}
         </div>) : <p className="text-sm text-muted-foreground">No overtime minutes in this period.</p>}
       </section>
-      <DirectorySurface title="Overtime breakdown" toolbar={<label className="text-sm">Group by<Select value={group}
+      <DirectorySurface title="Overtime breakdown" toolbar={<FormField label="Group by">
+        <Select value={group}
         onChange={e => setGroup(e.target.value as typeof group)}>
         {Object.entries(groups).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-      </Select></label>}>
+      </Select>
+      </FormField>}>
         {data[group].length ? <DirectoryRows label="Overtime totals" rows={data[group].map(row => ({ ...row, id: row.key }))} columns={[
           { key: "name", label: "Group", primary: true, cell: row => canReadRequests && group === "employments"
             ? <Link className="text-primary underline" to={drilldown("requests", { employee: row.key })}>{row.label}</Link> : row.label },

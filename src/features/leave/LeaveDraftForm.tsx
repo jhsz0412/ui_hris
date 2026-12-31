@@ -129,19 +129,23 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, c
           </div>}
           {shownDays.map(day => {
             const selection = selected?.find(item => item.date === day.date) ?? day
-            return <div key={day.date} className="space-y-2"><label className="grid grid-cols-2 items-center gap-2 text-sm">{day.date}
-            <Select value={selection.portion}
+            return <div key={day.date} className="space-y-2"><FormField label={day.date}>
+              <Select value={selection.portion}
               onChange={event => choosePortion(day.date, Number(event.target.value) as DayPortion)}>
               {allowedPortions.map(value => <option value={value} key={value}>{dayPortionLabel[value]}</option>)}
             </Select>
-            </label>
+            </FormField>
             {selection.portion === 5 && <div className="grid gap-2 sm:grid-cols-2">
-              <label className="text-sm">Hourly start<Input required type="datetime-local"
+              <FormField label="Hourly start">
+                <Input required type="datetime-local"
                 value={selection.startsAtLocal?.slice(0, 16) ?? ""}
-                onChange={event => setHour(day.date, "startsAtLocal", event.target.value)} /></label>
-              <label className="text-sm">Hourly end<Input required type="datetime-local"
+                onChange={event => setHour(day.date, "startsAtLocal", event.target.value)} />
+              </FormField>
+              <FormField label="Hourly end">
+                <Input required type="datetime-local"
                 value={selection.endsAtLocal?.slice(0, 16) ?? ""}
-                onChange={event => setHour(day.date, "endsAtLocal", event.target.value)} /></label>
+                onChange={event => setHour(day.date, "endsAtLocal", event.target.value)} />
+              </FormField>
             </div>}
             {selection.portion === day.portion && selection.startsAtLocal === day.startsAtLocal &&
               selection.endsAtLocal === day.endsAtLocal && <LeaveCoveredTimes day={day} />}

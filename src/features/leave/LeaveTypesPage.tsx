@@ -41,9 +41,10 @@ function PolicyNumber({ label, value, onChange, min = 1, max, step = 1, required
   label: string; value: number | null; onChange: (value: number | null) => void
   min?: number; max: number; step?: number; required?: boolean
 }) {
-  return <label className="space-y-1 text-sm">{label}<Input type="number" min={min} max={max} step={step}
+  return <FormField label={label}>
+    <Input type="number" min={min} max={max} step={step}
     required={required} value={value ?? ""} onChange={event => onChange(event.target.value === "" ? null : Number(event.target.value))} />
-  </label>
+  </FormField>
 }
 
 function eligibilitySummary(type: LeaveType, options: LeavePolicyOptions) {
@@ -176,10 +177,12 @@ export function LeaveTypeFormDialog({ leaveType, options, companyId, onClose, on
       {requiresBalance && <fieldset className="space-y-3 rounded-lg border border-border p-4" disabled={busy}>
         <legend className="px-1 text-sm font-medium">Credits</legend>
         <div className="grid gap-3 sm:grid-cols-2">
-          <label className="space-y-1 text-sm">Credit method<Select value={settings.creditMethod}
+          <FormField label="Credit method">
+            <Select value={settings.creditMethod}
             onChange={event => setSettings({ ...settings, creditMethod: Number(event.target.value) })}>
             <option value={0}>Manual</option><option value={1}>Monthly</option><option value={2}>Annual</option>
-          </Select></label>
+          </Select>
+          </FormField>
           <PolicyNumber label="Annual entitlement (days)" min={0.01} max={366} step={0.01} required={settings.creditMethod !== 0}
             value={settings.annualEntitlementDays} onChange={annualEntitlementDays => setSettings({ ...settings, annualEntitlementDays })} />
           <PolicyNumber label="Credit expiration (days after allocation)" max={3660} value={settings.creditExpirationDays}
@@ -200,12 +203,14 @@ export function LeaveTypeFormDialog({ leaveType, options, companyId, onClose, on
         <div className="grid gap-3 sm:grid-cols-2">
           <PolicyNumber label="Minimum tenure (months)" value={settings.minimumTenureMonths} min={0} max={600}
             onChange={value => setSettings({ ...settings, minimumTenureMonths: value ?? 0 })} />
-          <label className="space-y-1 text-sm">Job classification<Select disabled={busy}
+          <FormField label="Job classification">
+            <Select disabled={busy}
             value={settings.jobClassification ?? ""} onChange={event => setSettings({ ...settings, jobClassification: event.target.value || null })}>
             <option value="">All classifications</option>
             {[...new Set([...(options.jobClassifications ?? []), ...(settings.jobClassification ? [settings.jobClassification] : [])])]
               .map(classification => <option key={classification} value={classification}>{classification}</option>)}
-          </Select></label>
+          </Select>
+          </FormField>
         </div>
         <label className="flex items-center gap-2 text-sm">
           <Checkbox checked={defaultEligible} disabled={busy}

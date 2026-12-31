@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { toast } from "@/components/ui/toast-manager"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Checkbox } from "@/components/ui/checkbox"
@@ -120,13 +121,17 @@ export default function CompaniesPage() {
     </Dialog>}
     {editing && <Dialog title={editing.id ? "Edit company" : "Add company"} onClose={() => { if (!logoControlsDisabled) setEditing(null) }}>
       <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (!saveDisabled) save.mutate(editing) }}>
-        {fields.map(([key, label]) => <label key={key} className="block space-y-1 text-sm">{label}<Input required={key !== "address"} value={editing[key] ?? ""} onChange={event => setEditing({ ...editing, [key]: event.target.value })} /></label>)}
+        {fields.map(([key, label]) => <FormField key={key} label={label}>
+          <Input required={key !== "address"} value={editing[key] ?? ""} onChange={event => setEditing({ ...editing, [key]: event.target.value })} />
+        </FormField>)}
         {editing.id && <section className="space-y-2 rounded-lg border border-border p-3" aria-label="Company logo management">
           <h3 className="text-sm font-semibold">Company logo</h3>
           <div className="flex items-center gap-3"><CompanyLogo logoUrl={editing.logoUrl} name={editing.displayName || "Company"} className="size-14 rounded-md" />
-            <label className="min-w-0 flex-1 space-y-1 text-sm">Upload PNG or JPEG (up to 2 MB)<Input type="file" accept="image/png,image/jpeg" disabled={logoControlsDisabled} onChange={event => {
+            <FormField className="min-w-0 flex-1" label="Upload PNG or JPEG (up to 2 MB)">
+              <Input type="file" accept="image/png,image/jpeg" disabled={logoControlsDisabled} onChange={event => {
               const file = event.target.files?.[0]; if (file) logoChange.mutate({ companyId: editing.id, file }); event.target.value = ""
-            }} /></label>
+            }} />
+            </FormField>
             {editing.logoUrl && <Button type="button" variant="outline" disabled={logoControlsDisabled} onClick={() => logoChange.mutate({ companyId: editing.id })}>Remove logo</Button>}
           </div>
           {logoChange.isError && <Alert variant="destructive">{logoChange.error.message}</Alert>}

@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -151,26 +152,36 @@ function InitializationForm({ company, onCreated }: { company: string; onCreated
   if (options.error) return <Alert variant="destructive">{options.error.message}</Alert>
   return <form onSubmit={submit} className="grid gap-3">
     {(mutation.error || applicable.error) && <Alert variant="destructive">{(mutation.error ?? applicable.error)?.message}</Alert>}
-    <label className="grid gap-1">Hiring source<Select value={source} onChange={event => {
+    <FormField label="Hiring source">
+      <Select value={source} onChange={event => {
       setSource(event.target.value as typeof source)
       setSelected("")
       setTemplate("")
     }}>
       <option value="recruitment">Completed Recruitment hire</option><option value="direct">Direct hire</option>
-    </Select></label>
-    <label className="grid gap-1">Employee<SearchableSelect required value={selected} onValueChange={nextValue => { setSelected(nextValue); setTemplate("") }}
+    </Select>
+    </FormField>
+    <FormField label="Employee">
+      <SearchableSelect required value={selected} onValueChange={nextValue => { setSelected(nextValue); setTemplate("") }}
       aria-label="Employee" placeholder="Select employee"
-      options={source === "recruitment" ? options.data.hires.map(item => ({ value: item.offerId, label: `${item.employee.name} · ${item.reference}` })) : options.data.employees.map(item => ({ value: item.id, label: item.name }))} /></label>
+      options={source === "recruitment" ? options.data.hires.map(item => ({ value: item.offerId, label: `${item.employee.name} · ${item.reference}` })) : options.data.employees.map(item => ({ value: item.id, label: item.name }))} />
+    </FormField>
     {source === "recruitment" && !options.data.hires.length && <p className="text-sm text-muted-foreground">No completed Recruitment hires are awaiting onboarding.</p>}
     {employee && <p className="text-sm">Employment start {employee.startDate}</p>}
-    <label className="grid gap-1">Template<SearchableSelect required disabled={!applicable.data?.length} value={selection}
+    <FormField label="Template">
+      <SearchableSelect required disabled={!applicable.data?.length} value={selection}
       onValueChange={nextValue => setTemplate(nextValue)} aria-label="Template" placeholder="Select a template"
-      options={applicable.data?.map(item => ({ value: item.id, label: `${item.name}${item.suggested ? " (suggested)" : ""}` }))} /></label>
+      options={applicable.data?.map(item => ({ value: item.id, label: `${item.name}${item.suggested ? " (suggested)" : ""}` }))} />
+    </FormField>
     {employee && applicable.isSuccess && !applicable.data.length && <Alert>No active templates apply to this employee.</Alert>}
-    <label className="grid gap-1">Coordinator<SearchableSelect required value={coordinatorId} onValueChange={nextValue => setCoordinator(nextValue)}
+    <FormField label="Coordinator">
+      <SearchableSelect required value={coordinatorId} onValueChange={nextValue => setCoordinator(nextValue)}
       aria-label="Coordinator" placeholder="Select coordinator"
-      options={options.data.employees.map(item => ({ value: item.id, label: item.name }))} /></label>
-    <label className="grid gap-1">Target completion date<Input type="date" required min={employee?.startDate} value={targetDate} onChange={event => setTarget(event.target.value)} /></label>
+      options={options.data.employees.map(item => ({ value: item.id, label: item.name }))} />
+    </FormField>
+    <FormField label="Target completion date">
+      <Input type="date" required min={employee?.startDate} value={targetDate} onChange={event => setTarget(event.target.value)} />
+    </FormField>
     <Button type="submit" className="justify-self-end" disabled={!employee || !selection || mutation.isPending}>Initialize onboarding</Button>
   </form>
 }

@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { StatCard, StatGrid } from "@/components/ui/stat-card"
 import { LoadingState } from "@/components/ui/loading-state"
@@ -74,23 +75,20 @@ export default function PersonnelOverviewPage() {
         title="Overview filters"
         toolbar={
           <div className="grid gap-3 sm:grid-cols-3">
-            <label className="space-y-1 text-sm">
-              <span className="text-xs text-muted-foreground">Expiration window</span>
+            <FormField label="Expiration window">
               <Select aria-label="Expiration window" value={String(filters.withinDays ?? 30)}
                 onChange={event => setFilters(current => ({ ...current, withinDays: Number(event.target.value) }))}>
                 {[7, 14, 30, 60, 90, 180, 365].map(days => <option key={days} value={days}>{days} days</option>)}
               </Select>
-            </label>
-            <label className="space-y-1 text-sm">
-              <span className="text-xs text-muted-foreground">From effective date</span>
+            </FormField>
+            <FormField label="From effective date">
               <Input aria-label="From effective date"
                 type="date" value={filters.from ?? ""} onChange={event => setFilters(current => ({ ...current, from: event.target.value || undefined }))} />
-            </label>
-            <label className="space-y-1 text-sm">
-              <span className="text-xs text-muted-foreground">To effective date</span>
+            </FormField>
+            <FormField label="To effective date">
               <Input aria-label="To effective date"
                 type="date" value={filters.to ?? ""} onChange={event => setFilters(current => ({ ...current, to: event.target.value || undefined }))} />
-            </label>
+            </FormField>
           </div>
         }
       >

@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Checkbox } from "@/components/ui/checkbox"
 import { EmptyState } from "@/components/ui/empty-state"
@@ -84,33 +85,47 @@ function NewEntitlement({ company, enrollments, close }: {
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     <form onSubmit={event => { event.preventDefault(); mutation.mutate(new FormData(event.currentTarget)) }}>
       <fieldset className="grid gap-3 sm:grid-cols-2" disabled={mutation.isPending}>
-        <label className="grid gap-1 sm:col-span-2">Enrollment
+        <FormField className="sm:col-span-2" label="Enrollment">
           <Select required value={enrollmentId} onChange={event => setEnrollmentId(event.target.value)}>
             <option value="">Select an enrollment</option>
             {enrollments.map(row => <option key={row.id} value={row.id}>{row.employeeName} · {row.planName}</option>)}
           </Select>
-        </label>
-        <label className="grid gap-1">Code<Input name="code" required maxLength={50} /></label>
-        <label className="grid gap-1">Name<Input name="name" required maxLength={150} /></label>
-        <label className="grid gap-1">Unit<Select name="unit">
+        </FormField>
+        <FormField label="Code"><Input name="code" required maxLength={50} /></FormField>
+        <FormField label="Name"><Input name="name" required maxLength={150} /></FormField>
+        <FormField label="Unit">
+          <Select name="unit">
           <option value="1">Currency</option><option value="2">Quantity</option>
-        </Select></label>
-        <label className="grid gap-1">Period<Select name="periodType">
+        </Select>
+        </FormField>
+        <FormField label="Period">
+          <Select name="periodType">
           <option value="1">Monthly</option><option value="2">Quarterly</option>
           <option value="3">Semiannual</option><option value="4">Annual</option>
           <option value="5">One-time or custom date range</option>
-        </Select></label>
-        <label className="grid gap-1">Amount per period<Input name="periodAmount" type="number" min="0.01" step="0.01" required /></label>
-        <label className="grid gap-1">Effective from<Input name="effectiveFrom" type="date" required
-          min={enrollment?.coverageStartDate} max={enrollment?.coverageEndDate ?? undefined} /></label>
-        <label className="grid gap-1">Effective to<Input name="effectiveTo" type="date" required
-          min={enrollment?.coverageStartDate} max={enrollment?.coverageEndDate ?? undefined} /></label>
+        </Select>
+        </FormField>
+        <FormField label="Amount per period">
+          <Input name="periodAmount" type="number" min="0.01" step="0.01" required />
+        </FormField>
+        <FormField label="Effective from">
+          <Input name="effectiveFrom" type="date" required
+          min={enrollment?.coverageStartDate} max={enrollment?.coverageEndDate ?? undefined} />
+        </FormField>
+        <FormField label="Effective to">
+          <Input name="effectiveTo" type="date" required
+          min={enrollment?.coverageStartDate} max={enrollment?.coverageEndDate ?? undefined} />
+        </FormField>
         <label className="flex items-center gap-2"><Checkbox name="prorate" />Prorate by covered days</label>
         <label className="flex items-center gap-2"><Checkbox checked={carryover}
           onChange={event => setCarryover(event.target.checked)} />Carry over unused balance</label>
         {carryover && <>
-          <label className="grid gap-1">Maximum carryover<Input name="carryoverLimit" required type="number" min="0.01" step="0.01" /></label>
-          <label className="grid gap-1">Days before carryover expires<Input name="carryoverDays" type="number" min="1" max="366" /></label>
+          <FormField label="Maximum carryover">
+            <Input name="carryoverLimit" required type="number" min="0.01" step="0.01" />
+          </FormField>
+          <FormField label="Days before carryover expires">
+            <Input name="carryoverDays" type="number" min="1" max="366" />
+          </FormField>
         </>}
         <div className="sm:col-span-2"><Button type="submit">Create entitlement</Button></div>
       </fieldset>
@@ -174,8 +189,8 @@ function EntitlementLedger({ company, entitlement, manage, close }: {
           {adjust.error && <Alert variant="destructive">{adjust.error.message}</Alert>}
           {adjust.isSuccess && <p role="status">Adjustment recorded.</p>}
           <fieldset disabled={adjust.isPending} className="flex flex-wrap items-end gap-3">
-            <label className="grid gap-1">Adjustment amount<Input name="amount" type="number" step="0.01" required /></label>
-            <label className="grid grow gap-1">Reason<Input name="reason" required maxLength={1000} /></label>
+            <FormField label="Adjustment amount"><Input name="amount" type="number" step="0.01" required /></FormField>
+            <FormField label="Reason"><Input name="reason" required maxLength={1000} /></FormField>
             <Button type="submit">Record adjustment</Button>
           </fieldset>
         </form>}

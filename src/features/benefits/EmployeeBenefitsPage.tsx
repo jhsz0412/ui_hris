@@ -1,3 +1,4 @@
+import { FormField } from "@/components/ui/form-field"
 import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
@@ -252,20 +253,20 @@ function NewMembership({ company, employees, saved }: {
   return <form className="space-y-4" onSubmit={event => { event.preventDefault(); mutation.mutate() }}>
     {mutation.error && <Alert variant="destructive">{mutation.error.message}</Alert>}
     <fieldset className="space-y-3" disabled={mutation.isPending}>
-      <label className="grid gap-1">Employee
+      <FormField label="Employee">
         <Select required value={employeeId} onChange={event => setEmployeeId(event.target.value)}>
           <option value="">Select employee…</option>
           {employees.map(employee => <option key={employee.employeeId} value={employee.employeeId}>
             {employee.fullName} ({employee.employeeNumber})
           </option>)}
         </Select>
-      </label>
-      <label className="grid gap-1">Statutory program
+      </FormField>
+      <FormField label="Statutory program">
         <Select value={program} onChange={event => setProgram(Number(event.target.value))}>
           {Object.entries(STATUTORY_PROGRAMS).map(([value, label]) =>
             <option key={value} value={value}>{label}</option>)}
         </Select>
-      </label>
+      </FormField>
       <p className="text-sm text-muted-foreground">The government ID is linked from the employee's Organization profile when one exists. Verification metadata is maintained after creation.</p>
       <Button type="submit" disabled={mutation.isPending}>Create membership</Button>
     </fieldset>
@@ -306,31 +307,31 @@ function MembershipEditor({ company, membership, saved }: {
     </div>
     <fieldset className="space-y-3" disabled={mutation.isPending}>
       <div className="grid gap-3 sm:grid-cols-2">
-        <label className="grid gap-1">Verification status
+        <FormField label="Verification status">
           <Select value={verificationStatus} onChange={event => setVerificationStatus(Number(event.target.value))}>
             {Object.entries(VERIFICATION_STATUSES).map(([value, label]) =>
               <option key={value} value={value}>{label}</option>)}
           </Select>
-        </label>
-        <label className="grid gap-1">Registration reference
+        </FormField>
+        <FormField label="Registration reference">
           <Input maxLength={100} value={registrationReference}
             onChange={event => setRegistrationReference(event.target.value)} />
-        </label>
-        <label className="grid gap-1">Registration date
+        </FormField>
+        <FormField label="Registration date">
           <Input type="date" value={registrationDate}
             onChange={event => setRegistrationDate(event.target.value)} />
-        </label>
-        {sensitive && <><label className="grid gap-1">Document reference
+        </FormField>
+        {sensitive && <><FormField label="Document reference">
           <Input maxLength={300} value={documentReference}
             onChange={event => setDocumentReference(event.target.value)} />
-        </label>
-        <label className="grid gap-1 sm:col-span-2">Employer coverage context
+        </FormField>
+        <FormField className="sm:col-span-2" label="Employer coverage context">
           <Input maxLength={500} value={employerCoverageContext}
             onChange={event => setEmployerCoverageContext(event.target.value)} />
-        </label>
-        <label className="grid gap-1 sm:col-span-2">Notes
+        </FormField>
+        <FormField className="sm:col-span-2" label="Notes">
           <Input maxLength={1000} value={notes} onChange={event => setNotes(event.target.value)} />
-        </label></>}
+        </FormField></>}
       </div>
       <Button type="submit" disabled={mutation.isPending}>Save membership</Button>
     </fieldset>
