@@ -154,13 +154,13 @@ function CandidateDetail({ id, company, permissions, options, onOpen, onEdit, on
           <div><dt className="font-medium">Consent</dt><dd>Recruitment: {item.recruitmentConsent ? "Recorded" : "Unavailable"} · Talent pool: {item.talentPoolConsent ? "Recorded" : "Unavailable"}</dd></div>
           {item.retainUntil && <div><dt className="font-medium">Retain until</dt><dd>{item.retainUntil}</dd></div>}
         </dl>
-        <section className="space-y-1 text-sm"><h3 className="font-medium">Qualifications</h3>
+        <section className="space-y-1 text-sm"><h3 className="text-base font-medium">Qualifications</h3>
           <p>{item.profile.background.skills?.join(", ")}</p>
           {item.profile.background.education?.map((x, index) => <p key={`edu-${index}`}>{x.qualification} · {x.institution}{x.completionYear ? ` (${x.completionYear})` : ""}</p>)}
           {item.profile.background.employment?.map((x, index) => <p key={`job-${index}`}>{x.role} · {x.employer}</p>)}
           {item.profile.background.certifications?.map((x, index) => <p key={`cert-${index}`}>{x.name}{x.issuer ? ` · ${x.issuer}` : ""}</p>)}
         </section>
-        <section className="space-y-2 text-sm"><h3 className="font-medium">Documents</h3>
+        <section className="space-y-2 text-sm"><h3 className="text-base font-medium">Documents</h3>
           {item.files.length === 0 && <p className="text-muted-foreground">No documents</p>}
           <div className="flex flex-wrap gap-2">{item.files.map(x => <Button key={x.id} type="button" variant="outline" size="sm" disabled={busy}
             onClick={() => void act(async () => {
@@ -184,15 +184,15 @@ function CandidateDetail({ id, company, permissions, options, onOpen, onEdit, on
             <Button type="submit" variant="outline" disabled={!file || busy}>Upload</Button>
           </form>}
         </section>
-        <section className="space-y-1 text-sm"><h3 className="font-medium">Applications</h3>
+        <section className="space-y-1 text-sm"><h3 className="text-base font-medium">Applications</h3>
           {item.applications.length === 0 && <p className="text-muted-foreground">No applications</p>}
           {item.applications.map(x => <p key={x.id}>{x.vacancyTitle} · {x.number} · {x.stage}</p>)}
         </section>
-        <section className="space-y-2 text-sm"><h3 className="font-medium">Recruiter notes</h3>
+        <section className="space-y-2 text-sm"><h3 className="text-base font-medium">Recruiter notes</h3>
           {item.notes.map(x => <p key={x.id} className="whitespace-pre-wrap">{x.confidential && <Badge variant="outline">Confidential</Badge>} {x.text}</p>)}
           {active && (permissions.manage || permissions.confidential) && <Button type="button" variant="outline" onClick={() => setMode("note")}>Add note</Button>}
         </section>
-        <section className="space-y-2 text-sm"><h3 className="font-medium">Activity history</h3>
+        <section className="space-y-2 text-sm"><h3 className="text-base font-medium">Activity history</h3>
           <ol className="space-y-1">{item.history.map(x => <li key={x.id}>{x.eventType}{x.noticeVersion ? ` · ${x.noticeVersion}` : ""}{x.reason ? ` · ${x.reason}` : ""}</li>)}</ol>
         </section>
       </>}

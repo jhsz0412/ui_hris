@@ -96,7 +96,7 @@ export default function ExitInterviewPanel({ record, company, canEdit, self = fa
   return <section className="space-y-3 rounded-lg border p-4">
     <div className="flex flex-wrap items-start justify-between gap-2">
       <div>
-        <h3 className="font-semibold">Exit interview</h3>
+        <h3 className="text-base font-semibold">Exit interview</h3>
         <p className="text-sm text-muted-foreground">
           Exit feedback is voluntary, is not a separation condition, and does not block clearance.
         </p>

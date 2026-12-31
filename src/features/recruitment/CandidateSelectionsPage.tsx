@@ -299,7 +299,7 @@ function SelectionDetails({ detail, onClose }: { detail: SelectionDetail; onClos
     <div className="space-y-4">
       <p><strong>Status:</strong> {detail.selection.status} · {detail.selection.role === 1 ? "Primary" : "Alternate"}</p>
       {detail.approval && <section className="space-y-2">
-        <h3 className="font-semibold">Centralized approval</h3>
+        <h3 className="text-base font-semibold">Centralized approval</h3>
         <p>Request {detail.approval.request.requestId} · status {detail.approval.request.status}</p>
         {detail.approval.levels && <ol className="space-y-1">
           {detail.approval.levels.map(level => <li key={level.number}>
@@ -309,7 +309,7 @@ function SelectionDetails({ detail, onClose }: { detail: SelectionDetail; onClos
       </section>}
       {detail.selection.lastApprovalError && <Alert variant="destructive">{detail.selection.lastApprovalError}</Alert>}
       <p className="whitespace-pre-wrap text-sm">{detail.selection.justification}</p>
-      <h3 className="font-semibold">Immutable selection history</h3>
+      <h3 className="text-base font-semibold">Immutable selection history</h3>
       <ol className="max-h-64 space-y-3 overflow-y-auto">
         {detail.history.map((entry, index) => <li key={`${entry.occurredAtUtc}:${index}`} className="border-l-2 pl-3">
           <div className="font-medium">{entry.action} · {entry.status}</div>

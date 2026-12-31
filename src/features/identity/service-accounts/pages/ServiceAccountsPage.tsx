@@ -44,7 +44,7 @@ import Dialog from "@/components/ui/dialog"
 function SecretBanner({ issued, onDismiss }: { issued: IssuedServiceCredential; onDismiss: () => void }) {
   return <section role="status" className="space-y-2 rounded-lg border border-primary/30 bg-accent p-4 text-sm text-foreground">
     <div className="flex items-center justify-between gap-2">
-      <h2 className="font-semibold text-foreground">Copy service secret now</h2>
+      <h2 className="text-base font-semibold text-foreground">Copy service secret now</h2>
       <Button variant="outline" size="xs" onClick={onDismiss}>Dismiss</Button>
     </div>
     <p>This client secret is shown only once. Store it in deployment secret storage.</p>
@@ -204,7 +204,7 @@ function ServiceAccountDetailPanel({ accountId, onRotated, onChanged, onClose }:
 
           <div className="space-y-3 border-t border-border pt-4">
             <div className="flex flex-wrap items-end justify-between gap-2">
-              <h3 className="font-semibold text-foreground">Credentials</h3>
+              <h3 className="text-base font-semibold text-foreground">Credentials</h3>
               <div className="flex items-end gap-2">
                 <div>
                   <Label htmlFor="overlap-mins" className="text-xs">Overlap (min)</Label>
@@ -231,7 +231,7 @@ function ServiceAccountDetailPanel({ accountId, onRotated, onChanged, onClose }:
 
           {canManageGrants && <div className="space-y-3 border-t border-border pt-4">
             <div className="flex items-center justify-between">
-              <h3 className="font-semibold text-foreground">Scoped permissions</h3>
+              <h3 className="text-base font-semibold text-foreground">Scoped permissions</h3>
               <Button variant="outline" size="xs" disabled={!permissions.data?.some(p => p.code === "identity.users.read")} onClick={addGrant}>
                 + Add identity.users.read scope
               </Button>

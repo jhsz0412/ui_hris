@@ -20,7 +20,7 @@ export function JobContent({ opening }: { opening: CareerOpening }) {
     <p className="whitespace-pre-wrap">{opening.job.summary}</p>
     {([ ["Responsibilities", opening.responsibilities], ["Qualifications", opening.qualifications], ["Skills", opening.skills],
       ["Experience", opening.experience], ["Education", opening.education] ] as const).map(([heading, value]) => value && <section key={heading}>
-      <h2 className="font-medium">{heading}</h2><p className="whitespace-pre-wrap">{value}</p>
+      <h2 className="text-base font-medium">{heading}</h2><p className="whitespace-pre-wrap">{value}</p>
     </section>)}
     {opening.compensation && <p>Compensation: {opening.compensation.currency} {opening.compensation.minimum.toLocaleString()} to {opening.compensation.maximum.toLocaleString()}</p>}
     <p>Applications close {opening.job.closesOn}</p>

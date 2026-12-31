@@ -169,7 +169,7 @@ export default function WorkflowForm({ details, options, companyId, onClose, onS
       </section>
       <section aria-label="Approval levels" className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h3 className="font-semibold">Approval levels</h3>
+          <h3 className="text-base font-semibold">Approval levels</h3>
           <Button type="button" variant="outline" size="sm" disabled={busy || levels.length >= draft.maximumLevels}
             onClick={() => { const key = nextKey.current++; setLevels(current => [...current, newLevel(key)]) }}>
             <Plus aria-hidden="true" /> Add level

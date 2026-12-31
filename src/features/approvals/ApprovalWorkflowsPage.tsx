@@ -79,12 +79,12 @@ function WorkflowDetailsDialog({ details, options, companyId, canManage, onEdit,
         <div><dt className="text-muted-foreground">Effective dates</dt><dd><EffectiveRange workflow={workflow} /></dd></div>
       </dl>
       <div className="border-t border-border pt-3">
-        <h3 className="font-medium">Coverage</h3>
+        <h3 className="text-base font-medium">Coverage</h3>
         <p className="text-sm text-muted-foreground">{coverageModes[workflow.coverageMode]}</p>
         <DirectoryNames ids={coverageIds} options={workflow.coverageMode === 2 ? options.departments : options.employees} />
       </div>
       <div className="border-t border-border pt-3">
-        <h3 className="font-medium">Approval levels <span className="text-sm font-normal text-muted-foreground">({levels.length} of {maximumLevels})</span></h3>
+        <h3 className="text-base font-medium">Approval levels <span className="text-sm font-normal text-muted-foreground">({levels.length} of {maximumLevels})</span></h3>
         <ol className="mt-2 grid gap-2 sm:grid-cols-2">
           {levels.map(level => <li key={level.levelNumber} className="rounded-lg border border-border p-3 text-sm">
             <p className="font-medium">Level {level.levelNumber} · {level.name}</p>

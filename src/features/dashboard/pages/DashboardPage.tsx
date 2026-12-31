@@ -31,7 +31,7 @@ export default function DashboardPage() {
       <h2 className="text-xl font-semibold text-foreground">Quick links</h2>
       <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {actions.map(({ to, title, detail, icon: Icon }) => (
-          <Card key={to} className="group transition-shadow hover:shadow-md">
+          <Card key={to} className="group transition-colors hover:border-primary/40 hover:bg-surface-hover focus-within:ring-3 focus-within:ring-ring/50">
             <Link to={to} className="block">
               <div className="flex items-center gap-4 p-4">
                 <Icon className="shrink-0 text-primary" size={20} aria-hidden="true"/>

@@ -215,7 +215,7 @@ function ApplicationDialog({ id, company, options, canManage, canManageCompany, 
               onClick={() => void act(() => api.assign(id, assignedRecruiterId || null, detail.application.rowVersion))}>Assign</Button>
           </div>}
           {detail.application.stage === "Screening" && canManage && <section className="space-y-3 rounded-lg border border-border p-3">
-            <h3 className="font-semibold">Screening review</h3>
+            <h3 className="text-base font-semibold">Screening review</h3>
             {detail.screening.questions.map(question => <FormField key={question.id} label={question.prompt} htmlFor={`answer-${question.id}`} required={question.required}>
               <Textarea id={`answer-${question.id}`} className="min-h-16"
                 value={answers[question.id] ?? ""} onChange={event => setAnswers({ ...answers, [question.id]: event.target.value })} />
@@ -244,7 +244,7 @@ function ApplicationDialog({ id, company, options, canManage, canManageCompany, 
             Advance to {detail.application.nextStage}
           </Button>}
           {canManage && detail.application.outcome === null && <section className="space-y-3 rounded-lg border border-border p-3">
-            <h3 className="font-semibold">Close application</h3>
+            <h3 className="text-base font-semibold">Close application</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField label="Outcome" htmlFor="application-outcome"><Select id="application-outcome" value={outcome}
                 onChange={event => { setOutcome(event.target.value as "Rejected" | "Withdrawn"); setReasonId("") }}>
@@ -261,7 +261,7 @@ function ApplicationDialog({ id, company, options, canManage, canManageCompany, 
             </Button>
           </section>}
           <section className="space-y-2">
-            <h3 className="font-semibold">Activity history</h3>
+            <h3 className="text-base font-semibold">Activity history</h3>
             {detail.activity.length ? <ol className="space-y-2">{detail.activity.map(event => <li key={event.id} className="rounded border border-border p-2 text-sm">
               <div className="flex flex-wrap justify-between gap-2"><span className="font-medium">{event.action}</span>
                 <time dateTime={event.occurredAtUtc}>{new Date(event.occurredAtUtc).toLocaleString()}</time></div>

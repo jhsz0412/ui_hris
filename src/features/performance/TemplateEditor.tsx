@@ -80,7 +80,7 @@ export function TemplateEditor({ template, types, scales, options, save }: {
           onChange={e => update({ requiresCentralApproval: e.target.checked })} />Require Centralized Approvals</label>
       </div>
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-medium">Categories · {draft.categories.reduce((sum, item) => sum + item.weight, 0).toFixed(2)}%</h3>
+        <h3 className="text-base font-medium">Categories · {draft.categories.reduce((sum, item) => sum + item.weight, 0).toFixed(2)}%</h3>
         <Button variant="outline" disabled={draft.categories.length >= 20} onClick={() => update({ categories: [...draft.categories, newCategory()] })}>Add category</Button>
       </div>
       {draft.categories.map((category, index) => <fieldset key={index} className="space-y-3 rounded-lg border p-3">

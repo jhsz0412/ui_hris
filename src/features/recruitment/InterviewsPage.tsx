@@ -336,7 +336,7 @@ function InterviewDialog({ api, company, id, mine, canManage, canEvaluate, onClo
             {interview.instructions && <p><strong>Instructions:</strong> {interview.instructions}</p>}
           </section>
           {canManage && interview.status !== "Cancelled" && interview.status !== "Completed" && <section className="space-y-3 rounded border border-border p-3">
-            <h3 className="font-semibold">Reschedule interview</h3>
+            <h3 className="text-base font-semibold">Reschedule interview</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField label="Starts at (company time)" htmlFor="reschedule-start"><Input id="reschedule-start" type="datetime-local" value={start} onChange={event => setEditStart(event.target.value)} /></FormField>
               <FormField label="Ends at (company time)" htmlFor="reschedule-end"><Input id="reschedule-end" type="datetime-local" value={end} onChange={event => setEditEnd(event.target.value)} /></FormField>
@@ -351,13 +351,13 @@ function InterviewDialog({ api, company, id, mine, canManage, canEvaluate, onClo
               }))}>Save reschedule</Button>
           </section>}
           {canManage && interview.status !== "Cancelled" && interview.status !== "Completed" && <section className="grid gap-3 rounded border border-border p-3 sm:grid-cols-2">
-            <div className="space-y-2"><h3 className="font-semibold">Candidate confirmation</h3>
+            <div className="space-y-2"><h3 className="text-base font-semibold">Candidate confirmation</h3>
               <Select aria-label="Candidate confirmation" value={interview.candidateConfirmation}
                 onChange={event => void run(() => api.confirm(id, event.target.value, interview.rowVersion))}>
                 <option value="Pending">Pending</option><option value="Confirmed">Confirmed</option><option value="Declined">Declined</option>
               </Select>
             </div>
-            <div className="space-y-2"><h3 className="font-semibold">Attendance</h3>
+            <div className="space-y-2"><h3 className="text-base font-semibold">Attendance</h3>
               <Select aria-label="Interview attendance" value={interview.attendance}
                 onChange={event => void run(() => api.attendance(id, event.target.value, interview.rowVersion))}>
                 <option value="Pending">Pending</option><option value="Attended">Attended</option><option value="NoShow">No show</option>
@@ -365,14 +365,14 @@ function InterviewDialog({ api, company, id, mine, canManage, canEvaluate, onClo
             </div>
           </section>}
           {canManage && interview.status !== "Cancelled" && interview.status !== "Completed" && <section className="space-y-2 rounded border border-border p-3">
-            <h3 className="font-semibold">Cancel interview</h3>
+            <h3 className="text-base font-semibold">Cancel interview</h3>
             <FormField label="Reason" htmlFor="interview-cancel-reason" required><Input id="interview-cancel-reason" maxLength={500}
               value={cancelReason} onChange={event => setCancelReason(event.target.value)} /></FormField>
             <Button type="button" variant="destructive" disabled={busy || !cancelReason.trim()}
               onClick={() => void run(() => api.cancel(id, cancelReason, interview.rowVersion))}>Cancel interview</Button>
           </section>}
           {canEvaluate && scorecard && interview.status !== "Cancelled" && <section className="space-y-3 rounded border border-border p-3">
-            <h3 className="font-semibold">My evaluation · {scorecard.name}</h3>
+            <h3 className="text-base font-semibold">My evaluation · {scorecard.name}</h3>
             {scorecard.competencies.map(item => {
               const rating = ratings.find(value => value.competencyId === item.id)
               return <div key={item.id} className="grid gap-2 sm:grid-cols-[1fr_8rem_1fr]">
@@ -405,7 +405,7 @@ function InterviewDialog({ api, company, id, mine, canManage, canEvaluate, onClo
             </div>}
           </section>}
           {detail.evaluations.length > 0 && <section className="space-y-2">
-            <h3 className="font-semibold">Authorized evaluation summaries</h3>
+            <h3 className="text-base font-semibold">Authorized evaluation summaries</h3>
             {detail.evaluations.map(item => <article key={item.id} className="rounded border border-border p-3 text-sm">
               <p className="font-medium">{item.evaluatorName} · {item.status}{item.recommendation ? ` · ${item.recommendation}` : ""}</p>
               {item.summary && <p>{item.summary}</p>}
@@ -413,7 +413,7 @@ function InterviewDialog({ api, company, id, mine, canManage, canEvaluate, onClo
             </article>)}
           </section>}
           <section className="space-y-2">
-            <h3 className="font-semibold">Interview history</h3>
+            <h3 className="text-base font-semibold">Interview history</h3>
             {detail.history.map(item => <div key={item.id} className="rounded border border-border p-2 text-sm">
               <div className="flex justify-between gap-2"><span>{item.action}</span><time dateTime={item.occurredAtUtc}>{new Date(item.occurredAtUtc).toLocaleString()}</time></div>
               {item.note && <p className="text-muted-foreground">{item.note}</p>}

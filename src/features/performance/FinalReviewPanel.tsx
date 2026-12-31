@@ -32,7 +32,7 @@ export function FinalReviewPanel({ company, evaluation, writable }: { company: s
   const latest = review.versions[0]
 
   return <section aria-label="Final review and approval" className="space-y-4">
-    <h3 className="font-medium">Final review and approval</h3>
+    <h3 className="text-base font-medium">Final review and approval</h3>
     <p>Final review due {review.deadline}{review.requiresApproval ? " · Centralized approval required" : ""}</p>
     {review.supervisorScore && <p>Supervisor rating · {review.supervisorScore.rating.toFixed(2)} · {review.supervisorScore.classification}</p>}
     {writable && (review.canStart || review.canAmend) && !editor &&
@@ -116,7 +116,7 @@ export function ReleasedResultsPanel({ company, evaluation, writable }: { compan
   if (query.error) return <Alert variant="destructive">{query.error.message}</Alert>
   if (query.isPending) return <LoadingState className="p-0">Loading released results…</LoadingState>
   return <section className="space-y-3" aria-label="Released results">
-    <h3 className="font-medium">Released results</h3>
+    <h3 className="text-base font-medium">Released results</h3>
     {!query.data.length && <p>No results have been released for this evaluation.</p>}
     {query.data.map(record => <article className="space-y-3 rounded-lg border p-3" key={record.id}>
       <h4 className="font-medium">Version {record.version} · {record.rating.toFixed(2)} · {record.classification}</h4>

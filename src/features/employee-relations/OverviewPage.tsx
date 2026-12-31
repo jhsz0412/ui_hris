@@ -1,3 +1,4 @@
+import { StatCard, StatGrid } from "@/components/ui/stat-card"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { useQuery } from "@tanstack/react-query"
@@ -33,12 +34,9 @@ export default function OverviewPage() {
       <PageHeader title="Employee Relations Overview" description="Authorized summary cards for incidents, cases, due-process deadlines and actions." />
       {overview.isPending ? <LoadingState className="p-0">Loading overview…</LoadingState>
         : overview.error ? <ErrorState className="p-4" message={overview.error.message} onRetry={() => void overview.refetch()} />
-          : <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
-            {cards.map(([label, value]) => <section key={label} className="rounded-md border border-border p-4">
-              <h2 className="text-sm text-muted-foreground">{label}</h2>
-              <p className="mt-2 text-2xl font-semibold">{value ?? 0}</p>
-            </section>)}
-          </div>}
+          : <StatGrid className="lg:grid-cols-4">
+            {cards.map(([label, value]) => <StatCard key={label} label={label} value={value ?? 0} />)}
+          </StatGrid>}
     </div>
   )
 }

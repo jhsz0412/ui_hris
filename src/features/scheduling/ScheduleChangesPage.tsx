@@ -82,7 +82,7 @@ function ChangeForm({ company, hr, options, draft, close, saved }: {
           <div className="grid gap-2 sm:grid-cols-2">
             {([["Original schedule", preview.original], ["Proposed schedule", preview.proposed]] as const).map(([label, day]) =>
               <section key={label}>
-                <h3 className="font-medium">{label}</h3>
+                <h3 className="text-base font-medium">{label}</h3>
                 {day.status === 2 ? <p>Rest day</p> : <>
                   <p><ScheduleShiftSummary day={day} /></p>
                   <ScheduleShiftDetails day={day} />
@@ -136,7 +136,7 @@ function ChangeDetail({ company, id, edit, close, manage, cancel, override }: {
         <p>{row.workDate} · {stateLabel(row.approvalStatus)} · {stateLabel(row.applicationStatus)}</p>
         <p>{row.reason}</p>
         {row.conflict && <Alert variant="destructive">{row.conflict}</Alert>}
-        <section aria-label="History"><h3 className="font-medium">History</h3>
+        <section aria-label="History"><h3 className="text-base font-medium">History</h3>
           <ol>{data.data?.history.map(event => <li key={event.id} className="text-sm">
             {event.event} · {new Date(event.occurredAtUtc).toLocaleString()}{event.details && <div>{event.details}</div>}
           </li>)}</ol>

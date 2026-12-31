@@ -173,7 +173,7 @@ export function RequestDetails({ company, request, manage, review = false, self 
       {request.exceptions.map(message => <li key={message}>{message}</li>)}
     </ul>{request.exceptionReason && <p>{request.exceptionReason}</p>}</Alert>}
     <section aria-label="Request history">
-      <h3 className="font-medium">History</h3>
+      <h3 className="text-base font-medium">History</h3>
       <ol className="space-y-1 pt-1">{request.history.map(entry => <li key={entry.version}>
         {entry.action === "DraftSaved" ? "Draft saved" : entry.action} · <time dateTime={entry.occurredAt}>
           {new Date(entry.occurredAt).toLocaleString()}</time>

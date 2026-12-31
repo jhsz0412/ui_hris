@@ -49,7 +49,7 @@ export function GoalsPanel({ company, evaluation, self, writable, manage = false
 
   return <section className="space-y-4" aria-label="Goals and KPIs">
     <div className="flex flex-wrap items-center justify-between gap-2">
-      <h3 className="font-medium">Goals and KPIs</h3>
+      <h3 className="text-base font-medium">Goals and KPIs</h3>
       {mayAdd && <Button onClick={() => setEditor({ action: "propose" })}>Propose goal</Button>}
     </div>
     {editor && <GoalEditor key={editor.action + (editor.goal?.id ?? "")} editor={editor} view={view} self={self}

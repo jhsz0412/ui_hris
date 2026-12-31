@@ -30,7 +30,7 @@ export function SupervisorReviewPanel({ company, id, writable, manage }: {
   const view = query.data
   const version = view.rowVersion
   return <section className="space-y-4" aria-label="Supervisor review">
-    <div className="flex flex-wrap justify-between gap-2"><h3 className="font-medium">Supervisor review</h3>
+    <div className="flex flex-wrap justify-between gap-2"><h3 className="text-base font-medium">Supervisor review</h3>
       <span>{states[view.status ?? 0]} · Due {view.deadline}</span></div>
     {view.returnReason && <Alert>Returned for correction. {view.returnReason}</Alert>}
     {view.selfScore && <p>Employee self-rating · {view.selfScore.rating.toFixed(2)} · {view.selfScore.classification}</p>}

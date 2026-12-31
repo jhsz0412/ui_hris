@@ -70,14 +70,14 @@ function AdminDetails({ company, id, write, close }: { company: string; id: stri
         </div>
         {notice && <Alert>{notice}</Alert>}
         {detail.data.approval && <LeaveApprovalLevels progress={detail.data.approval} />}
-        <section aria-label="Daily calculation"><h3 className="font-medium">Daily calculation</h3>
+        <section aria-label="Daily calculation"><h3 className="text-base font-medium">Daily calculation</h3>
           <ul className="text-sm">{detail.data.days.map(day => <li key={day.date}>{day.date} · {dayPortionLabel[day.portion]} · {day.days}
             <LeaveCoveredTimes day={day} />
           </li>)}</ul>
         </section>
         {detail.data.privateDetails && <>
-          <div><h3 className="font-medium">Reason</h3><p className="whitespace-pre-wrap break-words">{detail.data.privateDetails.reason}</p></div>
-          <section aria-label="Attachments" className="space-y-2"><h3 className="font-medium">Attachments</h3>
+          <div><h3 className="text-base font-medium">Reason</h3><p className="whitespace-pre-wrap break-words">{detail.data.privateDetails.reason}</p></div>
+          <section aria-label="Attachments" className="space-y-2"><h3 className="text-base font-medium">Attachments</h3>
             {detail.data.privateDetails.attachments.length ? <ul className="space-y-2">{detail.data.privateDetails.attachments.map(file => <li key={file.id}>
               <Button variant="outline" size="sm" disabled={busy} onClick={() => { void run(async () => {
                 saveLeaveAttachment(await leaveAdministrationApi.download(company, id, file), file.fileName)

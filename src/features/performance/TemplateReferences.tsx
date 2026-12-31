@@ -46,10 +46,10 @@ export function ScaleEditor({ scale, manage, save }: {
     setThresholds(current => current.map((threshold, i) => i === index ? { ...threshold, ...item } : threshold))
 
   if (!manage) return <div className="space-y-4">
-    <h3 className="font-medium">Rating levels</h3>
+    <h3 className="text-base font-medium">Rating levels</h3>
     <ul className="list-disc pl-5">{levels.map(level => <li key={level.value}>{level.value} · {level.label}
       {level.description && <p className="text-muted-foreground">{level.description}</p>}</li>)}</ul>
-    <h3 className="font-medium">Classification thresholds</h3>
+    <h3 className="text-base font-medium">Classification thresholds</h3>
     <ul className="list-disc pl-5">{thresholds.map(threshold => <li key={threshold.minimum}>{threshold.minimum} · {threshold.label}</li>)}</ul>
   </div>
 
@@ -58,7 +58,7 @@ export function ScaleEditor({ scale, manage, save }: {
     <fieldset disabled={mutation.isPending} className="space-y-4">
       <ReferenceIdentity code={code} name={name} existing={!!scale} setCode={setCode} setName={setName} />
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-medium">Rating levels</h3>
+        <h3 className="text-base font-medium">Rating levels</h3>
         <Button variant="outline" disabled={levels.length >= 20}
           onClick={() => setLevels(current => [...current, { value: 0, label: "", description: "" }])}>Add rating</Button>
       </div>
@@ -75,7 +75,7 @@ export function ScaleEditor({ scale, manage, save }: {
         <Button variant="outline" disabled={levels.length <= 2} onClick={() => setLevels(current => current.filter((_, index) => index !== i))}>Remove rating</Button>
       </fieldset>)}
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-medium">Classification thresholds</h3>
+        <h3 className="text-base font-medium">Classification thresholds</h3>
         <Button variant="outline" disabled={thresholds.length >= 20}
           onClick={() => setThresholds(current => [...current, { minimum: 0, label: "" }])}>Add threshold</Button>
       </div>

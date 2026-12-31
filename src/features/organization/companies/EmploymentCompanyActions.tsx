@@ -20,7 +20,7 @@ export default function EmploymentCompanyActions({ employee }: { employee: Emplo
   const companyId = useCompanyId()
   const company = companies.data?.find(c => c.id === companyId)
   return <section className="space-y-3 rounded-lg border border-border bg-card p-4">
-    <h3 className="font-semibold">Company employment — {company?.displayName}</h3>
+    <h3 className="text-base font-semibold">Company employment — {company?.displayName}</h3>
     <p className="text-sm text-muted-foreground">History and documents stay with this company. Additional positions are secondary assignments; overlapping primary assignments are not allowed.</p>
     <div className="flex flex-wrap gap-2">{(Object.keys(titles) as Mode[]).map(key => <Button key={key} variant="outline" onClick={() => setMode(key)}>{titles[key]}</Button>)}</div>
     {mode && <EmploymentDialog key={mode} mode={mode} employee={employee} onClose={() => setMode(null)} />}

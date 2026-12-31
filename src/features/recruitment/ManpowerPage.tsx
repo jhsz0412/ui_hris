@@ -125,11 +125,11 @@ function RequestDetail({ id, api, queryKey, options, mine, canEdit, onClose, onE
       </dl>
       <p className="whitespace-pre-wrap text-sm">{item.details.justification}</p>
       {item.approvalRequestId && <section className="space-y-1 text-sm">
-        <h3 className="font-medium">Approval progress{item.approvalWorkflowVersion ? ` · workflow v${item.approvalWorkflowVersion}` : ""}</h3>
+        <h3 className="text-base font-medium">Approval progress{item.approvalWorkflowVersion ? ` · workflow v${item.approvalWorkflowVersion}` : ""}</h3>
         {approval.isPending ? <LoadingState className="p-0">Loading approval progress…</LoadingState> : approval.error ? <ErrorState className="p-4" message={approval.error.message} onRetry={() => void approval.refetch()} />
           : approval.data?.levels?.map(level => <p key={level.number}>{level.name} · {level.status} · {level.approvedTasks}/{level.totalTasks} approved</p>)}
       </section>}
-      <section className="space-y-2"><h3 className="font-medium">Attachments</h3>
+      <section className="space-y-2"><h3 className="text-base font-medium">Attachments</h3>
         {item.attachments.length === 0 && <p className="text-sm text-muted-foreground">No attachments</p>}
         {item.attachments.map(file => <Button key={file.id} type="button" variant="outline" size="sm" disabled={busy}
           onClick={() => void act(async () => {
@@ -150,7 +150,7 @@ function RequestDetail({ id, api, queryKey, options, mine, canEdit, onClose, onE
           <Button type="submit" variant="outline" disabled={!upload || busy}>Upload</Button>
         </form>}
       </section>
-      <section className="space-y-2"><h3 className="font-medium">Request history</h3>
+      <section className="space-y-2"><h3 className="text-base font-medium">Request history</h3>
         <ol className="space-y-2 text-sm">{item.history.map((entry, index) => <li key={`${entry.occurredAtUtc}:${index}`}>
           <span className="font-medium">{entry.action} · {statusName(entry.status)}</span><br />
           <span className="text-muted-foreground">{new Date(entry.occurredAtUtc).toLocaleString()}</span>

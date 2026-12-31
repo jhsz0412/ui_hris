@@ -105,7 +105,7 @@ function PlanWorkspace({ company, id, self, writable, manage }: {
       ? ["progress", "review", "extend", ...(plan.status === 3 ? ["complete" as const] : []), "cancel"] : []
 
   return <section className="space-y-4" aria-label="Improvement plan details">
-    <h3 className="font-medium">{plan.title}</h3>
+    <h3 className="text-base font-medium">{plan.title}</h3>
     <p>{plan.employeeName} · {states[plan.status]}{plan.overdue && " · Overdue"}</p>
     <p>Supervisor {plan.supervisorName} · {definition.start} to {definition.target}</p>
     <p>Review dates · {definition.reviewDates.join(", ")}</p>

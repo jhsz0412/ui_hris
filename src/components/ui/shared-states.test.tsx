@@ -2,6 +2,8 @@ import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { MemoryRouter } from "react-router-dom"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { DirectoryRows } from "@/components/directory/DirectorySurface"
+import { BarList } from "./bar-list"
+import { handleTabKeys } from "./tab-keys"
 import { ErrorState } from "./error-state"
 import { LoadingState } from "./loading-state"
 import { Pager } from "./pager"
@@ -54,5 +56,17 @@ describe("shared states and controls", () => {
     expect(names()).toEqual(["Gamma", "Beta", "Alpha"])
     fireEvent.click(screen.getByRole("button", { name: "Sort by Name, sorted descending" }))
     expect(names()).toEqual(["Beta", "Alpha", "Gamma"])
+  })
+
+  it("prints bar values and moves between tabs with the keyboard", () => {
+    const select = vi.fn()
+    render(<><BarList label="By type" items={[{ label: "Resignation", value: 4 }]}/>
+      <div role="tablist" onKeyDown={handleTabKeys}>
+        <button type="button" role="tab">One</button><button type="button" role="tab" onClick={select}>Two</button>
+      </div></>)
+    expect(screen.getByRole("list", { name: "By type" }).textContent).toContain("Resignation4")
+    fireEvent.keyDown(screen.getByRole("tab", { name: "One" }), { key: "ArrowRight" })
+    expect(document.activeElement).toBe(screen.getByRole("tab", { name: "Two" }))
+    expect(select).toHaveBeenCalledOnce()
   })
 })

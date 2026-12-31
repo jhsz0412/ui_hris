@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { useEffect, useRef } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { useLocation, Link } from "react-router-dom"
@@ -66,7 +67,7 @@ export default function AccountMenu() {
           : <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-full bg-primary/10 font-semibold text-primary">{initials(name)}</span>}
         <div className="min-w-0"><p className="truncate font-semibold">{name}</p><p className="truncate text-xs text-muted-foreground">{employee.data?.workEmail || account?.username}</p></div>
       </div>
-      {employee.isPending && account?.employeeId && companyId && <p role="status" className="px-3 py-2 text-xs text-muted-foreground">Loading employee details…</p>}
+      {employee.isPending && account?.employeeId && companyId && <LoadingState className="px-3 py-2 text-xs">Loading employee details…</LoadingState>}
       <dl className="space-y-1 px-3 py-3 text-xs">
         <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Employee number</dt><dd>{employee.data?.employeeNumber ?? "—"}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Position</dt><dd className="text-right">{employee.data?.positionName ?? "—"}</dd></div>
@@ -74,7 +75,7 @@ export default function AccountMenu() {
         <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Assigned company</dt><dd className="text-right">{company?.displayName ?? "—"}</dd></div>
         <div className="flex justify-between gap-3"><dt className="text-muted-foreground">Roles</dt><dd className="text-right">{account?.roles.join(", ") || "—"}</dd></div>
       </dl>
-      {employee.isError && <p role="status" className="px-3 pb-2 text-xs text-muted-foreground">Additional employee details are unavailable.</p>}
+      {employee.isError && <p role="status" className="border-0 bg-transparent px-3 pt-0 pb-2 text-xs text-muted-foreground">Additional employee details are unavailable.</p>}
       <div className="border-t border-border pt-1">
         <Link to="/account" className="flex items-center gap-2 rounded-lg px-3 py-2 text-sm hover:bg-surface-hover"><UserRound size={16} aria-hidden="true" />My Profile</Link>
         <Link to="/account#password" className="block rounded-lg px-3 py-2 text-sm hover:bg-surface-hover">Change Password</Link>

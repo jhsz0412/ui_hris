@@ -312,7 +312,7 @@ export function LeavePreviewDialog({ leaveType, options, companyId, onClose }: {
           Holidays excluded: {result.holidaysInRange.join(", ")}
         </p>}
         <div>
-          <h3 className="font-medium">Daily breakdown</h3>
+          <h3 className="text-base font-medium">Daily breakdown</h3>
           <ul className="mt-1 divide-y divide-border rounded-lg border border-border">
             {result.days.map(day => <li key={day.date} className="flex justify-between gap-3 px-3 py-2">
               <span>{day.date} · {day.portion === 2 ? "Half day" : "Full day"}</span>

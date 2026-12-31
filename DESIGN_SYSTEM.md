@@ -19,7 +19,7 @@ properties. Components consume semantic tokens instead of raw palette classes.
 | `--color-primary-hover` (`#013a8c`) | Primary hover state |
 | `--color-brand-secondary` (`#fec305`) / `--color-brand-secondary-foreground` (`#0f172a`) | AgapayHR yellow: highlights and on-brand accents. Use sparingly |
 | `--color-background` (`#ffffff`) | Base background |
-| `--color-canvas` (`#f8fafc`) | Page canvas behind cards and shell |
+| `--color-canvas` (`#f7f9fc`) | Page canvas behind cards and shell |
 | `--color-foreground` (`#0f172a`) | Primary text |
 | `--color-card` / `--color-card-foreground` | Card, sidebar, dialog surfaces |
 | `--color-popover` / `--color-popover-foreground` | Floating surfaces |
@@ -342,6 +342,8 @@ from `@/components/directory/DirectorySurface` and
 | `SegmentedControl` (`segmented-control.tsx`) | Switching views or filters within one page. |
 | `Pager` (`pager.tsx`) | Previous/Next when the API gives no total; otherwise `Pagination`. |
 | `DialogActions` (`dialog-actions.tsx`) | Dialog form footer: Cancel first, primary action last. |
+| `BarList` (`bar-list.tsx`) | Single-series bar chart with printed values; no legend needed. Multi-series charts need a text label per series. |
+| `handleTabKeys` (`tab-keys.ts`) | `onKeyDown` for any `role="tablist"`; pair with `tabIndex={selected ? 0 : -1}`. |
 
 Control heights are uniform: buttons, inputs, selects and search inputs are `h-9`
 by default (`lg` buttons are `h-10`). Do not override heights per page.
@@ -429,6 +431,11 @@ existing `role="status"` loading messages for data queries and tests.
   quiet action badges.
 
 ## 4. Page Layout Standards
+
+- Overview pages show metrics with `StatGrid` and `StatCard`; a card with `href`
+  renders its label as a link and the whole card is clickable.
+- Section headings inside a page or card set `text-base`; the unstyled `h2`/`h3`
+  base sizes are too large there.
 
 Wrap each page in `<div className="space-y-6">` and start with `PageHeader`.
 Directory/list pages use the shared directory surface rather than hand-built

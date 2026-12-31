@@ -1,3 +1,4 @@
+import { StatCard, StatGrid } from "@/components/ui/stat-card"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { useQuery } from "@tanstack/react-query"
@@ -25,15 +26,15 @@ export default function OnboardingOverviewPage() {
       : query.isPending ? <LoadingState className="p-0">Loading onboarding overview…</LoadingState>
       : query.error ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} />
       : <div className="space-y-5">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-5">
+        <StatGrid className="xl:grid-cols-5">
           <Metric label="New hires awaiting onboarding" value={query.data.awaiting} filter={manage && company === write ? "view=new" : undefined} />
           <Metric label="Active records" value={query.data.active} filter="status=active" />
           <Metric label="Completed records" value={query.data.completed} filter="status=completed" />
           <Metric label="Pending tasks" value={query.data.pendingTasks} filter="status=pending" />
           <Metric label="Overdue tasks" value={query.data.overdueTasks} filter="status=overdue" />
-        </div>
+        </StatGrid>
         <Card className="space-y-3 p-4">
-          <h2 className="font-semibold">Targets due within 7 days</h2>
+          <h2 className="text-base font-semibold">Targets due within 7 days</h2>
           {query.data.approaching.length === 0 ? <p className="text-sm text-muted-foreground">No active records are due within 7 days.</p>
             : <ul className="divide-y">{query.data.approaching.map(record => <li key={record.id} className="flex flex-wrap items-center justify-between gap-2 py-2">
               <Link className="font-medium underline" to={"/onboarding/employees?record=" + record.id}>{record.employeeName ?? "Employee record"}</Link>
@@ -45,9 +46,5 @@ export default function OnboardingOverviewPage() {
 }
 
 function Metric({ label, value, filter }: { label: string; value: number; filter?: string }) {
-  return <Card className="p-4">
-    <p className="text-2xl font-semibold tabular-nums">{value}</p>
-    {filter ? <Link className="text-sm underline" to={"/onboarding/employees?" + filter}>{label}</Link>
-      : <p className="text-sm text-muted-foreground">{label}</p>}
-  </Card>
+  return <StatCard label={label} value={value} href={filter ? "/onboarding/employees?" + filter : undefined} />
 }

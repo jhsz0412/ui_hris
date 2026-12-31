@@ -262,14 +262,14 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
         </DialogActions>
       </form>
       {currentDetail?.approval && <section className="space-y-2 border-t pt-3">
-        <h3 className="font-semibold">Centralized approval</h3>
+        <h3 className="text-base font-semibold">Centralized approval</h3>
         <p>Request {currentDetail.approval.request.requestId} · status {currentDetail.approval.request.status}</p>
         {currentDetail.approval.levels?.map(level => <p key={level.number} className="text-sm">
           Level {level.number}: {level.name} · {level.status} · {level.approvedTasks}/{level.totalTasks}
         </p>)}
       </section>}
       {currentDetail?.history && <section className="space-y-2 border-t pt-3">
-        <h3 className="font-semibold">Offer history</h3>
+        <h3 className="text-base font-semibold">Offer history</h3>
         <ol className="max-h-44 space-y-2 overflow-auto text-sm">
           {currentDetail.history.map((entry, index) => <li key={`${entry.occurredAtUtc}:${index}`}>
             {entry.action} · {entry.status} · {new Date(entry.occurredAtUtc).toLocaleString()}
@@ -277,7 +277,7 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
         </ol>
       </section>}
       {item.status === "Accepted" && <section className="space-y-3 border-t pt-3">
-        <h3 className="font-semibold">Complete hiring</h3>
+        <h3 className="text-base font-semibold">Complete hiring</h3>
         {!canReadEmployees ? <Alert>Employee directory access is required to link this candidate to HRIS.</Alert>
           : hiringOptions.isPending ? <LoadingState className="p-0">Loading eligible HRIS employments…</LoadingState>
             : hiringOptions.error ? <ErrorState className="p-4" message={hiringOptions.error.message} onRetry={() => void hiringOptions.refetch()} />
@@ -317,7 +317,7 @@ function OfferDialog({ company, offer, options, detail, canManage, onClose, onCh
                   </div>}
       </section>}
       {item.status === "Accepted" && <section className="space-y-2 border-t pt-3">
-        <h3 className="font-semibold">Pre-employment employee documents</h3>
+        <h3 className="text-base font-semibold">Pre-employment employee documents</h3>
         {employeeDocuments.isPending ? <LoadingState className="p-0">Loading linked documents…</LoadingState>
           : employeeDocuments.error ? <ErrorState className="p-4" message={employeeDocuments.error.message} onRetry={() => void employeeDocuments.refetch()} />
             : employeeDocuments.data?.length ? <ul className="space-y-2">

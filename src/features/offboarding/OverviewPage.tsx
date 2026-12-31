@@ -1,3 +1,5 @@
+import { BarList } from "@/components/ui/bar-list"
+import { StatCard, StatGrid } from "@/components/ui/stat-card"
 import { ErrorState } from "@/components/ui/error-state"
 import { LoadingState } from "@/components/ui/loading-state"
 import { useQuery } from "@tanstack/react-query"
@@ -23,18 +25,18 @@ export default function OffboardingOverviewPage() {
       : query.isPending ? <LoadingState className="p-0">Loading offboarding overview…</LoadingState>
       : query.error ? <ErrorState className="p-4" message={query.error.message} onRetry={() => void query.refetch()} />
       : <div className="space-y-5">
-        <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
-          <Metric label="Pending separation requests" value={query.data.pendingRequests} href="/offboarding/requests" />
-          <Metric label="Upcoming effective separations" value={query.data.upcomingSeparations} href="#upcoming" />
-          <Metric label="Active offboarding records" value={query.data.activeCases} href="/offboarding/employees?view=active" />
-          <Metric label="Pending clearance tasks" value={query.data.pendingTasks} href="/offboarding/employees?view=pending" />
-          <Metric label="Overdue clearance tasks" value={query.data.overdueTasks} href="/offboarding/employees?view=overdue" />
-          <Metric label="Completed clearances" value={query.data.completedClearances} href="/offboarding/employees?view=completed" />
-          <Metric label="Executed separations" value={query.data.executedSeparations} href="/offboarding/employees?view=completed" />
-          <Metric label="Unresolved follow-up items" value={query.data.unresolvedFollowUps} href="/offboarding/employees?view=followups" />
-        </div>
+        <StatGrid className="xl:grid-cols-4">
+          <StatCard label="Pending separation requests" value={query.data.pendingRequests} href="/offboarding/requests" />
+          <StatCard label="Upcoming effective separations" value={query.data.upcomingSeparations} href="#upcoming" />
+          <StatCard label="Active offboarding records" value={query.data.activeCases} href="/offboarding/employees?view=active" />
+          <StatCard label="Pending clearance tasks" value={query.data.pendingTasks} href="/offboarding/employees?view=pending" />
+          <StatCard label="Overdue clearance tasks" value={query.data.overdueTasks} href="/offboarding/employees?view=overdue" />
+          <StatCard label="Completed clearances" value={query.data.completedClearances} href="/offboarding/employees?view=completed" />
+          <StatCard label="Executed separations" value={query.data.executedSeparations} href="/offboarding/employees?view=completed" />
+          <StatCard label="Unresolved follow-up items" value={query.data.unresolvedFollowUps} href="/offboarding/employees?view=followups" />
+        </StatGrid>
         <Card id="upcoming" className="space-y-3 p-4">
-          <h2 className="font-semibold">Upcoming effective separations · next 30 days</h2>
+          <h2 className="text-base font-semibold">Upcoming effective separations · next 30 days</h2>
           {query.data.upcoming.length === 0 ? <p className="text-sm text-muted-foreground">No upcoming effective separations.</p>
             : <ul className="divide-y">{query.data.upcoming.map(item => <Upcoming key={item.source + item.id} item={item} />)}</ul>}
         </Card>
@@ -45,13 +47,6 @@ export default function OffboardingOverviewPage() {
         </div>
       </div>}
   </div>
-}
-
-function Metric({ label, value, href }: { label: string; value: number; href: string }) {
-  return <Card className="p-4">
-    <p className="text-2xl font-semibold tabular-nums">{value}</p>
-    <Link className="text-sm underline" to={href}>{label}</Link>
-  </Card>
 }
 
 function Upcoming({ item }: { item: OffboardingOverviewItem }) {
@@ -67,10 +62,8 @@ function Upcoming({ item }: { item: OffboardingOverviewItem }) {
 
 function CountCard({ title, rows }: { title: string; rows: OffboardingCount[] }) {
   return <Card className="space-y-3 p-4">
-    <h2 className="font-semibold">{title}</h2>
+    <h2 className="text-base font-semibold">{title}</h2>
     {rows.length === 0 ? <p className="text-sm text-muted-foreground">No completed separations in this period.</p>
-      : <ul className="space-y-1">{rows.map(row => <li key={row.label} className="flex justify-between gap-3 text-sm">
-        <span>{row.label}</span><span className="font-medium tabular-nums">{row.count}</span>
-      </li>)}</ul>}
+      : <BarList label={title} items={rows.map(row => ({ label: row.label, value: row.count }))} />}
   </Card>
 }

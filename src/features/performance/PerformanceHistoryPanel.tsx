@@ -20,7 +20,7 @@ export function PerformanceHistoryPanel({ company, employee }: { company: string
   const history = query.data
 
   return <section className="space-y-4" aria-label="Performance history">
-    <h3 className="font-medium">Released evaluations</h3>
+    <h3 className="text-base font-medium">Released evaluations</h3>
     {!history.results.length && <p className="text-muted-foreground">No released evaluation history.</p>}
     {history.results.map(result => <article className="space-y-2 rounded-lg border p-3" key={result.resultId}>
       <h4 className="font-medium">{result.periodName} · {result.evaluationType} · Final version {result.version}</h4>
@@ -33,7 +33,7 @@ export function PerformanceHistoryPanel({ company, employee }: { company: string
           to={"/personnel/movements?" + new URLSearchParams({ employee, performance: result.resultId })}>Prepare movement</Link>}
       </div>
     </article>)}
-    <h3 className="font-medium">Improvement plans</h3>
+    <h3 className="text-base font-medium">Improvement plans</h3>
     {!history.plans.length && <p className="text-muted-foreground">No activated improvement plans.</p>}
     {history.plans.map(plan => <article className="rounded-lg border p-3" key={plan.id}>
       <h4 className="font-medium">{plan.title} · {planStates[plan.status]}</h4>

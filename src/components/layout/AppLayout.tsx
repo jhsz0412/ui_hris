@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { Suspense, useEffect, useRef, useState, type ReactNode } from "react"
 import { Menu, X } from "lucide-react"
 import Breadcrumbs from "@/components/layout/Breadcrumbs"
@@ -123,7 +124,7 @@ export default function AppLayout({ children }: { children: ReactNode }) {
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className="mx-auto w-full max-w-6xl flex-1 p-4 outline-none sm:p-6 lg:p-8">
-        <Suspense fallback={<p role="status">Loading page…</p>}>{children}</Suspense>
+        <Suspense fallback={<LoadingState>Loading page…</LoadingState>}>{children}</Suspense>
       </main>
     </div>
   </div>

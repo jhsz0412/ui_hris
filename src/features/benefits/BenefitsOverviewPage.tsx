@@ -1,9 +1,9 @@
+import { StatCard, StatGrid } from "@/components/ui/stat-card"
 import { LoadingState } from "@/components/ui/loading-state"
 import { Table } from "@/components/ui/table"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query"
-import { Link } from "react-router-dom"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
@@ -71,13 +71,9 @@ function Workspace({ company }: { company: string }) {
     {overview.error && <Alert variant="destructive">{overview.error.message}</Alert>}
     {overview.isPending && <LoadingState className="p-0">Loading company benefits…</LoadingState>}
     {data && <>
-      <dl className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-        {metrics.map(metric => <div className="rounded-xl border border-border bg-card p-4" key={metric.title}>
-          <dt className="text-sm text-muted-foreground">{metric.to
-            ? <Link className="underline" to={metric.to}>{metric.title}</Link> : metric.title}</dt>
-          <dd className="text-2xl font-semibold">{metric.value}</dd>
-        </div>)}
-      </dl>
+      <StatGrid className="xl:grid-cols-3">
+        {metrics.map(metric => <StatCard key={metric.title} label={metric.title} value={metric.value} href={metric.to} />)}
+      </StatGrid>
       <DirectorySurface title="Configured premium commitments" summary={"Active coverage as of " + data.asOf}>
         {data.configuredPremiums.length ? <DirectoryRows label="Configured premium commitments"
           rows={data.configuredPremiums.map(row => ({ ...row, id: row.currency }))} columns={[

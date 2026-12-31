@@ -1,3 +1,4 @@
+import { handleTabKeys } from "@/components/ui/tab-keys"
 import { DialogActions } from "@/components/ui/dialog-actions"
 import { LoadingState } from "@/components/ui/loading-state"
 import { DataTable } from "@/features/organization/employees/components/profile/ProfileShared"
@@ -281,11 +282,11 @@ export default function EmployeeProfileDialog({
     const contact = profile.contactInformation ?? null
 
     return <div className="space-y-5">
-      <div role="tablist" aria-label="Employee 201 sections" className="flex flex-wrap gap-1 rounded-lg border border-border bg-muted/30 p-1">
-        <Button type="button" role="tab" aria-selected={section === "profile"}
+      <div role="tablist" onKeyDown={handleTabKeys} aria-label="Employee 201 sections" className="flex flex-wrap gap-1 rounded-lg border border-border bg-muted/30 p-1">
+        <Button type="button" role="tab" aria-selected={section === "profile"} tabIndex={section === "profile" ? 0 : -1}
           variant={section === "profile" ? "default" : "ghost"} size="sm"
           onClick={() => setSection("profile")}>Profile</Button>
-        {canReadDocuments && <Button type="button" role="tab" aria-selected={section === "documents"}
+        {canReadDocuments && <Button type="button" role="tab" aria-selected={section === "documents"} tabIndex={section === "documents" ? 0 : -1}
           variant={section === "documents" ? "default" : "ghost"} size="sm"
           onClick={() => setSection("documents")}>Documents</Button>}
       </div>

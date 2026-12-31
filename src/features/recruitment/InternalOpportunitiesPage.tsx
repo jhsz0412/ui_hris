@@ -106,8 +106,8 @@ function InternalOfferReview({ item, api, onClose, onUpdated }: {
       <p>{offer.vacancyTitle} · {offer.status}</p>
       <p><strong>Proposed start date:</strong> {offer.proposedStartDate}</p>
       <p><strong>Compensation:</strong> {offer.currency} {offer.compensation.toLocaleString()}</p>
-      {offer.benefitsSummary && <section><h2 className="font-medium">Benefits</h2><p className="whitespace-pre-wrap">{offer.benefitsSummary}</p></section>}
-      <section><h2 className="font-medium">Terms and conditions</h2><p className="whitespace-pre-wrap">{offer.terms}</p></section>
+      {offer.benefitsSummary && <section><h2 className="text-base font-medium">Benefits</h2><p className="whitespace-pre-wrap">{offer.benefitsSummary}</p></section>}
+      <section><h2 className="text-base font-medium">Terms and conditions</h2><p className="whitespace-pre-wrap">{offer.terms}</p></section>
       <p className="text-sm">Respond by {offer.validThrough}.</p>
       {error && <Alert variant="destructive">{error}</Alert>}
       {offer.status === "Issued" && <>
@@ -161,7 +161,7 @@ function InternalApplication({ company, posting, canApply, onClose }: { company:
                 onChange={event => setChosen(event.target.checked ? [...chosen, document.id] : chosen.filter(id => id !== document.id))} /> {document.name}
             </label>)}
           </fieldset>}
-          <section className="space-y-1 text-sm"><h2 className="font-medium">Privacy notice</h2><p className="whitespace-pre-wrap">{job.data.privacyNotice}</p></section>
+          <section className="space-y-1 text-sm"><h2 className="text-base font-medium">Privacy notice</h2><p className="whitespace-pre-wrap">{job.data.privacyNotice}</p></section>
           <label className="flex items-center gap-2 text-sm"><Checkbox checked={consent} onChange={event => setConsent(event.target.checked)} /> I consent to processing for this application.</label>
           <Button type="submit" disabled={!consent || busy}>Submit application</Button>
         </form>}

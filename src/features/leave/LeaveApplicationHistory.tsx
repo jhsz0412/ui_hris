@@ -8,7 +8,7 @@ const eventLabels: Record<string, string> = {
 
 export function LeaveApplicationHistory({ history }: { history?: HistoryItem[] }) {
   return <section aria-label="Status history" className="space-y-2">
-    <h3 className="font-medium">Status history</h3>
+    <h3 className="text-base font-medium">Status history</h3>
     {history?.length ? <ol className="space-y-2 text-sm">{history.map(event => <li key={event.sequence}>
       <p>{eventLabels[event.kind] ?? event.kind} · {event.status}</p>
       <time className="text-muted-foreground" dateTime={event.occurredAtUtc}>{new Date(event.occurredAtUtc).toLocaleString()}</time>
@@ -19,7 +19,7 @@ export function LeaveApplicationHistory({ history }: { history?: HistoryItem[] }
 
 export function LeaveApprovalLevels({ progress }: { progress: ApprovalProgress }) {
   return <section aria-label="Approval progress">
-    <h3 className="font-medium">Approval progress</h3>
+    <h3 className="text-base font-medium">Approval progress</h3>
     <p className="text-sm">{progress.status}{progress.deliveryStatus === "AwaitingConsumer" && " · Leave update pending"}</p>
     <ol className="text-sm">{progress.levels.map(level => <li key={level.number}>
       {level.name} · {level.status} · {level.approvedTasks}/{level.totalTasks} approved

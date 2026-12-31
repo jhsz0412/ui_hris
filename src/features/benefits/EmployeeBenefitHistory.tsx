@@ -58,7 +58,7 @@ export function EmployeeBenefitHistory({ company, employee, canReadDocuments }: 
     {readEntitlements && <DirectorySurface title="Entitlement history" toolbar={entitlements.data?.length
       ? <PrintableReport title={"Benefit utilization · " + entitlements.data[0].employeeName} label="Print employee utilization">
         {entitlements.data.map(row => <section key={row.id}>
-          <h3>{row.name}</h3>
+          <h3 className="text-base">{row.name}</h3>
           <ul>{row.periods.map(period => <li key={period.id}>{period.periodStartDate} to {period.periodEndDate}
             {" · Used "}{period.utilizedAmount} · Reserved {period.reservedAmount} · Available {period.availableAmount}</li>)}</ul>
         </section>)}

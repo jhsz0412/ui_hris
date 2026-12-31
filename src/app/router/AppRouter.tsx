@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { lazy, Suspense, useEffect, useState } from "react"
 import { useQueryClient } from "@tanstack/react-query"
 import { Navigate, Route, Routes, useLocation } from "react-router-dom"
@@ -42,14 +43,14 @@ export default function AppRouter() {
       document.removeEventListener("visibilitychange", check)
     }
   }, [session, client])
-  if (restoring) return <p role="status">Checking session…</p>
+  if (restoring) return <LoadingState>Checking session…</LoadingState>
   return <Routes>
-    <Route path="/careers/*" element={<Suspense fallback={<p role="status">Loading careers…</p>}><CareersRouter /></Suspense>} />
+    <Route path="/careers/*" element={<Suspense fallback={<LoadingState>Loading careers…</LoadingState>}><CareersRouter /></Suspense>} />
     {recoveryRoutes.map(action => <Route key={action} path={"/" + action} element={
-      <Suspense fallback={<p role="status">Loading page…</p>}><RecoveryPage key={action} action={action}/></Suspense>
+      <Suspense fallback={<LoadingState>Loading page…</LoadingState>}><RecoveryPage key={action} action={action}/></Suspense>
     }/>)}
     <Route path="/sso/complete" element={
-      <Suspense fallback={<p role="status">Loading page…</p>}><SsoCompletePage mode="login"/></Suspense>
+      <Suspense fallback={<LoadingState>Loading page…</LoadingState>}><SsoCompletePage mode="login"/></Suspense>
     }/>
     <Route path="/login" element={session ? <Navigate replace to="/dashboard"/> : <LoginPage/>}/>
     <Route element={<ProtectedRoute/>}>

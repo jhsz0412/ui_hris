@@ -38,7 +38,7 @@ function MyRecords({ company, writable }: { company: string; writable: boolean }
     return <article key={record.id} className="space-y-4 rounded-lg border bg-card p-4">
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
-          <h2 className="font-semibold">{record.templateName}</h2>
+          <h2 className="text-base font-semibold">{record.templateName}</h2>
           <p className="text-sm text-muted-foreground">
             Last working day {record.lastWorkingDay} · Effective {record.effectiveDate} · Clearance target {record.targetDate}
           </p>

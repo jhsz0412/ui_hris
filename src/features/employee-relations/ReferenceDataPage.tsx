@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { DialogActions } from "@/components/ui/dialog-actions"
 import { useState, type FormEvent } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -86,7 +87,7 @@ export default function ReferenceDataPage() {
             <SearchInput label={`Search ${label}`} value={search} onChange={setSearch} />
           </div>
         }>
-        {query.isPending ? <p className="p-5" role="status">Loading {label.toLowerCase()}…</p>
+        {query.isPending ? <LoadingState rows={3}>Loading {label.toLowerCase()}…</LoadingState>
           : query.error ? <div className="p-5"><Alert variant="destructive">{query.error.message}</Alert></div>
           : rows.length ? (
             <DirectoryRows label={label} rows={rows} columns={[

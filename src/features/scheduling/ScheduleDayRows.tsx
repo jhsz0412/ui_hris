@@ -62,7 +62,7 @@ function PublicationHistory({ company, day }: { company: string; day: ScheduleDa
     {!requested ? <Button variant="outline" onClick={() => setRequested(true)}>View publication history</Button>
       : history.error ? <ErrorState className="p-4" message={history.error.message} onRetry={() => void history.refetch()} />
       : history.data ? <div className="space-y-2">
-        <h3 className="font-medium">Publication history</h3>
+        <h3 className="text-base font-medium">Publication history</h3>
         {history.data.map(item => <details key={item.revisionId} className="rounded-md border p-2">
           <summary className="cursor-pointer">Revision {item.revision} · {item.isCurrent ? "Current" : "Superseded"} · {item.status === 2 ? "Rest day" : <ScheduleShiftSummary day={item} />}</summary>
           {item.status === 1 && <ScheduleShiftDetails day={item} />}

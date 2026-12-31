@@ -121,7 +121,7 @@ function EvaluationWorkspace({ company, id, manage }: { company: string; id: str
   const { evaluation, template, deadlines, history } = query.data
   return <div className="space-y-5">
     <div>
-      <h3 className="font-medium">{evaluation.employment.employeeName} · {evaluation.periodName}</h3>
+      <h3 className="text-base font-medium">{evaluation.employment.employeeName} · {evaluation.periodName}</h3>
       <p className="text-muted-foreground">{evaluation.employment.employeeNumber} · {evaluation.employment.departmentName} · {evaluation.employment.positionName}</p>
       <p>{evaluationStates[evaluation.status]} · Reviewer {evaluation.reviewerName}</p>
     </div>
@@ -149,7 +149,7 @@ function EvaluationWorkspace({ company, id, manage }: { company: string; id: str
       <p className="text-muted-foreground">{template.definition.name} · {template.evaluationTypeName} · {template.ratingScaleName}</p>
       <TemplateSummary definition={template.definition} />
     </details>
-    <h3 className="font-medium">Assignment history</h3>
+    <h3 className="text-base font-medium">Assignment history</h3>
     <PerformanceHistory events={history} />
     </>}
   </div>

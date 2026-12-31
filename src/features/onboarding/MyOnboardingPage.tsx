@@ -28,7 +28,7 @@ function MyRecords({ company, writable }: { company: string; writable: boolean }
 
   return <div className="grid gap-4">{query.data.map(record => <article key={record.id} className="space-y-4 rounded-lg border bg-card p-4">
     <div className="flex flex-wrap items-start justify-between gap-3">
-      <div><h2 className="font-semibold">{record.templateName}</h2>
+      <div><h2 className="text-base font-semibold">{record.templateName}</h2>
         <p className="text-sm text-muted-foreground">Started {record.startDate} · Target {record.targetDate}</p></div>
       <p className="text-sm">{record.status.replace(/([a-z])([A-Z])/g, "$1 $2")}</p>
     </div>

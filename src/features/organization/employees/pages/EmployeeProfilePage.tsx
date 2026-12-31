@@ -1,3 +1,4 @@
+import { handleTabKeys } from "@/components/ui/tab-keys"
 import { LoadingState } from "@/components/ui/loading-state"
 import { useMemo, useState } from "react"
 import { Archive, ArrowLeft, Pencil, UserRound } from "lucide-react"
@@ -316,7 +317,7 @@ export default function EmployeeProfilePage() {
     {notice && <Alert variant="success" role="status">{notice}</Alert>}
 
     <div className="border-b border-border">
-      <nav aria-label="Employee 201 sections" role="tablist"
+      <nav aria-label="Employee 201 sections" role="tablist" onKeyDown={handleTabKeys}
         className="-mb-px flex gap-1 overflow-x-auto">
         {visibleTabs.map(tab => {
           const selected = activeTab === tab.id
@@ -326,6 +327,7 @@ export default function EmployeeProfilePage() {
               type="button"
               role="tab"
               aria-selected={selected}
+              tabIndex={selected ? 0 : -1}
               onClick={() => selectTab(tab.id)}
               className={`whitespace-nowrap border-b-2 px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring ${
                 selected

@@ -258,7 +258,7 @@ export function PlanEditor({ plan, options, directory, save, readOnly }: {
       </div>
       <section className="space-y-3 rounded-xl border border-border p-4">
         <div>
-          <h3 className="font-medium">Eligibility criteria</h3>
+          <h3 className="text-base font-medium">Eligibility criteria</h3>
           <p className="text-sm text-muted-foreground">Leave a list empty to allow all values. Waiting period applies after the latest eligibility date.</p>
         </div>
         <div className="grid gap-3 sm:grid-cols-2">

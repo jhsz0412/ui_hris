@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { DialogActions } from "@/components/ui/dialog-actions"
 import { useId, useState, type FormEvent, type ReactNode } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
@@ -192,7 +193,7 @@ function CompanyReferenceTypes({ kind, title, description, itemLabel, pluralLabe
     {actionError && <Alert variant="destructive">{actionError}</Alert>}
     <DirectorySurface title={capitalisedPlural} summary={list.data ? rows.length + " " + pluralLabel : undefined}
       toolbar={<SearchInput label={"Search " + pluralLabel} value={search} onChange={setSearch} />}>
-      {list.isPending ? <p role="status" className="p-5 text-sm">Loading {pluralLabel}…</p>
+      {list.isPending ? <LoadingState rows={3}>Loading {pluralLabel}…</LoadingState>
         : list.error ? <div className="p-5"><Alert variant="destructive">
           {list.error instanceof HttpError && list.error.status === 403
             ? "You do not have access to " + pluralLabel + " in this company." : list.error.message}

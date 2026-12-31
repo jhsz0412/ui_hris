@@ -96,7 +96,7 @@ export default function RequirementsTab({
         : documents ? <div className="space-y-3 rounded-lg border border-border bg-card p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <div>
-              <h3 className="font-medium">{documents.label}</h3>
+              <h3 className="text-base font-medium">{documents.label}</h3>
               <p className="text-sm text-muted-foreground">
                 {documents.isComplete ? "All currently configured required documents are present." : "Some configured documents are missing."}
               </p>

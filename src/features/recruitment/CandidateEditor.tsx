@@ -71,7 +71,7 @@ function BackgroundFields({ value, onChange, field }: { value: Background; onCha
   const certifications = value.certifications ?? []
   return <div className="space-y-4">
     <section className="space-y-2" aria-label="Education">
-      <h3 className="font-medium">Education</h3>
+      <h3 className="text-base font-medium">Education</h3>
       {education.map((row, index) => <div key={index} className="grid gap-2 rounded-md border p-2 sm:grid-cols-2">
         {([ ["institution", "Institution"], ["qualification", "Qualification"], ["field", "Field of study"] ] as const).map(([key, label]) =>
           <FormField key={key} label={label} htmlFor={`${field}-edu-${index}-${key}`} required={key !== "field"}>
@@ -87,7 +87,7 @@ function BackgroundFields({ value, onChange, field }: { value: Background; onCha
         education: [...education, { institution: "", qualification: "", field: null, completionYear: null }] })}>Add education</Button>
     </section>
     <section className="space-y-2" aria-label="Employment history">
-      <h3 className="font-medium">Employment history</h3>
+      <h3 className="text-base font-medium">Employment history</h3>
       {employment.map((row, index) => <div key={index} className="grid gap-2 rounded-md border p-2 sm:grid-cols-2">
         {([ ["employer", "Employer", "text"], ["role", "Role", "text"], ["startedOn", "Start date", "date"], ["endedOn", "End date", "date"] ] as const).map(([key, label, type]) =>
           <FormField key={key} label={label} htmlFor={`${field}-job-${index}-${key}`} required={type === "text"}>
@@ -100,7 +100,7 @@ function BackgroundFields({ value, onChange, field }: { value: Background; onCha
         employment: [...employment, { employer: "", role: "", startedOn: null, endedOn: null }] })}>Add employment</Button>
     </section>
     <section className="space-y-2" aria-label="Certifications">
-      <h3 className="font-medium">Certifications</h3>
+      <h3 className="text-base font-medium">Certifications</h3>
       {certifications.map((row, index) => <div key={index} className="grid gap-2 rounded-md border p-2 sm:grid-cols-2">
         {([ ["name", "Certificate name", "text"], ["issuer", "Issuer", "text"], ["issuedOn", "Issue date", "date"], ["expiresOn", "Expiration date", "date"] ] as const).map(([key, label, type]) =>
           <FormField key={key} label={label} htmlFor={`${field}-cert-${index}-${key}`} required={key === "name"}>

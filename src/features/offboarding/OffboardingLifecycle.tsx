@@ -90,7 +90,7 @@ export default function OffboardingLifecycle({ record, company, manage, changed 
 
   return <section className="space-y-3 rounded-lg border p-4" aria-label="Final clearance and separation">
     <div>
-      <h3 className="font-semibold">Final clearance and separation</h3>
+      <h3 className="text-base font-semibold">Final clearance and separation</h3>
       <p className="text-sm text-muted-foreground">
         Clearance approval, effective employment separation, follow-up, and closure are tracked separately.
       </p>

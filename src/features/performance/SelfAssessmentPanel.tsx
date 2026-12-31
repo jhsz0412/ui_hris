@@ -31,7 +31,7 @@ export function SelfAssessmentPanel({ company, evaluation, writable }: { company
   const assessment = query.data
   return <section className="space-y-4" aria-label="Self-assessment">
     <div className="flex flex-wrap justify-between gap-2">
-      <h3 className="font-medium">Self-assessment</h3>
+      <h3 className="text-base font-medium">Self-assessment</h3>
       <span>{statusLabels[assessment.status ?? 0]} · Due {assessment.deadline}</span>
     </div>
     {assessment.returnReason && <Alert>Returned for correction. {assessment.returnReason}</Alert>}
@@ -41,7 +41,7 @@ export function SelfAssessmentPanel({ company, evaluation, writable }: { company
         await client.invalidateQueries({ queryKey: ["performance", company] })
       }} /> : assessment.content && <AssessmentSummary content={assessment.content} template={assessment.template} />}
     {assessment.history.length > 0 && <>
-      <h3 className="font-medium">Submitted versions</h3>
+      <h3 className="text-base font-medium">Submitted versions</h3>
       <AssessmentHistory history={assessment.history} template={assessment.template} />
     </>}
   </section>
@@ -126,7 +126,7 @@ export function ReviewerSelfAssessmentPanel({ company, id, template, writable, m
   const view = query.data
   const version = view.rowVersion
   return <section className="space-y-4" aria-label="Employee self-assessment">
-    <h3 className="font-medium">Employee self-assessment</h3>
+    <h3 className="text-base font-medium">Employee self-assessment</h3>
     {view.returnReason && <Alert>Returned for correction. {view.returnReason}</Alert>}
     {view.history.length ? <AssessmentHistory history={view.history} template={template} /> : <p>No submitted self-assessment.</p>}
     {writable && (manage || view.assignedReviewer) && view.canReturn && version && (returning ?

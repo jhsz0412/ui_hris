@@ -1,3 +1,4 @@
+import { StatCard, StatGrid } from "@/components/ui/stat-card"
 import { LoadingState } from "@/components/ui/loading-state"
 import { EmptyState } from "@/components/ui/empty-state"
 import { useState } from "react"
@@ -64,11 +65,10 @@ function Overview({ company }: { company: string }) {
     {report.isPending && <LoadingState className="p-0">Loading overtime overview…</LoadingState>}
     {data && <>
       <p className="text-sm text-muted-foreground">{data.from} through {data.to} · Minutes</p>
-      <dl className="grid gap-3 sm:grid-cols-3">
-        {measures.map(x => <div key={x.key} className="rounded-lg border bg-card p-3"><dt>{x.label}</dt>
-          <dd className="text-2xl font-semibold">{number.format(data.total[x.key])}</dd></div>)}
-      </dl>
-      <dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <StatGrid className="lg:grid-cols-3">
+        {measures.map(x => <StatCard key={x.key} label={x.label} value={number.format(data.total[x.key])} />)}
+      </StatGrid>
+      <StatGrid>
         {[
           ["Submitted", data.counts.pendingSubmission, canReadRequests ? drilldown("requests", { state: "1" }) : ""],
           ["Under approval", data.counts.underApproval, canReadRequests ? drilldown("requests", { state: "2" }) : ""],
@@ -78,13 +78,10 @@ function Overview({ company }: { company: string }) {
           ["Active CTO credits", data.counts.ctoCredits, ""],
           ["CTO reconciliation", data.counts.ctoReconciliation, canReadVerification ? drilldown("verification", { view: "reconciliation" }) : ""],
           ["Policy exceptions", data.counts.policyExceptions, canReadRequests ? drilldown("requests") : ""],
-        ].map(([label, count, link]) => <div key={label} className="rounded-lg border bg-card p-3 text-sm">
-          <dt>{link ? <Link className="text-primary underline" to={String(link)}>{label}</Link> : label}</dt>
-          <dd className="mt-1 font-semibold">{count}</dd>
-        </div>)}
-      </dl>
+        ].map(([label, count, link]) => <StatCard key={label} label={String(label)} value={count} href={link ? String(link) : undefined} />)}
+      </StatGrid>
       <section className="space-y-4 rounded-lg border bg-card p-4" aria-label="Overtime minutes by work classification">
-        <h2 className="font-semibold">Minutes by work classification</h2>
+        <h2 className="text-base font-semibold">Minutes by work classification</h2>
         {data.classifications.length ? data.classifications.map(row => <div key={row.key} className="space-y-1">
           <h3 className="text-sm font-medium">{row.label}</h3>
           {measures.map(measure => <div key={measure.key} className="grid grid-cols-[5rem_1fr_3.5rem] items-center gap-2 text-xs">

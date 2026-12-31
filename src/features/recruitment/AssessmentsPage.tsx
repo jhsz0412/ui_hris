@@ -1,3 +1,4 @@
+import { LoadingState } from "@/components/ui/loading-state"
 import { DialogActions } from "@/components/ui/dialog-actions"
 import { Checkbox } from "@/components/ui/checkbox"
 import { Textarea } from "@/components/ui/textarea"
@@ -94,7 +95,7 @@ function CheckWorkspace({ company, verification, canManage, canSensitive }: {
       </div>}
       {options.error && <div className="sm:col-span-2"><Alert variant="destructive">{options.error.message}</Alert></div>}
     </div>}>
-      {pending ? <p role="status" className="p-4">Loading {verification ? "verifications" : "assessments"}…</p>
+      {pending ? <LoadingState rows={3}>Loading {verification ? "verifications" : "assessments"}…</LoadingState>
         : failed ? <Alert variant="destructive">{error?.message}</Alert>
           : rows.length ? <DirectoryRows rows={rows} label={verification ? "Candidate verifications" : "Candidate assessments"} columns={[
             { key: "candidate", label: "Candidate", primary: true, cell: row => <div>
@@ -276,7 +277,7 @@ function AssessmentDetails({ api, item, options, canManage, canSensitive, busy, 
         score: item.maximumScore === null ? null : score === "" ? null : Number(score),
         remarks: remarks.trim() || null, rowVersion: item.rowVersion }))
     }}>
-      <h3 className="font-medium">Record result</h3>
+      <h3 className="text-base font-medium">Record result</h3>
       <FormField label="Evaluator" htmlFor="assessment-evaluator" required>
         <SearchableSelect id="assessment-evaluator" value={evaluatorId} onValueChange={nextValue => setEvaluatorId(nextValue)} required
           placeholder="Select an evaluator"
@@ -322,7 +323,7 @@ function VerificationDetails({ api, item, options, canManage, canSensitive, busy
         consentObtained: consent, consentEvidence: consentEvidence.trim() || null,
         findings: canSensitive ? findings.trim() || null : null, rowVersion: item.rowVersion }))
     }}>
-      <h3 className="font-medium">Update verification</h3>
+      <h3 className="text-base font-medium">Update verification</h3>
       <FormField label="Responsible verifier" htmlFor="verification-owner" required>
         <SearchableSelect id="verification-owner" value={evaluatorId} onValueChange={nextValue => setEvaluatorId(nextValue)} required
           options={options.employees.map(employee => ({ value: employee.id, label: employee.name }))} />
@@ -363,7 +364,7 @@ function AttachmentSection({ api, item, canManage, canSensitive, file, setFile, 
   const updateFile = verification ? setVerificationFile : setFile
   const [busy, setBusy] = useState(false)
   return <section className="space-y-2 border-t pt-3">
-    <h3 className="font-medium">Restricted attachments</h3>
+    <h3 className="text-base font-medium">Restricted attachments</h3>
     {!canSensitive && <p className="text-sm text-muted-foreground">You do not have permission to view or download sensitive attachments.</p>}
     {canSensitive && item.attachments.map(attachment => <div key={attachment.id} className="flex items-center justify-between gap-2 text-sm">
       <span>{attachment.name}</span>

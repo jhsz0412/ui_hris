@@ -88,7 +88,7 @@ function Workspace({ company, manage }: { company: string; manage: boolean }) {
         ]} />}
     </DirectorySurface>
     {manage && <section className="space-y-2 rounded-lg border p-4" aria-label="Due separations">
-      <h2 className="font-semibold">Due effective separations</h2>
+      <h2 className="text-base font-semibold">Due effective separations</h2>
       {due.isPending ? <LoadingState className="p-0">Loading due separations…</LoadingState>
         : due.error ? <ErrorState className="p-4" message={due.error.message} onRetry={() => void due.refetch()} />
         : !due.data.length ? <p className="text-sm text-muted-foreground">No approved separations are due for execution.</p>

@@ -170,7 +170,7 @@ function UserDetailPanel({ user, onChanged, onClose }: { user: User; onChanged: 
 
         {canManage && (
           <form className="space-y-4 border-t border-border pt-4" onSubmit={handleSubmit(values => saveProfile.mutate(values))}>
-            <h3 className="font-semibold text-foreground">Account profile</h3>
+            <h3 className="text-base font-semibold text-foreground">Account profile</h3>
             <div className="grid gap-3 sm:grid-cols-2">
               <FormField label="Email" htmlFor="edit-email" error={errors.email?.message}>
                 <Input id="edit-email" type="email" {...register("email")}/>
@@ -206,7 +206,7 @@ function UserDetailPanel({ user, onChanged, onClose }: { user: User; onChanged: 
         )}
 
         {canManage && canManageGrants && roles.data && <div className="space-y-4 border-t border-border pt-4">
-          <h3 className="font-semibold text-foreground">Roles &amp; data scopes</h3>
+          <h3 className="text-base font-semibold text-foreground">Roles &amp; data scopes</h3>
           <div className="space-y-3">
             {roles.data.map(role => {
               const current = assignments.find(a => a.roleId === role.id)
@@ -249,7 +249,7 @@ function UserDetailPanel({ user, onChanged, onClose }: { user: User; onChanged: 
 
         {canManage && canManageGrants && <form className="space-y-3 border-t border-border pt-4"
           onSubmit={e => { e.preventDefault(); provisionSso.mutate() }}>
-          <h3 className="font-semibold text-foreground">Provision external SSO login</h3>
+          <h3 className="text-base font-semibold text-foreground">Provision external SSO login</h3>
           <div className="grid gap-2 sm:grid-cols-3">
             <Input placeholder="Provider key" value={ssoProvider} onChange={e => setSsoProvider(e.target.value)}/>
             <Input placeholder="OIDC Issuer URL" value={ssoIssuer} onChange={e => setSsoIssuer(e.target.value)}/>
@@ -262,7 +262,7 @@ function UserDetailPanel({ user, onChanged, onClose }: { user: User; onChanged: 
         </form>}
 
         {canManageSessions && <div className="space-y-3 border-t border-border pt-4">
-          <h3 className="font-semibold text-foreground">User sessions</h3>
+          <h3 className="text-base font-semibold text-foreground">User sessions</h3>
           {sessions.isPending ? <LoadingState className="p-0">Loading sessions…</LoadingState> :
             sessions.isError ? <ErrorState className="p-4" message={sessions.error.message} onRetry={() => void sessions.refetch()} /> :
             <>

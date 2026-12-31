@@ -74,7 +74,7 @@ export default function RoutePreviewDialog({ options, companyId, onClose }: { op
       {error && <Alert variant="destructive">{error}</Alert>}
     </form>
     {result && <section aria-label="Resolved workflow" aria-live="polite" className="mt-5 rounded-lg border border-border p-4">
-      <h3 className="font-semibold">{result.workflow.name}</h3>
+      <h3 className="text-base font-semibold">{result.workflow.name}</h3>
       <p className="text-sm text-muted-foreground">{result.workflow.code} · Version {result.workflow.version} · {modes[result.workflow.approvalMode]}</p>
       <p className="mt-1 text-sm">{result.applicant.name} · {result.businessDate}</p>
       <ol className="mt-4 space-y-3">

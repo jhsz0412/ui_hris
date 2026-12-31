@@ -133,7 +133,7 @@ function PublicApply() {
     <PageHeader title={job.data ? `Apply for ${job.data.job.title}` : "Apply for a job"} />
     {job.error && <Alert variant="destructive">{job.error.message}</Alert>}
     {result ? <section className="space-y-4 rounded-xl border p-4">
-      <h2 className="font-medium">Submission received</h2><p>Reference {result.reference}</p>
+      <h2 className="text-base font-medium">Submission received</h2><p>Reference {result.reference}</p>
       <FormField label="Private tracking code" htmlFor={`${field}-access`}><Input id={`${field}-access`} value={result.accessCode} readOnly autoComplete="off" /></FormField>
       <p className="text-sm">Keep a private copy. This code expires {new Date(result.accessExpiresAtUtc).toLocaleDateString()}.</p>
       {!uploaded ? <form className="flex flex-wrap items-end gap-3" onSubmit={event => void act(event, async () => {
@@ -173,7 +173,7 @@ function PublicApply() {
               <Input id={`${field}-earlier`} type="password" autoComplete="off" value={earlierCode} maxLength={64} onChange={event => setEarlierCode(event.target.value)} />
             </FormField>
           </details>
-          <section className="space-y-1 text-sm"><h2 className="font-medium">Privacy notice</h2><p className="whitespace-pre-wrap">{job.data.privacyNotice}</p></section>
+          <section className="space-y-1 text-sm"><h2 className="text-base font-medium">Privacy notice</h2><p className="whitespace-pre-wrap">{job.data.privacyNotice}</p></section>
           <label className="flex items-center gap-2 text-sm"><Checkbox required checked={consent} onChange={event => setConsent(event.target.checked)} /> I consent to processing for this application.</label>
           <Button type="submit" disabled={busy || !consent}>Submit application</Button>
         </form>}
@@ -261,8 +261,8 @@ function CandidateOffer() {
         <h2 className="text-xl font-semibold">{offer.vacancyTitle}</h2><p>{offer.candidateName}</p></div>
       <p><strong>Proposed start date:</strong> {offer.proposedStartDate}</p>
       <p><strong>Compensation:</strong> {offer.currency} {offer.compensation.toLocaleString()}</p>
-      {offer.benefitsSummary && <section><h3 className="font-medium">Benefits</h3><p className="whitespace-pre-wrap">{offer.benefitsSummary}</p></section>}
-      <section><h3 className="font-medium">Terms and conditions</h3><p className="whitespace-pre-wrap">{offer.terms}</p></section>
+      {offer.benefitsSummary && <section><h3 className="text-base font-medium">Benefits</h3><p className="whitespace-pre-wrap">{offer.benefitsSummary}</p></section>}
+      <section><h3 className="text-base font-medium">Terms and conditions</h3><p className="whitespace-pre-wrap">{offer.terms}</p></section>
       <p className="text-sm">Please respond by {offer.validThrough}. Current status: {offer.status}.</p>
       {offer.status === "Issued" && <div className="flex flex-wrap items-end gap-3">
         <Button type="button" disabled={busy} onClick={() => void act(async () => {
@@ -281,7 +281,7 @@ function CandidateOffer() {
         })}>Decline offer</Button>
       </div>}
       {offer.status === "Accepted" && <section className="space-y-3 border-t pt-4">
-        <h3 className="font-medium">Pre-employment documents</h3>
+        <h3 className="text-base font-medium">Pre-employment documents</h3>
         <p className="text-sm text-muted-foreground">Upload a supporting document for pre-employment review. Your file will be securely attached to your recruitment application.</p>
         <FormField label="Private access code" htmlFor={`${field}-access`}>
           <Input id={`${field}-access`} value={code} readOnly autoComplete="off" />

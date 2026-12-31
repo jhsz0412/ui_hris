@@ -1,3 +1,5 @@
+import { Input } from "@/components/ui/input"
+import { StatCard, StatGrid } from "@/components/ui/stat-card"
 import { LoadingState } from "@/components/ui/loading-state"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
@@ -81,12 +83,12 @@ export default function PersonnelOverviewPage() {
             </label>
             <label className="space-y-1 text-sm">
               <span className="text-xs text-muted-foreground">From effective date</span>
-              <input aria-label="From effective date" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              <Input aria-label="From effective date"
                 type="date" value={filters.from ?? ""} onChange={event => setFilters(current => ({ ...current, from: event.target.value || undefined }))} />
             </label>
             <label className="space-y-1 text-sm">
               <span className="text-xs text-muted-foreground">To effective date</span>
-              <input aria-label="To effective date" className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm"
+              <Input aria-label="To effective date"
                 type="date" value={filters.to ?? ""} onChange={event => setFilters(current => ({ ...current, to: event.target.value || undefined }))} />
             </label>
           </div>
@@ -95,14 +97,9 @@ export default function PersonnelOverviewPage() {
         {overviewQuery.isPending ? <LoadingState rows={3} className="p-5">Loading personnel overview…</LoadingState>
           : overviewQuery.error ? <div className="p-5"><Alert variant="destructive">{overviewQuery.error.message}</Alert></div>
             : (
-              <div className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
-                {summaryCards.map(([label, value]) => (
-                  <section key={label} className="rounded-md border border-border p-4">
-                    <h2 className="text-sm text-muted-foreground">{label}</h2>
-                    <p className="mt-2 text-2xl font-semibold">{value ?? 0}</p>
-                  </section>
-                ))}
-              </div>
+              <StatGrid className="p-4 lg:grid-cols-4">
+                {summaryCards.map(([label, value]) => <StatCard key={label} label={label} value={value ?? 0} />)}
+              </StatGrid>
             )}
       </DirectorySurface>
 
@@ -142,7 +139,7 @@ function ActivitySurface({ title, items, loading, error }: {
 }) {
   return (
     <DirectorySurface title={title}>
-      {loading ? <p className="p-5" role="status">Loading {title.toLowerCase()}…</p>
+      {loading ? <LoadingState rows={3}>Loading {title.toLowerCase()}…</LoadingState>
         : error ? <div className="p-5"><Alert variant="destructive">{error.message}</Alert></div>
           : items.length ? (
             <DirectoryRows

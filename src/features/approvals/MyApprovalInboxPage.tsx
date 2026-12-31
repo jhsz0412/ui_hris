@@ -127,7 +127,7 @@ function RequestDetails({ row, onClose }: { row: InboxTask; onClose: () => void 
       </dl>
       {progress.isBlocked && <Alert>This request is pending because a required approver is unavailable.</Alert>}
       <section aria-label="Approval progress">
-        <h3 className="mb-2 font-medium">Approval progress</h3>
+        <h3 className="text-base mb-2 font-medium">Approval progress</h3>
         <ol className="space-y-2">
           {progress.levels.map(level => <li key={level.levelNumber} className="rounded-lg border border-border p-3 text-sm">
             <div className="flex flex-wrap justify-between gap-2">
@@ -145,7 +145,7 @@ function RequestDetails({ row, onClose }: { row: InboxTask; onClose: () => void 
         </ol>
       </section>
       <section aria-label="Your tasks" className="space-y-2">
-        <h3 className="font-medium">Your tasks</h3>
+        <h3 className="text-base font-medium">Your tasks</h3>
         {data.myTasks.map(task => {
           const level = progress.levels.find(item => item.tasks.some(entry => entry.taskId === task.id))
           return <div key={task.id} className="space-y-1 text-sm">
@@ -162,7 +162,7 @@ function RequestDetails({ row, onClose }: { row: InboxTask; onClose: () => void 
         })}
       </section>
       <section aria-label="Audit timeline" className="space-y-2">
-        <h3 className="font-medium">Audit timeline</h3>
+        <h3 className="text-base font-medium">Audit timeline</h3>
         {data.timeline.length ? <ol className="divide-y divide-border text-sm">
           {data.timeline.map(event => <li key={event.id} className="flex flex-wrap justify-between gap-2 py-2">
             <span>{eventLabels[event.eventType] ?? event.eventType}{event.levelNumber && " · Level " + event.levelNumber}</span>

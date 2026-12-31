@@ -68,7 +68,7 @@ function Workspace({ company }: { company: string }) {
     <DirectorySurface title="Eligible plans">
       {eligible.length ? <ul className="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-3">
         {eligible.map(row => <li key={row.plan.id} className="rounded-lg border border-border p-3">
-          <h3 className="font-medium">{row.plan.definition.name}</h3>
+          <h3 className="text-base font-medium">{row.plan.definition.name}</h3>
           {row.plan.definition.description && <p className="text-sm text-muted-foreground">{row.plan.definition.description}</p>}
           {row.eligibility.earliestCoverageDate && <p className="text-sm">Coverage from {row.eligibility.earliestCoverageDate}</p>}
         </li>)}

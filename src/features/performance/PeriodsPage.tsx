@@ -153,7 +153,7 @@ function PeriodDetails({ company, period, manage, choose }: { company: string; p
     <DeadlineSummary deadlines={period.deadlines} />
     {manage && <div className="flex flex-wrap gap-2">{actions.map(action =>
       <Button key={action} variant="outline" onClick={() => choose(action)}>{actionNames[action]}</Button>)}</div>}
-    <h3 className="font-medium">Period history</h3>
+    <h3 className="text-base font-medium">Period history</h3>
     {history.error ? <ErrorState className="p-4" message={history.error.message} onRetry={() => void history.refetch()} />
       : history.data ? <PerformanceHistory events={history.data} /> : <LoadingState className="p-0">Loading history…</LoadingState>}
   </div>

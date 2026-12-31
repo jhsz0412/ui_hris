@@ -70,14 +70,14 @@ function Details({ company, id, canWrite, canCancel, close, onEdit, onCopy }: {
         {progress.data && <LeaveApprovalLevels progress={progress.data} />}
         {confirmedCancellation && <Alert>Approval was cancelled. Leave will update the application and balance when it receives the outcome.</Alert>}
         {detail.originalApplicationId && <p className="text-sm text-muted-foreground">Copied from a previous application.</p>}
-        <section aria-label="Reason"><h3 className="font-medium">Reason</h3><p className="whitespace-pre-wrap break-words">{detail.reason}</p></section>
-        <section aria-label="Daily calculation"><h3 className="font-medium">Daily calculation</h3>
+        <section aria-label="Reason"><h3 className="text-base font-medium">Reason</h3><p className="whitespace-pre-wrap break-words">{detail.reason}</p></section>
+        <section aria-label="Daily calculation"><h3 className="text-base font-medium">Daily calculation</h3>
           <ul className="text-sm">{detail.days.map(day => <li key={day.date}>{day.date} · {dayPortionLabel[day.portion]} · {day.days}
             <LeaveCoveredTimes day={day} />
           </li>)}</ul>
         </section>
         <section aria-label="Attachments" className="space-y-2">
-          <h3 className="font-medium">Attachments</h3>
+          <h3 className="text-base font-medium">Attachments</h3>
           {detail.attachments.length ? <ul className="space-y-2">{detail.attachments.map(file => <li key={file.id} className="flex flex-wrap items-center gap-2">
             <Button type="button" variant="outline" size="sm" disabled={busy} onClick={() => { void act(() => download(file)) }}>{file.fileName}</Button>
             {draft && <Button type="button" variant="ghost" size="sm" disabled={busy} aria-label={`Remove ${file.fileName}`}
@@ -175,7 +175,7 @@ function CompanyLeave({ company, generation, canWrite, canCancel, canReadBalance
     {!!options.data?.applicablePolicies?.length && <DirectorySurface title="Applicable leave policies">
       <ul className="divide-y divide-border">
         {options.data.applicablePolicies.map(policy => <li key={policy.id} className="space-y-1 p-4 text-sm">
-          <h3 className="font-semibold">{policy.name}</h3>
+          <h3 className="text-base font-semibold">{policy.name}</h3>
           {policy.description && <p>{policy.description}</p>}
           <p className="text-muted-foreground">{policy.isPaid ? "Paid" : "Unpaid"} · {[
             policy.settings.allowFullDay && "Full day", policy.settings.allowHalfDay && "Half day", policy.settings.allowHourly && "Hourly",
