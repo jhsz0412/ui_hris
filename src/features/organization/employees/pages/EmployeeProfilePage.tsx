@@ -31,6 +31,7 @@ import EmployeeSourceRecordTabs from "@/features/organization/employees/componen
 import { PerformanceHistoryPanel } from "@/features/performance/PerformanceHistoryPanel"
 import { EmployeeBenefitHistory } from "@/features/benefits/EmployeeBenefitHistory"
 import { EmployeeOvertimeHistory } from "@/features/overtime/EmployeeOvertimeHistory"
+import { EmployeeAttendanceHistory } from "@/features/timekeeping/EmployeeAttendanceHistory"
 import EmploymentTab from "@/features/organization/employees/components/profile/EmploymentTab"
 import FamilyTab from "@/features/organization/employees/components/profile/FamilyTab"
 import OverviewTab from "@/features/organization/employees/components/profile/OverviewTab"
@@ -71,6 +72,7 @@ const ALL_TABS: { id: ProfileTab; label: string; gate?: string }[] = [
   { id: "performance", label: "Performance", gate: "performance.history.read" },
   { id: "benefits", label: "Benefits", gate: "benefits.employees.read" },
   { id: "overtime", label: "Overtime", gate: "overtime.history.read" },
+  { id: "attendance", label: "Attendance", gate: "timekeeping.applications.read" },
   { id: "relations", label: "Relations", gate: "employee-relations.history.read" },
 ]
 
@@ -91,6 +93,7 @@ export default function EmployeeProfilePage() {
   const canReadPerformance = usePermission("performance.history.read")
   const canReadBenefits = usePermission("benefits.employees.read")
   const canReadOvertime = usePermission("overtime.history.read")
+  const canReadAttendance = usePermission("timekeeping.applications.read")
   const canReadRelations = usePermission("employee-relations.history.read")
   const canReadOnboarding = usePermission("onboarding.employees.read")
   const companyIds = useCompanyIds()
@@ -115,11 +118,12 @@ export default function EmployeeProfilePage() {
       if (tab.gate === "performance.history.read") return canReadPerformance && sourceCompanyId !== null
       if (tab.gate === "benefits.employees.read") return canReadBenefits && sourceCompanyId !== null
       if (tab.gate === "overtime.history.read") return canReadOvertime && sourceCompanyId !== null
+      if (tab.gate === "timekeeping.applications.read") return canReadAttendance && sourceCompanyId !== null
       if (tab.gate === "employee-relations.history.read") return canReadRelations
       return true
     }),
     [effectivePrivate, effectiveDocuments, canReadContracts, canReadMovements, canReadRelations, canReadPerformance, canReadBenefits,
-      canReadOvertime, sourceCompanyId],
+      canReadOvertime, canReadAttendance, sourceCompanyId],
   )
 
   const requestedTab = searchParams.get("tab") as ProfileTab | null
@@ -439,6 +443,9 @@ export default function EmployeeProfilePage() {
       )}
       {activeTab === "overtime" && canReadOvertime && sourceCompanyId && (
         <EmployeeOvertimeHistory company={sourceCompanyId} employee={employee.id} documents={effectiveDocuments} />
+      )}
+      {activeTab === "attendance" && canReadAttendance && sourceCompanyId && (
+        <EmployeeAttendanceHistory company={sourceCompanyId} employee={employee.id} />
       )}
 
       {activeTab === "relations" && canReadRelations && (

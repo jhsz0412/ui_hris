@@ -1,6 +1,6 @@
 import { FormField } from "@/components/ui/form-field"
 import { useState, type FormEvent } from "react"
-import { Link } from "react-router-dom"
+import { Link, useSearchParams } from "react-router-dom"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Alert } from "@/components/ui/alert"
@@ -219,8 +219,10 @@ function Workspace({ company, mine, write, review, overview }: {
   company: string; mine: boolean; write: boolean; review: boolean; overview: boolean
 }) {
   const client = useQueryClient()
-  const [filter, setFilter] = useState({ type: "", status: "", employeeId: "", departmentId: "", from: "", to: "", offset: "0" })
-  const [opened, setOpened] = useState<string>()
+  const [url] = useSearchParams()
+  const [filter, setFilter] = useState(() => ({ type: "", status: "", employeeId: mine ? "" : url.get("employee") ?? "",
+    departmentId: "", from: "", to: "", offset: "0" }))
+  const [opened, setOpened] = useState<string | undefined>(() => mine ? undefined : url.get("record") ?? undefined)
   const [editing, setEditing] = useState<true | AttendanceView>()
   const [showCto, setShowCto] = useState(false)
   const [showCalendar, setShowCalendar] = useState(overview)

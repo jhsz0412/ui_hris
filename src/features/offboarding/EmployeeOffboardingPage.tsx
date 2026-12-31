@@ -17,6 +17,7 @@ import { DirectoryRows, DirectorySurface } from "@/components/directory/Director
 import { useAccount, usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { EmployeeOvertimeHistory } from "@/features/overtime/EmployeeOvertimeHistory"
+import { EmployeeAttendanceHistory } from "@/features/timekeeping/EmployeeAttendanceHistory"
 import ClearanceChecklist from "./ClearanceChecklist"
 import ExitInterviewPanel from "./ExitInterviewPanel"
 import OffboardingLifecycle from "./OffboardingLifecycle"
@@ -131,6 +132,7 @@ function CaseDetails({ item, company, manage, canAct, employeeId, changed }: {
   const manpower = usePermission("recruitment.manpower.read")
   const performance = usePermission("performance.evaluations.read")
   const overtime = usePermission("overtime.history.read")
+  const attendance = usePermission("timekeeping.applications.read")
   function printSummary() {
     const cleanup = () => document.body.classList.remove("offboarding-printing")
     document.body.classList.add("offboarding-printing")
@@ -162,6 +164,7 @@ function CaseDetails({ item, company, manage, canAct, employeeId, changed }: {
       {onboarding && <Link className="ml-1 underline" to={"/onboarding/employees?employee=" + item.employeeId}>Review in Onboarding</Link>}
     </Alert>}
     {overtime && <EmployeeOvertimeHistory company={company} employee={item.employeeId} condensed />}
+    {attendance && <EmployeeAttendanceHistory company={company} employee={item.employeeId} condensed />}
     <OffboardingLifecycle record={item} company={company} manage={manage} changed={changed} />
     <ClearanceChecklist record={item} company={company} manage={manage} canAct={canAct}
       employeeId={employeeId} changed={changed} />

@@ -63,6 +63,8 @@ export const attendanceApplications = {
   },
   details: (company: string, id: string, mine: boolean, signal: AbortSignal) =>
     apiRequest<AttendanceView>(`${root}/${id}?${viewQuery(mine)}`, read(company, signal)),
+  employeeHistory: (company: string, employee: string, signal: AbortSignal) =>
+    apiRequest<{ outstandingCount: number; applications: AttendanceRow[] }>(`${root}/employees/${employee}`, read(company, signal)),
   evidence: (company: string, employee: string, signal: AbortSignal) =>
     apiRequest<AttendanceEvidence[]>(`${root}/evidence?` + new URLSearchParams({ employeeId: employee }), read(company, signal)),
   context: (company: string, employee: string, workDate: string, signal: AbortSignal) =>
