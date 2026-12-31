@@ -4,34 +4,97 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import Dialog from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
-import { patternsApi, type Pattern, type PatternPreview } from "./scheduling-api"
+import { patternsApi, type Pattern, type PatternDay, type PatternPreview } from "./scheduling-api"
 import { useSchedulingCompany } from "./use-scheduling-company"
 
-function Editor({ company, pattern, close, saved }: { company: string; pattern?: Pattern; close: () => void; saved: () => void }) {
+type LineState = {
+  choice: string
+  lineName: string
+  location: string
+  overrideEnabled: boolean
+  startTime: string
+  endTime: string
+  endDayOffset: number
+}
+const emptyLine: LineState = {
+  choice: "", lineName: "", location: "", overrideEnabled: false, startTime: "09:00", endTime: "17:00", endDayOffset: 0,
+}
+const asTime = (value: string) => value.length === 5 ? value + ":00" : value
+const optionLabel = (value: string) => value.slice(0, 5)
+
+function lineFromDay(day: PatternDay): LineState {
+  return {
+    choice: day.isRest ? "rest" : day.shiftRevisionId ?? "",
+    lineName: day.lineName ?? "",
+    location: day.location ?? "",
+    overrideEnabled: !day.isRest && (day.startTimeOverride != null || day.endTimeOverride != null),
+    startTime: day.startTimeOverride ? optionLabel(day.startTimeOverride) : "09:00",
+    endTime: day.endTimeOverride ? optionLabel(day.endTimeOverride) : "17:00",
+    endDayOffset: day.endDayOffsetOverride ?? 0,
+  }
+}
+
+function lineSummary(day: PatternDay) {
+  const label = day.isRest ? (day.lineName || "Rest day") : (day.lineName || "Shift")
+  const location = day.location ? ` · ${day.location}` : ""
+  const override = !day.isRest && day.startTimeOverride && day.endTimeOverride
+    ? ` · Override ${optionLabel(day.startTimeOverride)} to ${optionLabel(day.endTimeOverride)}${day.endDayOffsetOverride === 1 ? " next day" : ""}`
+    : ""
+  return `Day ${day.dayNumber}: ${label}${location}${override}`
+}
+
+export function PatternEditor({ company, pattern, close, saved }: { company: string; pattern?: Pattern; close: () => void; saved: () => void }) {
   const [code, setCode] = useState(pattern?.code ?? "")
   const [name, setName] = useState(pattern?.name ?? "")
+  const [description, setDescription] = useState(pattern?.description ?? "")
   const [kind, setKind] = useState(pattern?.kind ?? 1)
   const [length, setLength] = useState(pattern?.cycleLength ?? 7)
   const [active, setActive] = useState(pattern?.isActive ?? true)
-  const [days, setDays] = useState<Record<number, string>>(() =>
-    Object.fromEntries(pattern?.days.map(day => [day.dayNumber, day.isRest ? "rest" : day.shiftRevisionId ?? ""]) ?? []))
+  const [lines, setLines] = useState<Record<number, LineState>>(() =>
+    Object.fromEntries(pattern?.days.map(day => [day.dayNumber, lineFromDay(day)]) ?? []))
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const choices = useQuery({ queryKey: ["scheduling", company, "pattern-shifts"], retry: false,
     queryFn: ({ signal }) => patternsApi.shifts(company, signal) })
+
+  function updateLine(day: number, patch: Partial<LineState>) {
+    setLines(current => ({ ...current, [day]: { ...(current[day] ?? emptyLine), ...patch } }))
+  }
+  function chooseLine(day: number, value: string) {
+    setLines(current => {
+      const previous = current[day] ?? emptyLine
+      const shift = choices.data?.find(item => item.revisionId === value)
+      const allowed = value !== "rest" && (!shift || (shift.schedulingMode === 1 && shift.shiftType !== 4))
+      return { ...current, [day]: { ...previous, choice: value, overrideEnabled: allowed ? previous.overrideEnabled : false } }
+    })
+  }
   async function save(event: FormEvent) {
     event.preventDefault()
     setBusy(true)
     setError("")
     try {
-      await patternsApi.save(company, { code, name, kind, cycleLength: length, isActive: active, rowVersion: pattern?.rowVersion,
-        days: Array.from({ length }, (_, i) => ({ dayNumber: i + 1, isRest: days[i + 1] === "rest",
-          shiftRevisionId: !days[i + 1] || days[i + 1] === "rest" ? null : days[i + 1] })) }, pattern?.id)
+      await patternsApi.save(company, {
+        code, name, description, kind, cycleLength: length, isActive: active, rowVersion: pattern?.rowVersion,
+        days: Array.from({ length }, (_, i) => {
+          const dayNumber = i + 1
+          const line = lines[dayNumber] ?? emptyLine
+          const isRest = line.choice === "rest"
+          const hasOverride = !isRest && line.choice !== "" && line.overrideEnabled
+          return {
+            dayNumber, isRest, shiftRevisionId: !line.choice || isRest ? null : line.choice,
+            lineName: line.lineName.trim() || null, location: line.location.trim() || null,
+            startTimeOverride: hasOverride ? asTime(line.startTime) : null,
+            endTimeOverride: hasOverride ? asTime(line.endTime) : null,
+            endDayOffsetOverride: hasOverride ? line.endDayOffset : null,
+          }
+        }),
+      }, pattern?.id)
       saved()
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to save schedule pattern.") }
     finally { setBusy(false) }
@@ -41,26 +104,66 @@ function Editor({ company, pattern, close, saved }: { company: string; pattern?:
       {error && <Alert variant="destructive">{error}</Alert>}
       {choices.error && <Alert variant="destructive">{choices.error.message}</Alert>}
       <fieldset className="space-y-4" disabled={busy}>
-        <div className="grid gap-3 sm:grid-cols-2">
-          <label>Code<Input required maxLength={30} value={code} onChange={event => setCode(event.target.value)} /></label>
-          <label>Name<Input required maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>
-          <label>Pattern type<Select value={kind} onChange={event => { setKind(Number(event.target.value)); if (event.target.value === "1") setLength(7) }}>
-            <option value={1}>Weekly</option><option value={2}>Rotating</option></Select></label>
-          <label>Cycle days<Input type="number" min={1} max={56} required disabled={kind === 1} value={length} onChange={event => setLength(Number(event.target.value))} /></label>
-          <label>Status<Select value={active ? "active" : "inactive"} onChange={event => setActive(event.target.value === "active")}>
-            <option value="active">Active</option><option value="inactive">Inactive</option></Select></label>
-        </div>
-        <div className="grid gap-3 sm:grid-cols-2">
-          {Array.from({ length: Math.max(0, Math.min(56, length)) }, (_, i) => i + 1).map(day =>
-            <label key={day}>Day {day}<SearchableSelect required value={days[day] ?? ""}
-              onValueChange={nextValue => setDays(current => ({ ...current, [day]: nextValue }))} aria-label="Day"
-              placeholder="Choose shift or rest"
-              options={[
-                { value: "rest", label: "Rest day" },
-                ...(days[day] && days[day] !== "rest" && !choices.data?.some(shift => shift.revisionId === days[day]) ? [{ value: days[day], label: "Keep previous shift revision" }] : []),
-                ...(choices.data?.map(shift => ({ value: shift.revisionId, label: `${shift.code} · ${shift.name}` })) ?? []),
-              ]} /></label>)}
-        </div>
+        <section className="space-y-3" aria-label="Pattern details">
+          <h3 className="text-sm font-semibold text-foreground">Pattern details</h3>
+          <div className="grid gap-3 sm:grid-cols-2">
+            <label>Code<Input required maxLength={30} value={code} onChange={event => setCode(event.target.value)} /></label>
+            <label>Name<Input required maxLength={100} value={name} onChange={event => setName(event.target.value)} /></label>
+            <label>Pattern type<Select value={kind} onChange={event => { setKind(Number(event.target.value)); if (event.target.value === "1") setLength(7) }}>
+              <option value={1}>Weekly</option><option value={2}>Rotating</option></Select></label>
+            <label>Cycle days<Input type="number" min={1} max={56} required disabled={kind === 1} value={length} onChange={event => setLength(Number(event.target.value))} /></label>
+            <label>Status<Select value={active ? "active" : "inactive"} onChange={event => setActive(event.target.value === "active")}>
+              <option value="active">Active</option><option value="inactive">Inactive</option></Select></label>
+            <label className="sm:col-span-2">Description<Input maxLength={500} value={description} placeholder="Optional pattern notes"
+              onChange={event => setDescription(event.target.value)} /></label>
+          </div>
+        </section>
+        <section className="space-y-3" aria-label="Cycle lines">
+          <h3 className="text-sm font-semibold text-foreground">Cycle lines</h3>
+          <p className="text-xs text-muted-foreground">
+            Give each day an optional line name and location. Fixed non-split shifts can use a day-specific time override.
+          </p>
+          <div className="grid gap-3 md:grid-cols-2">
+            {Array.from({ length: Math.max(0, Math.min(56, length)) }, (_, i) => i + 1).map(day => {
+              const line = lines[day] ?? emptyLine
+              const isRest = line.choice === "rest"
+              const shift = choices.data?.find(item => item.revisionId === line.choice)
+              const overrideAllowed = !shift || (shift.schedulingMode === 1 && shift.shiftType !== 4)
+              return <fieldset key={day} className="min-w-0 space-y-3 rounded-lg border border-border p-3">
+                <legend className="px-1 text-sm font-semibold text-foreground">Day {day}</legend>
+                <label>Shift or rest<SearchableSelect required value={line.choice}
+                  onValueChange={nextValue => chooseLine(day, nextValue)} aria-label="Shift or rest"
+                  placeholder="Choose shift or rest"
+                  options={[
+                    { value: "rest", label: "Rest day" },
+                    ...(line.choice && line.choice !== "rest" && !choices.data?.some(shiftRow => shiftRow.revisionId === line.choice) ? [{ value: line.choice, label: "Keep previous shift revision" }] : []),
+                    ...(choices.data?.map(shiftRow => ({ value: shiftRow.revisionId, label: `${shiftRow.code} · ${shiftRow.name}` })) ?? []),
+                  ]} /></label>
+                <div className="grid gap-2 sm:grid-cols-2">
+                  <label>Line name<Input maxLength={100} value={line.lineName} placeholder="Optional line name"
+                    onChange={event => updateLine(day, { lineName: event.target.value })} /></label>
+                  <label>Location<Input maxLength={200} value={line.location} placeholder="Optional location"
+                    onChange={event => updateLine(day, { location: event.target.value })} /></label>
+                </div>
+                {!isRest && <div className="space-y-2">
+                  <label className="flex items-center gap-2 text-sm">
+                    <Checkbox checked={line.overrideEnabled} disabled={!overrideAllowed}
+                      onChange={event => updateLine(day, { overrideEnabled: event.target.checked })} />
+                    Override shift time</label>
+                  {!overrideAllowed && <p className="text-xs text-muted-foreground">Time overrides apply only to fixed non-split shifts.</p>}
+                  {line.overrideEnabled && overrideAllowed && <div className="grid gap-2 sm:grid-cols-3">
+                    <label>Start time<Input type="time" required value={line.startTime}
+                      onChange={event => updateLine(day, { startTime: event.target.value })} /></label>
+                    <label>End time<Input type="time" required value={line.endTime}
+                      onChange={event => updateLine(day, { endTime: event.target.value })} /></label>
+                    <label>End day<Select value={line.endDayOffset} onChange={event => updateLine(day, { endDayOffset: Number(event.target.value) })}>
+                      <option value={0}>Same day</option><option value={1}>Next day</option></Select></label>
+                  </div>}
+                </div>}
+              </fieldset>
+            })}
+          </div>
+        </section>
       </fieldset>
       <div className="flex justify-end gap-2"><Button type="button" variant="outline" onClick={close} disabled={busy}>Cancel</Button>
         <Button type="submit" disabled={busy}>Save pattern</Button></div>
@@ -68,7 +171,7 @@ function Editor({ company, pattern, close, saved }: { company: string; pattern?:
   </Dialog>
 }
 
-function Preview({ company, pattern, close }: { company: string; pattern: Pattern; close: () => void }) {
+export function PatternPreview({ company, pattern, close }: { company: string; pattern: Pattern; close: () => void }) {
   const [rows, setRows] = useState<PatternPreview[]>([])
   const [error, setError] = useState("")
   const [busy, setBusy] = useState(false)
@@ -85,7 +188,8 @@ function Preview({ company, pattern, close }: { company: string; pattern: Patter
   return <Dialog title={pattern.name} size="lg" onClose={close}>
     <div className="space-y-4">
       <p>{pattern.code} · Version {pattern.version} · {pattern.cycleLength} days</p>
-      <p className="text-sm">{pattern.days.map(day => "Day " + day.dayNumber + (day.isRest ? " rest" : " shift")).join(" · ")}</p>
+      {pattern.description && <p className="text-sm text-muted-foreground">{pattern.description}</p>}
+      <ul className="space-y-1 text-sm">{pattern.days.map(day => <li key={day.dayNumber}>{lineSummary(day)}</li>)}</ul>
       <form className="grid gap-2 sm:grid-cols-3" onSubmit={submit}>
         <label>Cycle day one<Input required type="date" name="anchor" /></label>
         <label>From<Input required type="date" name="from" /></label>
@@ -96,9 +200,10 @@ function Preview({ company, pattern, close }: { company: string; pattern: Patter
       {rows.length > 0 && <DirectoryRows rows={rows.map(row => ({ ...row, id: row.workDate }))} label="Pattern preview" columns={[
         { key: "date", label: "Work date", primary: true, cell: row => row.workDate },
         { key: "day", label: "Cycle day", cell: row => row.cycleDay },
-        { key: "shift", label: "Shift", cell: row => row.isRest ? "Rest day" : row.shiftName },
+        { key: "shift", label: "Shift", cell: row => row.isRest ? (row.lineName || "Rest day") : row.shiftName },
+        { key: "location", label: "Location", cell: row => row.location ?? "" },
         { key: "minutes", label: "Expected minutes", cell: row => row.shift?.expectedMinutes ?? 0 },
-        { key: "time", label: "Local interval", cell: row => row.shift ? row.shift.interval.start + " to " + row.shift.interval.end : "" },
+        { key: "time", label: "Local interval", cell: row => row.shift ? row.shift.interval.start + " to " + row.shift.interval.end + (row.isTimeOverridden ? " (override)" : "") : "" },
       ]} />}
     </div>
   </Dialog>
@@ -124,9 +229,9 @@ function CompanyPatterns({ company, write }: { company: string; write: boolean }
           </div> },
         ]} />}
     </DirectorySurface>
-    {editor && <Editor company={company} pattern={editor === "new" ? undefined : editor} close={() => setEditor(undefined)}
+    {editor && <PatternEditor company={company} pattern={editor === "new" ? undefined : editor} close={() => setEditor(undefined)}
       saved={() => { setEditor(undefined); void client.invalidateQueries({ queryKey: key }) }} />}
-    {preview && <Preview company={company} pattern={preview} close={() => setPreview(undefined)} />}
+    {preview && <PatternPreview company={company} pattern={preview} close={() => setPreview(undefined)} />}
   </>
 }
 

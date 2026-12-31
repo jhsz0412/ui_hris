@@ -63,10 +63,20 @@ export const schedulingApi = {
     apiRequest<ResolvedShift>(root + "/" + id + "/preview?" + new URLSearchParams({ workDate }), schedulingRead(companyId)),
 }
 
-export type PatternDay = { dayNumber: number; shiftRevisionId: string | null; isRest: boolean }
-export type PatternInput = { code: string; name: string; kind: number; cycleLength: number; isActive: boolean; days: PatternDay[]; rowVersion?: string }
-export type Pattern = PatternInput & { id: string; revisionId: string; version: number }
-export type PatternPreview = { workDate: string; cycleDay: number; isRest: boolean; shiftName?: string; shift?: ResolvedShift }
+export type PatternDay = {
+  dayNumber: number; shiftRevisionId: string | null; isRest: boolean
+  lineName?: string | null; location?: string | null
+  startTimeOverride?: string | null; endTimeOverride?: string | null; endDayOffsetOverride?: number | null
+}
+export type PatternInput = {
+  code: string; name: string; description?: string; kind: number; cycleLength: number; isActive: boolean
+  days: PatternDay[]; rowVersion?: string
+}
+export type Pattern = Omit<PatternInput, "description"> & { id: string; revisionId: string; version: number; description: string }
+export type PatternPreview = {
+  workDate: string; cycleDay: number; isRest: boolean; shiftName?: string; shift?: ResolvedShift
+  lineName?: string | null; location?: string | null; isTimeOverridden?: boolean
+}
 const patternsRoot = "/api/scheduling/patterns"
 
 export const patternsApi = {
