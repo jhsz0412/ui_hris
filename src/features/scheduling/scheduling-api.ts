@@ -9,17 +9,30 @@ export type FlexibleSettingsInput = {
   requiredNetMinutes: number; earliestTimeIn: string; latestTimeIn: string; latestTimeOut: string
   breakRule: number; coreStart?: string | null; coreEnd?: string | null
 }
+export type OvertimeSettingsInput = {
+  maximumApplicationMinutes: number | null; maximumUnpaidBreakMinutes: number | null
+  maximumDailyMinutes: number | null; minimumDailyMinutes: number | null
+  minimumApplicationMinutes: number | null; allowBeforeShift: boolean | null
+  allowAfterShift: boolean | null; autoBreakThresholdMinutes: number | null
+  autoBreakDeductionMinutes: number | null
+}
+export type NightDifferentialInput = {
+  kind: number; enabled: boolean; startDayOffset: number; startTime: string
+  endDayOffset: number; endTime: string
+}
 export type ShiftInput = {
   code: string; name: string; startTime: string; endTime: string; endDayOffset: number
   isActive: boolean; breaks: BreakInput[]; rowVersion?: string
   description?: string; shiftType?: number; segments?: ShiftSegmentInput[]
   schedulingMode?: number; gracePeriod?: GracePeriodInput; flexible?: FlexibleSettingsInput
+  overtime?: OvertimeSettingsInput; nightDifferential?: NightDifferentialInput[]
 }
 export type Shift = ShiftInput & {
   id: string; revisionId: string; version: number; description: string; shiftType: number
   grossMinutes: number; breakMinutes: number; unpaidBreakMinutes: number; expectedMinutes: number
   segments: ShiftSegmentInput[]; schedulingMode: number; gracePeriod: GracePeriodInput
-  flexible?: FlexibleSettingsInput | null
+  flexible?: FlexibleSettingsInput | null; overtime?: OvertimeSettingsInput | null
+  nightDifferential?: NightDifferentialInput[] | null
 }
 type Interval = { start: string; end: string }
 export type ResolvedBreak = { interval: Interval; isPaid: boolean; isSegmentGap?: boolean }
@@ -30,10 +43,13 @@ export type FlexibleWindowPreview = {
   earliestTimeIn: string; latestTimeIn: string; latestTimeOut: string
   coreStart?: string | null; coreEnd?: string | null; requiredNetMinutes: number; breakRule: number
 }
+export type ResolvedNightDifferentialWindow = { kind: number; interval: Interval }
 export type ResolvedShift = {
   workDate?: string; interval: Interval; unpaidBreaks: Interval[]; breaks?: ResolvedBreak[]
   expectedMinutes: number; timeZoneId: string; schedulingMode?: number
   gracePeriod?: GracePeriodPreview; flexible?: FlexibleWindowPreview | null
+  overtime?: OvertimeSettingsInput | null
+  nightDifferentialWindows?: ResolvedNightDifferentialWindow[]
 }
 
 const root = "/api/scheduling/shifts"

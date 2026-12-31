@@ -45,6 +45,41 @@ it("submits a split shift with working segments and duration preview", async () 
   }), undefined))
 })
 
+it("submits overtime overrides and enabled night differential windows", async () => {
+  const save = vi.spyOn(schedulingApi, "saveShift").mockRejectedValue(new Error("Example error"))
+  render(<ShiftEditor company="company-a" close={vi.fn()} saved={vi.fn()} />)
+  expect(screen.queryByLabelText("Early start time")).toBeNull()
+  fireEvent.change(screen.getByLabelText("Code"), { target: { value: "OTNIGHT" } })
+  fireEvent.change(screen.getByLabelText("Name"), { target: { value: "Overtime night shift" } })
+  fireEvent.change(screen.getByLabelText("Maximum application minutes"), { target: { value: "45" } })
+  fireEvent.change(screen.getByLabelText("Maximum unpaid break minutes"), { target: { value: "0" } })
+  fireEvent.change(screen.getByLabelText("Maximum daily overtime minutes"), { target: { value: "60" } })
+  fireEvent.change(screen.getByLabelText("Minimum daily overtime minutes"), { target: { value: "0" } })
+  fireEvent.change(screen.getByLabelText("Minimum application overtime minutes"), { target: { value: "30" } })
+  fireEvent.change(screen.getByLabelText("Overtime before shift"), { target: { value: "false" } })
+  fireEvent.change(screen.getByLabelText("Overtime after shift"), { target: { value: "true" } })
+  fireEvent.change(screen.getByLabelText("Auto break threshold minutes"), { target: { value: "120" } })
+  fireEvent.change(screen.getByLabelText("Auto break deduction minutes"), { target: { value: "20" } })
+  fireEvent.click(screen.getByLabelText("Enable early night differential"))
+  fireEvent.change(screen.getByLabelText("Early start time"), { target: { value: "22:30" } })
+  fireEvent.change(screen.getByLabelText("Early end time"), { target: { value: "01:00" } })
+  fireEvent.click(screen.getByLabelText("Enable late night differential"))
+  fireEvent.change(screen.getByLabelText("Late start time"), { target: { value: "01:00" } })
+  fireEvent.change(screen.getByLabelText("Late end time"), { target: { value: "03:00" } })
+  fireEvent.click(screen.getByRole("button", { name: "Save shift" }))
+  await waitFor(() => expect(save).toHaveBeenCalledWith("company-a", expect.objectContaining({
+    overtime: {
+      maximumApplicationMinutes: 45, maximumUnpaidBreakMinutes: 0, maximumDailyMinutes: 60,
+      minimumDailyMinutes: 0, minimumApplicationMinutes: 30, allowBeforeShift: false, allowAfterShift: true,
+      autoBreakThresholdMinutes: 120, autoBreakDeductionMinutes: 20,
+    },
+    nightDifferential: [
+      { kind: 1, enabled: true, startDayOffset: 0, startTime: "22:30:00", endDayOffset: 1, endTime: "01:00:00" },
+      { kind: 2, enabled: true, startDayOffset: 1, startTime: "01:00:00", endDayOffset: 1, endTime: "03:00:00" },
+    ],
+  }), undefined))
+})
+
 it("submits flexible core scheduling and grace period settings", async () => {
   const save = vi.spyOn(schedulingApi, "saveShift").mockRejectedValue(new Error("Example error"))
   render(<ShiftEditor company="company-a" close={vi.fn()} saved={vi.fn()} />)

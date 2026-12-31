@@ -10,8 +10,8 @@ import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import {
-  schedulingApi, type FlexibleSettingsInput, type GracePeriodInput, type ResolvedShift, type Shift,
-  type ShiftInput, type ShiftSegmentInput,
+  schedulingApi, type FlexibleSettingsInput, type GracePeriodInput, type NightDifferentialInput,
+  type OvertimeSettingsInput, type ResolvedShift, type Shift, type ShiftInput, type ShiftSegmentInput,
 } from "./scheduling-api"
 import { useSchedulingCompany } from "./use-scheduling-company"
 
@@ -40,6 +40,45 @@ const defaultGrace: GracePeriodInput = {
 const defaultFlexible: FlexibleSettingsInput = {
   requiredNetMinutes: 480, earliestTimeIn: "07:00", latestTimeIn: "10:00", latestTimeOut: "19:00",
   breakRule: 1, coreStart: null, coreEnd: null,
+}
+const defaultOvertime: OvertimeSettingsInput = {
+  maximumApplicationMinutes: null, maximumUnpaidBreakMinutes: null, maximumDailyMinutes: null,
+  minimumDailyMinutes: null, minimumApplicationMinutes: null, allowBeforeShift: null,
+  allowAfterShift: null, autoBreakThresholdMinutes: null, autoBreakDeductionMinutes: null,
+}
+const defaultNightDifferential: NightDifferentialInput[] = [
+  { kind: 1, enabled: false, startDayOffset: 0, startTime: "22:00", endDayOffset: 1, endTime: "00:00" },
+  { kind: 2, enabled: false, startDayOffset: 1, startTime: "00:00", endDayOffset: 1, endTime: "02:00" },
+]
+const nightLabel = (kind: number) => kind === 1 ? "Early" : "Late"
+const dayOffsetLabel = (value: number) => value === 0 ? "Work day" : value === 1 ? "Next day" : "Day +2"
+const numberOrNull = (value: string) => value.trim() === "" ? null : Number(value)
+const numberText = (value: number | null | undefined) => value == null ? "" : String(value)
+function normalizeNightDifferential(values?: NightDifferentialInput[] | null): NightDifferentialInput[] {
+  const rows = values ?? []
+  return defaultNightDifferential.map(fallback => {
+    const stored = rows.find(item => item.kind === fallback.kind)
+    return stored ? { ...fallback, ...stored } : { ...fallback }
+  })
+}
+function hasOvertimeValues(value?: OvertimeSettingsInput | null) {
+  return !!value && Object.values(value).some(item => item !== null && item !== undefined)
+}
+function overtimeSummary(value: OvertimeSettingsInput) {
+  const parts: string[] = []
+  const addNumber = (label: string, item: number | null | undefined) => {
+    if (item != null) parts.push(`${label} ${item}m`)
+  }
+  addNumber("Max application", value.maximumApplicationMinutes)
+  addNumber("Max unpaid break", value.maximumUnpaidBreakMinutes)
+  addNumber("Max daily", value.maximumDailyMinutes)
+  addNumber("Min daily", value.minimumDailyMinutes)
+  addNumber("Min application", value.minimumApplicationMinutes)
+  addNumber("Auto break threshold", value.autoBreakThresholdMinutes)
+  addNumber("Auto break deduction", value.autoBreakDeductionMinutes)
+  if (value.allowBeforeShift != null) parts.push(`Before shift ${value.allowBeforeShift ? "allowed" : "disallowed"}`)
+  if (value.allowAfterShift != null) parts.push(`After shift ${value.allowAfterShift ? "allowed" : "disallowed"}`)
+  return parts.join(" · ")
 }
 const defaults: ShiftInput = {
   code: "", name: "", description: "", shiftType: 1, schedulingMode: 1, startTime: "09:00", endTime: "17:00",
@@ -80,8 +119,13 @@ export function ShiftEditor({ company, shift, close, saved }: {
     ...defaults, ...shift,
     gracePeriod: { ...defaultGrace, ...(shift.gracePeriod ?? {}) },
     flexible: shift.flexible ? { ...defaultFlexible, ...shift.flexible } : undefined,
+    overtime: { ...defaultOvertime, ...(shift.overtime ?? {}) },
+    nightDifferential: normalizeNightDifferential(shift.nightDifferential),
     segments: shift.segments ?? [],
-  } : { ...defaults, gracePeriod: { ...defaultGrace }, breaks: [], segments: [] }
+  } : {
+    ...defaults, gracePeriod: { ...defaultGrace }, overtime: { ...defaultOvertime },
+    nightDifferential: normalizeNightDifferential(), breaks: [], segments: [],
+  }
   const [input, setInput] = useState<ShiftInput>(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
@@ -89,6 +133,8 @@ export function ShiftEditor({ company, shift, close, saved }: {
   const segments = input.segments ?? []
   const grace = input.gracePeriod ?? defaultGrace
   const flexible = input.flexible ?? defaultFlexible
+  const overtime = input.overtime ?? defaultOvertime
+  const nightDifferential = input.nightDifferential ?? defaultNightDifferential
   const schedulingMode = input.schedulingMode ?? 1
   function update<K extends keyof ShiftInput>(key: K, value: ShiftInput[K]) {
     setInput(current => ({ ...current, [key]: value }))
@@ -98,6 +144,12 @@ export function ShiftEditor({ company, shift, close, saved }: {
   }
   function updateFlexible(patch: Partial<FlexibleSettingsInput>) {
     update("flexible", { ...flexible, ...patch })
+  }
+  function updateOvertime(patch: Partial<OvertimeSettingsInput>) {
+    update("overtime", { ...overtime, ...patch })
+  }
+  function updateNight(kind: number, patch: Partial<NightDifferentialInput>) {
+    update("nightDifferential", nightDifferential.map(row => row.kind === kind ? { ...row, ...patch } : row))
   }
   function updateSegment(index: number, patch: Partial<ShiftSegmentInput>) {
     update("segments", segments.map((row, i) => i === index ? { ...row, ...patch } : row))
@@ -158,6 +210,10 @@ export function ShiftEditor({ company, shift, close, saved }: {
           coreStart: flex.coreStart ? asTime(flex.coreStart) : null,
           coreEnd: flex.coreEnd ? asTime(flex.coreEnd) : null,
         },
+        overtime: { ...defaultOvertime, ...overtime },
+        nightDifferential: nightDifferential.filter(item => item.enabled).map(item => ({
+          ...item, startTime: asTime(item.startTime), endTime: asTime(item.endTime),
+        })),
       }
       await schedulingApi.saveShift(company, body, shift?.id)
       saved()
@@ -259,6 +315,79 @@ export function ShiftEditor({ company, shift, close, saved }: {
               onChange={event => updateGrace({ postCaptureMinutes: Number(event.target.value) })} /></label>
           </div>
         </section>
+        <section className="space-y-3" aria-label="Overtime settings">
+          <h3 className="text-sm font-semibold text-foreground">Overtime settings</h3>
+          <p className="text-xs text-muted-foreground">
+            Leave a field blank to inherit company policy. A 0 maximum or application limit allows no overtime under that limit;
+            a 0 minimum adds no shift minimum. Shift settings can only narrow company and statutory rules.
+          </p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <label>Maximum application minutes<Input type="number" min={0} max={1440} placeholder="Inherit"
+              value={numberText(overtime.maximumApplicationMinutes)}
+              onChange={event => updateOvertime({ maximumApplicationMinutes: numberOrNull(event.target.value) })} /></label>
+            <label>Maximum unpaid break minutes<Input type="number" min={0} max={1439} placeholder="Inherit"
+              value={numberText(overtime.maximumUnpaidBreakMinutes)}
+              onChange={event => updateOvertime({ maximumUnpaidBreakMinutes: numberOrNull(event.target.value) })} /></label>
+            <label>Maximum daily overtime minutes<Input type="number" min={0} max={1440} placeholder="Inherit"
+              value={numberText(overtime.maximumDailyMinutes)}
+              onChange={event => updateOvertime({ maximumDailyMinutes: numberOrNull(event.target.value) })} /></label>
+            <label>Minimum daily overtime minutes<Input type="number" min={0} max={1440} placeholder="Inherit"
+              value={numberText(overtime.minimumDailyMinutes)}
+              onChange={event => updateOvertime({ minimumDailyMinutes: numberOrNull(event.target.value) })} /></label>
+            <label>Minimum application overtime minutes<Input type="number" min={0} max={1440} placeholder="Inherit"
+              value={numberText(overtime.minimumApplicationMinutes)}
+              onChange={event => updateOvertime({ minimumApplicationMinutes: numberOrNull(event.target.value) })} /></label>
+            <label>Overtime before shift<Select
+              value={overtime.allowBeforeShift == null ? "" : String(overtime.allowBeforeShift)}
+              onChange={event => updateOvertime({ allowBeforeShift: event.target.value === "" ? null : event.target.value === "true" })}>
+              <option value="">Inherit policy</option><option value="true">Allow</option><option value="false">Disallow</option>
+            </Select></label>
+            <label>Overtime after shift<Select
+              value={overtime.allowAfterShift == null ? "" : String(overtime.allowAfterShift)}
+              onChange={event => updateOvertime({ allowAfterShift: event.target.value === "" ? null : event.target.value === "true" })}>
+              <option value="">Inherit policy</option><option value="true">Allow</option><option value="false">Disallow</option>
+            </Select></label>
+            <label>Auto break threshold minutes<Input type="number" min={0} max={1440} placeholder="Inherit"
+              value={numberText(overtime.autoBreakThresholdMinutes)}
+              onChange={event => updateOvertime({ autoBreakThresholdMinutes: numberOrNull(event.target.value) })} /></label>
+            <label>Auto break deduction minutes<Input type="number" min={0} max={1440} placeholder="Inherit"
+              value={numberText(overtime.autoBreakDeductionMinutes)}
+              onChange={event => updateOvertime({ autoBreakDeductionMinutes: numberOrNull(event.target.value) })} /></label>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Auto break requires a threshold above 0 with a smaller positive deduction; 0 or blank disables it.
+            Overtime uses the company engine and never deducts auto breaks twice.
+          </p>
+        </section>
+        <section className="space-y-3" aria-label="Night differential">
+          <h3 className="text-sm font-semibold text-foreground">Night differential</h3>
+          <p className="text-xs text-muted-foreground">
+            Configure optional early and late windows by day offset from the work date. Enabled windows cannot overlap or double count.
+            Premium calculation is not applied here.
+          </p>
+          {nightDifferential.map(window => {
+            const label = nightLabel(window.kind)
+            return <div key={window.kind} className="space-y-3 rounded-lg border border-border p-3">
+              <label className="flex items-center gap-2"><Checkbox checked={window.enabled}
+                onChange={event => updateNight(window.kind, { enabled: event.target.checked })} />
+                Enable {label.toLowerCase()} night differential</label>
+              {window.enabled && <div className="grid gap-2 sm:grid-cols-4">
+                <label>{label} start day<Select value={window.startDayOffset}
+                  onChange={event => updateNight(window.kind, { startDayOffset: Number(event.target.value) })}>
+                  {[0, 1, 2].map(offset => <option key={offset} value={offset}>{dayOffsetLabel(offset)}</option>)}
+                </Select></label>
+                <label>{label} start time<Input type="time" required value={window.startTime.slice(0, 5)}
+                  onChange={event => updateNight(window.kind, { startTime: event.target.value })} /></label>
+                <label>{label} end day<Select value={window.endDayOffset}
+                  onChange={event => updateNight(window.kind, { endDayOffset: Number(event.target.value) })}>
+                  {[0, 1, 2].map(offset => <option key={offset} value={offset}>{dayOffsetLabel(offset)}</option>)}
+                </Select></label>
+                <label>{label} end time<Input type="time" required value={window.endTime.slice(0, 5)}
+                  onChange={event => updateNight(window.kind, { endTime: event.target.value })} /></label>
+              </div>}
+            </div>
+          })}
+        </section>
         <section className="rounded-lg border border-border bg-muted/40 px-4 py-3" aria-label="Duration preview">
           <h3 className="text-sm font-semibold text-foreground">Duration preview</h3>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -319,6 +448,14 @@ function ShiftPreview({ company, shift, close }: { company: string; shift: Shift
         Flexible window {shift.flexible.earliestTimeIn.slice(0, 5)} to {shift.flexible.latestTimeOut.slice(0, 5)} · Time-in by {shift.flexible.latestTimeIn.slice(0, 5)} · {formatDuration(shift.flexible.requiredNetMinutes)} required · {breakRuleLabel(shift.flexible.breakRule)}
         {shift.flexible.coreStart && shift.flexible.coreEnd ? ` · Core ${shift.flexible.coreStart.slice(0, 5)} to ${shift.flexible.coreEnd.slice(0, 5)}` : ""}
       </p>}
+      {hasOvertimeValues(shift.overtime) && <p className="text-sm">
+        Overtime overrides: {overtimeSummary(shift.overtime!)}
+      </p>}
+      {shift.nightDifferential?.some(item => item.enabled) && <div>
+        <p className="text-sm font-medium">Night differential windows</p>
+        <ul className="text-sm">{shift.nightDifferential.filter(item => item.enabled).map(item =>
+          <li key={item.kind}>{nightLabel(item.kind)}: {dayOffsetLabel(item.startDayOffset)} {item.startTime.slice(0, 5)} to {dayOffsetLabel(item.endDayOffset)} {item.endTime.slice(0, 5)}</li>)}</ul>
+      </div>}
       <p className="text-sm">Gross {formatDuration(shift.grossMinutes)} · Break {formatDuration(shift.breakMinutes)} · Net {shift.expectedMinutes} expected minutes</p>
       {segments.length > 0 && <div>
         <p className="text-sm font-medium">Working segments</p>
@@ -348,6 +485,10 @@ function ShiftPreview({ company, shift, close }: { company: string; shift: Shift
           Grace {result.gracePeriod.minutes} minutes · Capture {clock(result.gracePeriod.captureStart)} to {clock(result.gracePeriod.captureEnd)}
           {result.gracePeriod.graceUntil ? ` · Grace until ${clock(result.gracePeriod.graceUntil)}` : ""}
         </p>}
+        {hasOvertimeValues(result.overtime) && <p>Overtime overrides: {overtimeSummary(result.overtime!)}</p>}
+        {result.nightDifferentialWindows?.map(item => <p key={item.kind}>
+          {nightLabel(item.kind)} night differential {item.interval.start} to {item.interval.end}
+        </p>)}
         {result.breaks?.length ? result.breaks.map(item => <p key={item.interval.start}>
           {item.isSegmentGap ? "Split gap" : item.isPaid ? "Paid break" : "Unpaid break"} {item.interval.start} to {item.interval.end}
         </p>) : result.unpaidBreaks.map(item => <p key={item.start}>Unpaid break {item.start} to {item.end}</p>)}</div>}
