@@ -79,3 +79,13 @@ export function readOffsiteInput(form: FormData) {
     startDayOffset: Number(value("startDayOffset")), endDayOffset: Number(value("endDayOffset")),
   }
 }
+
+export function readRemoteInput(form: FormData) {
+  const value = (key: string) => String(form.get(key) ?? "")
+  const time = (key: string) => value(key) ? `${value(key).slice(0, 5)}:00` : null
+  return {
+    ...readOffsiteInput(form),
+    breakStart: time("breakStart"), breakEnd: time("breakEnd"),
+    breakStartDayOffset: Number(value("breakStartDayOffset")), breakEndDayOffset: Number(value("breakEndDayOffset")),
+  }
+}

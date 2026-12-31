@@ -47,16 +47,55 @@ export function OffsiteFields({ categories, details }: { categories: string[]; d
   </section>
 }
 
+export function RemoteWorkFields({ categories, details }: { categories: string[]; details?: Record<string, unknown> }) {
+  const [portion, setPortion] = useState(Number(details?.portion ?? 1))
+  const value = (key: string) => String(details?.[key] ?? "")
+  return <section className="space-y-3" aria-label="Remote Work details">
+    <div className="grid gap-2 sm:grid-cols-2">
+      <WorkPortionField portion={portion} onChange={setPortion} />
+      <FormField label="Remote work type"><Select required name="category" defaultValue={value("category")}>
+        <option value="">Select a type</option>
+        {categories.map(category => <option key={category} value={category}>{category}</option>)}
+      </Select></FormField>
+      <FormField label="Work location"><Input required name="location" maxLength={200} defaultValue={value("location")} /></FormField>
+      <FormField label="Contact availability"><Input name="contact" maxLength={150} defaultValue={value("contact")} /></FormField>
+    </div>
+    <WorkClockFields details={details} fromLabel="Planned time in" toLabel="Planned time out" />
+    <div className="grid gap-2 sm:grid-cols-2">
+      {(["Start", "End"] as const).map(part => <div className="grid gap-2" key={part}>
+        <FormField label={`Planned break ${part.toLowerCase()}`}>
+          <Input name={`break${part}`} type="time" defaultValue={value(`break${part}`).slice(0, 5)} />
+        </FormField>
+        <FormField label={`Break ${part.toLowerCase()} day`}>
+          <Select name={`break${part}DayOffset`} defaultValue={value(`break${part}DayOffset`) || "0"}>
+            <option value="0">Work date</option><option value="1">Next day</option>
+          </Select>
+        </FormField>
+      </div>)}
+    </div>
+    <FormField label="Expected tasks or deliverables"><Textarea required name="activities" maxLength={1000} defaultValue={value("activities")} /></FormField>
+  </section>
+}
+
 export function AuthorizedWorkSummary({ snapshot }: { snapshot: Record<string, unknown> }) {
   if (typeof snapshot.requestedMinutes !== "number") return null
-  const days = snapshot.days as { schedule: { workDate: string; shiftName?: string }; requestedMinutes: number }[] | undefined
+  const days = snapshot.days as {
+    schedule: { workDate: string; shiftName?: string }
+    requestedMinutes: number
+    plannedSpan?: { start: string; end: string }
+    plannedBreak?: { start: string; end: string }
+  }[] | undefined
+  const time = (value: string) => value.slice(11, 16)
   return <section aria-label="Requested work hours" className="space-y-1 text-sm">
     <p>{Number((snapshot.requestedMinutes / 60).toFixed(2))} requested hours</p>
     {typeof snapshot.category === "string" && <p>{snapshot.category} · {String(snapshot.location ?? "")}</p>}
     {typeof snapshot.purpose === "string" && <p>{snapshot.purpose}</p>}
     {typeof snapshot.activities === "string" && <p>{snapshot.activities}</p>}
+    {typeof snapshot.contact === "string" && <p>{snapshot.contact}</p>}
     {!!days?.length && <ul>{days.map(day => <li key={day.schedule.workDate}>
       {day.schedule.workDate} · {day.schedule.shiftName ?? "Rest day"} · {day.requestedMinutes} min
+      {day.plannedSpan && <span> · {time(day.plannedSpan.start)}–{time(day.plannedSpan.end)}</span>}
+      {day.plannedBreak && <span> · Break {time(day.plannedBreak.start)}–{time(day.plannedBreak.end)}</span>}
     </li>)}</ul>}
   </section>
 }

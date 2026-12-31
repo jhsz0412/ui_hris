@@ -35,6 +35,7 @@ The DTR form supports multiple correction lines, shows the assigned shift and or
 Attendance Applications shows an evidence-based tardiness estimate and previews requested undertime against the published shift.
 
 The Official Business form previews offsite hours from published work intervals and includes the destination, visit purpose and activity details.
+The Remote Work form previews planned days and hours and captures location, breaks, deliverables and optional contact availability.
 
 Choose a single company and open **Workspace → Workshift & Schedules → Raw Attendance Logs** or `/timekeeping/attendance`. The page requires `timekeeping.attendance.read` and is read-only: it has no create, edit or delete controls. The API rejects requests unless exactly one company is selected, so the page shows a selection notice instead of data for combined company selections.
 
