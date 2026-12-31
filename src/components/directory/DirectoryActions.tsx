@@ -34,7 +34,7 @@ export function DirectoryActions({ label, onView, viewLabel, actions = [] }: {
       <Menu.Portal>
         <Menu.Positioner sideOffset={6} align="end" className="z-50">
           <Menu.Popup className="min-w-44 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-popover p-1.5 text-popover-foreground shadow-lg outline-none"
-            finalFocus={() => document.querySelector('[role="dialog"]') ? false : true}>
+            finalFocus={() => document.querySelector('[role="dialog"][aria-modal="true"]') ? false : true}>
             {actions.map((action, index) => <Menu.Item key={`${action.label}-${index}`}
               aria-label={action.ariaLabel} title={action.title} disabled={action.disabled} onClick={action.onClick}
               className={cn("flex min-h-9 cursor-default items-center gap-2 rounded-md px-3 text-sm text-foreground outline-none data-[highlighted]:bg-muted data-[disabled]:opacity-50 [&_svg]:size-4 [&_svg]:shrink-0",

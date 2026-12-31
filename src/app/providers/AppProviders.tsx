@@ -3,6 +3,7 @@ import { Provider } from "react-redux"
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query"
 import { store } from "@/app/store/store"
 import ThemeProvider from "@/app/providers/ThemeProvider"
+import { Toaster } from "@/components/ui/toaster"
 import { companyContext } from "@/services/company-context"
 
 export default function AppProviders({ children }: { children: ReactNode }) {
@@ -17,6 +18,6 @@ export default function AppProviders({ children }: { children: ReactNode }) {
 
   useEffect(() => () => { void client.cancelQueries(); client.clear() }, [client])
   return <ThemeProvider><Provider store={store}>
-    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+    <QueryClientProvider client={client}>{children}<Toaster/></QueryClientProvider>
   </Provider></ThemeProvider>
 }

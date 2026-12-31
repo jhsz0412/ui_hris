@@ -180,7 +180,7 @@ Props: `value`, `onChange(value)`, `label`, optional `id`, `placeholder`,
 
 - Renders `type="search"`, an accessible `aria-label`, and a decorative search
   icon with `aria-hidden="true"`.
-- Default height is `h-10 pl-10`; compact toolbars can pass `inputClassName="h-8"`.
+- Uses the standard `h-9` control height.
 
 ### FormField and Label (`form-field.tsx`)
 
@@ -325,6 +325,23 @@ from `@/components/directory/DirectorySurface` and
 - Detail pages (for example `EmployeeProfilePage`) are not directories and
   should keep their detail-page layout rather than being wrapped in
   `DirectorySurface`.
+
+### Shared states and controls
+
+| Component | Use |
+| --- | --- |
+| `Textarea` (`textarea.tsx`) | Every multi-line field. Do not style raw `textarea` elements. |
+| `LoadingState` (`loading-state.tsx`) | Query loading. Neutral, keeps `role="status"`; pass `rows` for skeleton lines. A bare `<p role="status">` renders as a green success message and is only for success feedback. |
+| `ErrorState` (`error-state.tsx`) | Failed query with an optional Retry button. |
+| `toast` (`toast-manager.ts`) | Short confirmation after a completed action. `Toaster` is mounted in `AppProviders`. Errors stay inline. |
+| `StatGrid` / `StatCard` (`stat-card.tsx`) | Metrics on overview pages only, never above a directory. |
+| `Table` (`table.tsx`) | Genuinely tabular data; scrolls horizontally inside its container. |
+| `SegmentedControl` (`segmented-control.tsx`) | Switching views or filters within one page. |
+| `Pager` (`pager.tsx`) | Previous/Next when the API gives no total; otherwise `Pagination`. |
+| `DialogActions` (`dialog-actions.tsx`) | Dialog form footer: Cancel first, primary action last. |
+
+Control heights are uniform: buttons, inputs, selects and search inputs are `h-9`
+by default (`lg` buttons are `h-10`). Do not override heights per page.
 
 ### PageHeader (`page-header.tsx`)
 

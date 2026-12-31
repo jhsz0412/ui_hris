@@ -33,7 +33,7 @@ export function SearchInput({
         placeholder={placeholder ?? label}
         value={value}
         onChange={event => onChange(event.target.value)}
-        className={cn("h-10 pl-10", inputClassName)}
+        className={cn("pl-10", inputClassName)}
       />
     </div>
   )
