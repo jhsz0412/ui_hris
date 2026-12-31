@@ -288,6 +288,8 @@ Schedule Administration previews company employments and publishes work dates. M
 
 Working Calendar is managed by Scheduling. Existing Leave calendar links open the same page, and holiday dates override published work unless an authorized work exception applies.
 
+Assignment previews, publication, Change Schedule and My Schedule show shift types, overnight work, intervals, breaks and flexible hours where available. Schedule Administration exposes publication history by employment and work date. Publication and direct HR overrides prompt authorized users to review and acknowledge affected Leave or Overtime records before the change can proceed.
+
 Change Schedule supports future shift or rest replacements through My Approval Inbox. HR can apply authorized direct overrides and resolve conflicts from the application history.
 
 My Leave shows the actual dates, offsets and covered working times for full shifts and either half. Drafts that use the legacy workweek show day quantities. Published schedule gaps block calculation.

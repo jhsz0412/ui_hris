@@ -150,6 +150,8 @@ it("switches to template rotation fields and publishes with explicit replacement
   const publish = vi.spyOn(schedulesApi, "publish")
     .mockResolvedValueOnce({
       days: [scheduleDay("2027-01-04", false), scheduleDay("2027-01-05", false)], errors: [], created: 0,
+      requiresReconciliation: true, reconciliation: [{ recordType: "Leave", recordId: "leave-1", employeeId: "emp-1",
+        workDate: "2027-01-04", status: "Approved", message: "Review the approved leave record." }],
     })
     .mockResolvedValueOnce({
       days: [scheduleDay("2027-01-04", true), scheduleDay("2027-01-05", true)], errors: [], created: 2,
@@ -162,11 +164,14 @@ it("switches to template rotation fields and publishes with explicit replacement
   }))
   const publicationInput = publish.mock.calls[0][1]
   expect(typeof publicationInput.operationId).toBe("string")
+  expect(await screen.findByText("Record leave-1")).toBeTruthy()
+  expect((screen.getByRole("button", { name: "Publish schedule" }) as HTMLButtonElement).disabled).toBe(true)
+  fireEvent.click(screen.getByLabelText(/I reviewed the affected records/))
   fireEvent.click(screen.getByRole("button", { name: "Publish schedule" }))
   await waitFor(() => expect(publish).toHaveBeenCalledTimes(2))
   expect(publish.mock.calls[1][2]).toBe(false)
   expect(publish.mock.calls[1][1]).toEqual(expect.objectContaining({
-    replaceConflicts: true, operationId: publicationInput.operationId,
+    replaceConflicts: true, operationId: publicationInput.operationId, acknowledgeReconciliation: true,
   }))
   expect(await screen.findByText("2 schedule days published.")).toBeTruthy()
 })

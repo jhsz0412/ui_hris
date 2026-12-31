@@ -10,7 +10,7 @@ import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
-import { ScheduleDayRows } from "./ScheduleDayRows"
+import { ReconciliationRows, ScheduleDayRows, ScheduleShiftDetails, ScheduleShiftSummary } from "./ScheduleDayRows"
 import {
   schedulesApi, type Assignment, type AssignmentConflict, type AssignmentInput, type AssignmentPreview,
   type AssignmentType, type Publication, type PublicationInput, type ScheduleEmployee, type ScheduleOptions,
@@ -45,10 +45,6 @@ function conflictLabel(conflict: AssignmentConflict) {
     7: "Existing overtime", 8: "Resolution error",
   }
   return labels[conflict.type] ?? "Conflict"
-}
-
-function formatTime(value?: string | null) {
-  return value ? value.slice(0, 16).replace("T", " ") : ""
 }
 
 type Draft = {
@@ -253,6 +249,7 @@ function AssignmentEditor({ company, options, editing, targets, run, onSaved }: 
           </li>)}
         </ul>
       </div>}
+      <ReconciliationRows items={preview.reconciliation} names={names} />
       {replaceable && <label className="flex items-start gap-2 text-sm">
         <Checkbox checked={replaceConflicts} onChange={event => changeReplace(event.target.checked)} />
         <span>Replace conflicting future schedules and acknowledge affected leave/overtime</span>
@@ -261,8 +258,11 @@ function AssignmentEditor({ company, options, editing, targets, run, onSaved }: 
         <h4 className="text-sm font-semibold text-foreground">Preview schedule days</h4>
         <ul aria-label="Preview schedule days" className="max-h-56 space-y-1 overflow-auto rounded-md border border-border bg-background p-2 text-sm">
           {preview.days.slice(0, 400).map(day => <li key={`${day.employeeId}-${day.workDate}`}>
-            {names.get(day.employeeId) ?? "Employment"} · {day.workDate} · {day.isRest ? "Rest day" : day.shiftName ?? "Shift"}
-            {!day.isRest && day.startsAt ? ` · ${formatTime(day.startsAt)} to ${formatTime(day.endsAt)} · ${day.expectedMinutes} min` : ""}
+            {day.isRest ? `${names.get(day.employeeId) ?? "Employment"} · ${day.workDate} · Rest day` :
+              <details>
+                <summary className="cursor-pointer">{names.get(day.employeeId) ?? "Employment"} · {day.workDate} · <ScheduleShiftSummary day={day} /> · {day.expectedMinutes} min</summary>
+                <div className="pb-2 pl-4"><ScheduleShiftDetails day={day} /></div>
+              </details>}
           </li>)}
         </ul>
         {preview.days.length > 400 && <p className="text-xs text-muted-foreground">Showing the first 400 preview days.</p>}
@@ -282,7 +282,7 @@ function CompanySchedules({ company, write }: { company: string; write: boolean 
   const [targets, setTargets] = useState<ScheduleEmployee[]>()
   const [selected, setSelected] = useState("")
   const [editing, setEditing] = useState<Assignment>()
-  const [publication, setPublication] = useState<{ input: PublicationInput; result: Publication }>()
+  const [publication, setPublication] = useState<{ input: PublicationInput; result: Publication; completed?: boolean }>()
   const [publishReplace, setPublishReplace] = useState(false)
   const [busy, setBusy] = useState(false)
   const [notice, setNotice] = useState("")
@@ -428,12 +428,22 @@ function CompanySchedules({ company, write }: { company: string; write: boolean 
       {!publication ? <p className="p-4">Preview the selected employments and dates before publishing.</p>
         : <div className="space-y-3">
           {publication.result.errors.length > 0 && <Alert variant="destructive">{publication.result.errors[0]}</Alert>}
-          <ScheduleDayRows days={publication.result.days} names={names} />
+          <ScheduleDayRows days={publication.result.days} names={names} company={company} />
+          {!!publication.result.reconciliation?.length && <div className="space-y-2 px-4">
+            <ReconciliationRows items={publication.result.reconciliation} names={names} />
+            {write && !publication.completed && publication.result.requiresReconciliation &&
+              <label className="flex items-start gap-2 text-sm">
+                <Checkbox checked={!!publication.input.acknowledgeReconciliation} disabled={busy} onChange={event =>
+                  setPublication({ ...publication, input: { ...publication.input, acknowledgeReconciliation: event.target.checked } })} />
+                I reviewed the affected records and acknowledge that they require reconciliation.
+              </label>}
+          </div>}
           {write && <div className="flex justify-end p-4"><Button disabled={busy || !!publication.result.errors.length ||
+            (publication.result.requiresReconciliation && !publication.input.acknowledgeReconciliation) ||
             (publication.result.days.length > 0 && publication.result.days.every(day => day.isPublished))}
             onClick={() => { void run(async () => {
               const result = await schedulesApi.publish(company, publication.input, false)
-              setPublication({ ...publication, result })
+              setPublication({ ...publication, result, completed: true })
               setNotice(result.created + " schedule days published.")
               void client.invalidateQueries({ queryKey: ["scheduling", company, "mine"] })
             }) }}>Publish schedule</Button></div>}

@@ -105,10 +105,17 @@ export type Assignment = {
   remarks?: string | null; createdAtUtc: string; durationDays?: number | null
 }
 export type AssignmentConflictType = 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8
-export type AssignmentPreviewDay = {
+type ScheduleShiftDetails = {
+  shiftCode?: string | null; shiftType?: number | null; schedulingMode?: number | null
+  shiftVersion?: number | null; isOvernight?: boolean; flexibleWindow?: FlexibleWindowPreview | null
+  workingIntervals?: Interval[] | null; gracePeriodPreview?: GracePeriodPreview | null
+  resolvedNightDifferentialWindows?: ResolvedNightDifferentialWindow[] | null
+}
+export type AssignmentPreviewDay = ScheduleShiftDetails & {
   employeeId: string; workDate: string; isRest: boolean; shiftName?: string | null;
   shiftRevisionId?: string | null; startsAt?: string | null; endsAt?: string | null; expectedMinutes: number;
   timeZoneId?: string | null; lineName?: string | null; location?: string | null; isTimeOverridden?: boolean
+  breaks?: ResolvedBreak[] | null
 }
 export type AssignmentConflict = {
   type: AssignmentConflictType; employeeId?: string | null; workDate?: string | null; message: string;
@@ -118,15 +125,21 @@ export type AssignmentPreview = {
   effectiveFrom: string; effectiveTo?: string | null; durationDays?: number | null; workingDays: number;
   restDays: number; totalExpectedMinutes: number; days: AssignmentPreviewDay[];
   conflicts: AssignmentConflict[]; canSave: boolean; requiresReplacement: boolean; requiresAcknowledgement: boolean
+  reconciliation?: ReconciliationItem[] | null; requiresReconciliation?: boolean
 }
-export type ScheduleDay = {
+export type ReconciliationItem = {
+  recordType: string; recordId: string; employeeId: string; workDate: string; status: string; message: string
+}
+export type ScheduleDay = ScheduleShiftDetails & {
   employeeId: string; workDate: string; status: number; isPublished: boolean; shiftName?: string | null
   timeZoneId?: string | null; startsAt?: string | null; endsAt?: string | null; expectedMinutes: number
-  revisionId?: string | null; holidayName?: string | null; breaks: { interval: Interval; isPaid: boolean }[]
+  revisionId?: string | null; revision?: number | null; isCurrent?: boolean | null
+  holidayName?: string | null; breaks: ResolvedBreak[]
 }
 export type PublicationInput = { employeeIds: string[]; from: string; to: string; replaceConflicts?: boolean;
-  operationId?: string | null }
-export type Publication = { days: ScheduleDay[]; errors: string[]; created: number }
+  operationId?: string | null; acknowledgeReconciliation?: boolean }
+export type Publication = { days: ScheduleDay[]; errors: string[]; created: number;
+  reconciliation?: ReconciliationItem[] | null; requiresReconciliation?: boolean }
 const schedulesRoot = "/api/scheduling/schedules"
 function scheduleQuery(employees: string[], values: Record<string, string>) {
   const query = new URLSearchParams(values)
@@ -153,16 +166,21 @@ export const schedulesApi = {
     : apiRequest<Publication>(schedulesRoot + "/publish", { companyId, method: "POST", body }),
   mine: (company: string, from: string, to: string, signal?: AbortSignal) =>
     apiRequest<ScheduleDay[]>(schedulesRoot + "/mine?" + new URLSearchParams({ from, to }), schedulingRead(company, signal)),
+  history: (company: string, employeeId: string, workDate: string, signal?: AbortSignal) =>
+    apiRequest<ScheduleDay[]>(schedulesRoot + "/publication-history/" + employeeId + "?" +
+      new URLSearchParams({ workDate }), schedulingRead(company, signal)),
 }
 
 export type ChangeInput = { employeeId: string | null; workDate: string; originalRevisionId: string;
-  shiftRevisionId: string | null; isRest: boolean; reason: string; rowVersion?: string; authorizeHolidayWork: boolean }
+  shiftRevisionId: string | null; isRest: boolean; reason: string; rowVersion?: string; authorizeHolidayWork: boolean;
+  acknowledgeReconciliation?: boolean }
 export type ScheduleChange = { id: string; employeeId: string; workDate: string; originalRevisionId: string;
   proposedShiftRevisionId: string | null; reason: string; approvalStatus: string; applicationStatus: string;
   conflict?: string | null; rowVersion: string; canCancel: boolean }
 export type ChangeOptions = { employeeId?: string | null; localToday: string; employees: ScheduleEmployee[]; shifts: Shift[] }
 type ChangeDetails = { application: ScheduleChange; history: { id: string; event: string; occurredAtUtc: string; details?: string }[] }
-export type ChangePreview = { original: ScheduleDay; proposed: ScheduleDay }
+export type ChangePreview = { original: ScheduleDay; proposed: ScheduleDay;
+  reconciliation?: ReconciliationItem[] | null; requiresReconciliation?: boolean }
 const changeRoot = "/api/scheduling/changes"
 export const changesApi = {
   list: (company: string, signal?: AbortSignal) => apiRequest<ScheduleChange[]>(changeRoot, schedulingRead(company, signal)),

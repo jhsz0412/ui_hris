@@ -8,12 +8,12 @@ import Dialog from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { usePermission } from "@/features/auth/hooks/use-account"
-import { changesApi, type ChangeInput, type ChangeOptions, type ChangePreview, type ScheduleChange, type ScheduleDay } from "./scheduling-api"
+import { ReconciliationRows, ScheduleShiftDetails, ScheduleShiftSummary } from "./ScheduleDayRows"
+import { changesApi, type ChangeInput, type ChangeOptions, type ChangePreview, type ScheduleChange } from "./scheduling-api"
 import { useSchedulingCompany } from "./use-scheduling-company"
 
 const queryKey = (company: string) => ["scheduling", company, "changes"]
 const stateLabel = (value: string) => value.replace(/([a-z])([A-Z])/g, "$1 $2")
-const interval = (day: ScheduleDay) => day.startsAt ? day.shiftName + " · " + day.startsAt + " to " + day.endsAt : "Rest day"
 
 function ChangeForm({ company, hr, options, draft, close, saved }: {
   company: string; hr: boolean; options: ChangeOptions; draft?: ScheduleChange; close: () => void; saved: (id: string) => void
@@ -24,6 +24,7 @@ function ChangeForm({ company, hr, options, draft, close, saved }: {
   const [permission, setPermission] = useState(false)
   const [reason, setReason] = useState(draft?.reason ?? "")
   const [preview, setPreview] = useState<ChangePreview>()
+  const [acknowledged, setAcknowledged] = useState(false)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const isRest = replacement === "rest"
@@ -32,7 +33,7 @@ function ChangeForm({ company, hr, options, draft, close, saved }: {
     return { employeeId: employee || null, workDate: date,
       originalRevisionId: preview?.original.revisionId ?? "00000000-0000-0000-0000-000000000000",
       shiftRevisionId: isRest ? null : replacement, isRest, reason, rowVersion: draft?.rowVersion,
-      authorizeHolidayWork: hr && !isRest && permission }
+      authorizeHolidayWork: hr && !isRest && permission, acknowledgeReconciliation: hr && acknowledged }
   }
 
   async function run(save: boolean) {
@@ -40,14 +41,20 @@ function ChangeForm({ company, hr, options, draft, close, saved }: {
     setError("")
     try {
       if (save) saved((await changesApi.save(company, payload(), draft?.id, hr)).id)
-      else setPreview(await changesApi.preview(company, payload(), hr))
+      else {
+        setAcknowledged(false)
+        setPreview(await changesApi.preview(company, payload(), hr))
+      }
     } catch (cause) { setError(cause instanceof Error ? cause.message : "Unable to prepare schedule change.") }
     finally { setBusy(false) }
   }
 
   return <Dialog title={hr ? "Direct HR override" : draft ? "Edit schedule change" : "New schedule change"} size="lg"
     onClose={() => { if (!busy) close() }}>
-    <form className="space-y-4" onSubmit={event => { event.preventDefault(); if (preview) void run(true) }}>
+    <form className="space-y-4" onSubmit={event => {
+      event.preventDefault()
+      if (preview && (!hr || !preview.requiresReconciliation || acknowledged)) void run(true)
+    }}>
       {error && <Alert variant="destructive">{error}</Alert>}
       <fieldset className="space-y-3" disabled={busy}>
         {options.employees.length > 0 && <label>Employment<SearchableSelect value={employee} required disabled={!!draft}
@@ -66,15 +73,28 @@ function ChangeForm({ company, hr, options, draft, close, saved }: {
         {hr && !isRest && <label className="flex gap-2"><input type="checkbox" checked={permission}
           onChange={event => { setPermission(event.target.checked); setPreview(undefined) }} />Authorize work on a company holiday</label>}
         <label>Reason<Input required maxLength={500} value={reason} onChange={event => setReason(event.target.value)} /></label>
-        {preview && <dl className="grid gap-2 sm:grid-cols-2">
-          <div><dt className="font-medium">Original schedule</dt><dd>{interval(preview.original)}</dd></div>
-          <div><dt className="font-medium">Proposed schedule</dt><dd>{interval(preview.proposed)}</dd></div>
-        </dl>}
+        {preview && <>
+          <div className="grid gap-2 sm:grid-cols-2">
+            {([["Original schedule", preview.original], ["Proposed schedule", preview.proposed]] as const).map(([label, day]) =>
+              <section key={label}>
+                <h3 className="font-medium">{label}</h3>
+                {day.status === 2 ? <p>Rest day</p> : <>
+                  <p><ScheduleShiftSummary day={day} /></p>
+                  <ScheduleShiftDetails day={day} />
+                </>}
+              </section>)}
+          </div>
+          <ReconciliationRows items={preview.reconciliation} />
+          {hr && preview.requiresReconciliation && <label className="flex gap-2">
+            <input type="checkbox" checked={acknowledged} onChange={event => setAcknowledged(event.target.checked)} />
+            I reviewed the affected records and acknowledge that they require reconciliation.
+          </label>}
+        </>}
       </fieldset>
       <div className="flex justify-end gap-2">
         <Button type="button" variant="outline" disabled={busy} onClick={close}>Cancel</Button>
         <Button type="button" variant="outline" disabled={busy || !employee || !date || !replacement} onClick={() => { void run(false) }}>Preview change</Button>
-        <Button type="submit" disabled={busy || !preview || !reason.trim()}>{hr ? "Apply override" : "Save draft"}</Button>
+        <Button type="submit" disabled={busy || !preview || !reason.trim() || (hr && preview.requiresReconciliation && !acknowledged)}>{hr ? "Apply override" : "Save draft"}</Button>
       </div>
     </form>
   </Dialog>
