@@ -2,21 +2,38 @@ import { apiRequest } from "@/services/api-client"
 
 export type BreakInput = { startMinute: number; endMinute: number; isPaid: boolean }
 export type ShiftSegmentInput = { startDayOffset: number; startTime: string; endDayOffset: number; endTime: string }
+export type GracePeriodInput = {
+  enabled: boolean; minutes: number; startFromGrace: boolean; preCaptureMinutes: number; postCaptureMinutes: number
+}
+export type FlexibleSettingsInput = {
+  requiredNetMinutes: number; earliestTimeIn: string; latestTimeIn: string; latestTimeOut: string
+  breakRule: number; coreStart?: string | null; coreEnd?: string | null
+}
 export type ShiftInput = {
   code: string; name: string; startTime: string; endTime: string; endDayOffset: number
   isActive: boolean; breaks: BreakInput[]; rowVersion?: string
   description?: string; shiftType?: number; segments?: ShiftSegmentInput[]
+  schedulingMode?: number; gracePeriod?: GracePeriodInput; flexible?: FlexibleSettingsInput
 }
 export type Shift = ShiftInput & {
   id: string; revisionId: string; version: number; description: string; shiftType: number
   grossMinutes: number; breakMinutes: number; unpaidBreakMinutes: number; expectedMinutes: number
-  segments: ShiftSegmentInput[]
+  segments: ShiftSegmentInput[]; schedulingMode: number; gracePeriod: GracePeriodInput
+  flexible?: FlexibleSettingsInput | null
 }
 type Interval = { start: string; end: string }
 export type ResolvedBreak = { interval: Interval; isPaid: boolean; isSegmentGap?: boolean }
+export type GracePeriodPreview = GracePeriodInput & {
+  captureStart: string; captureEnd: string; graceUntil?: string | null
+}
+export type FlexibleWindowPreview = {
+  earliestTimeIn: string; latestTimeIn: string; latestTimeOut: string
+  coreStart?: string | null; coreEnd?: string | null; requiredNetMinutes: number; breakRule: number
+}
 export type ResolvedShift = {
   workDate?: string; interval: Interval; unpaidBreaks: Interval[]; breaks?: ResolvedBreak[]
-  expectedMinutes: number; timeZoneId: string
+  expectedMinutes: number; timeZoneId: string; schedulingMode?: number
+  gracePeriod?: GracePeriodPreview; flexible?: FlexibleWindowPreview | null
 }
 
 const root = "/api/scheduling/shifts"

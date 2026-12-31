@@ -3,12 +3,16 @@ import { useQuery, useQueryClient } from "@tanstack/react-query"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Alert } from "@/components/ui/alert"
 import { Button } from "@/components/ui/button"
+import { Checkbox } from "@/components/ui/checkbox"
 import Dialog from "@/components/ui/dialog"
 import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
-import { schedulingApi, type ResolvedShift, type Shift, type ShiftInput, type ShiftSegmentInput } from "./scheduling-api"
+import {
+  schedulingApi, type FlexibleSettingsInput, type GracePeriodInput, type ResolvedShift, type Shift,
+  type ShiftInput, type ShiftSegmentInput,
+} from "./scheduling-api"
 import { useSchedulingCompany } from "./use-scheduling-company"
 
 const shiftTypes = [
@@ -18,11 +22,30 @@ const shiftTypes = [
   { value: 4, label: "Split" },
   { value: 5, label: "Flexible" },
 ]
+const schedulingModes = [
+  { value: 1, label: "Fixed" },
+  { value: 2, label: "Flexible — core hours" },
+  { value: 3, label: "Flexible — required duration" },
+]
+const breakRules = [
+  { value: 1, label: "Fixed breaks" },
+  { value: 2, label: "Flexible breaks" },
+]
 const typeLabel = (value?: number) => shiftTypes.find(item => item.value === value)?.label ?? "Day"
-const defaults: ShiftInput = {
-  code: "", name: "", description: "", shiftType: 1, startTime: "09:00", endTime: "17:00",
-  endDayOffset: 0, isActive: true, breaks: [], segments: [],
+const modeLabel = (value?: number) => schedulingModes.find(item => item.value === value)?.label ?? "Fixed"
+const breakRuleLabel = (value?: number) => breakRules.find(item => item.value === value)?.label ?? "Fixed breaks"
+const defaultGrace: GracePeriodInput = {
+  enabled: false, minutes: 0, startFromGrace: false, preCaptureMinutes: 0, postCaptureMinutes: 0,
 }
+const defaultFlexible: FlexibleSettingsInput = {
+  requiredNetMinutes: 480, earliestTimeIn: "07:00", latestTimeIn: "10:00", latestTimeOut: "19:00",
+  breakRule: 1, coreStart: null, coreEnd: null,
+}
+const defaults: ShiftInput = {
+  code: "", name: "", description: "", shiftType: 1, schedulingMode: 1, startTime: "09:00", endTime: "17:00",
+  endDayOffset: 0, isActive: true, breaks: [], segments: [], gracePeriod: defaultGrace,
+}
+const clock = (value?: string | null) => value ? value.slice(11, 16) : "—"
 const defaultSegments: ShiftSegmentInput[] = [
   { startDayOffset: 0, startTime: "08:00", endDayOffset: 0, endTime: "12:00" },
   { startDayOffset: 0, startTime: "13:00", endDayOffset: 0, endTime: "17:00" },
@@ -53,21 +76,58 @@ function calculateShiftMinutes(input: ShiftInput) {
 export function ShiftEditor({ company, shift, close, saved }: {
   company: string; shift?: Shift; close: () => void; saved: () => void
 }) {
-  const initial = shift ? { ...defaults, ...shift } : defaults
+  const initial: ShiftInput = shift ? {
+    ...defaults, ...shift,
+    gracePeriod: { ...defaultGrace, ...(shift.gracePeriod ?? {}) },
+    flexible: shift.flexible ? { ...defaultFlexible, ...shift.flexible } : undefined,
+    segments: shift.segments ?? [],
+  } : { ...defaults, gracePeriod: { ...defaultGrace }, breaks: [], segments: [] }
   const [input, setInput] = useState<ShiftInput>(initial)
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const duration = calculateShiftMinutes(input)
   const segments = input.segments ?? []
+  const grace = input.gracePeriod ?? defaultGrace
+  const flexible = input.flexible ?? defaultFlexible
+  const schedulingMode = input.schedulingMode ?? 1
   function update<K extends keyof ShiftInput>(key: K, value: ShiftInput[K]) {
     setInput(current => ({ ...current, [key]: value }))
+  }
+  function updateGrace(patch: Partial<GracePeriodInput>) {
+    update("gracePeriod", { ...grace, ...patch })
+  }
+  function updateFlexible(patch: Partial<FlexibleSettingsInput>) {
+    update("flexible", { ...flexible, ...patch })
   }
   function updateSegment(index: number, patch: Partial<ShiftSegmentInput>) {
     update("segments", segments.map((row, i) => i === index ? { ...row, ...patch } : row))
   }
   function changeType(value: number) {
-    update("shiftType", value)
-    if (value === 4 && segments.length < 2) update("segments", defaultSegments)
+    setInput(current => {
+      const next = { ...current, shiftType: value }
+      if (value === 4) {
+        if ((current.schedulingMode ?? 1) !== 1) { next.schedulingMode = 1; next.flexible = undefined }
+        if ((current.segments ?? []).length < 2) next.segments = defaultSegments
+      }
+      if (value === 5 && (current.schedulingMode ?? 1) === 1) {
+        next.schedulingMode = 2
+        next.flexible = current.flexible ?? { ...defaultFlexible }
+      }
+      return next
+    })
+  }
+  function changeMode(value: number) {
+    setInput(current => {
+      const next = { ...current, schedulingMode: value }
+      if (value === 1) {
+        next.flexible = undefined
+        if (current.shiftType === 5) next.shiftType = 1
+      } else {
+        next.flexible = current.flexible ?? { ...defaultFlexible }
+        if (current.shiftType === 4) next.shiftType = 1
+      }
+      return next
+    })
   }
   async function save(event: FormEvent) {
     event.preventDefault()
@@ -75,16 +135,29 @@ export function ShiftEditor({ company, shift, close, saved }: {
     setError("")
     try {
       const split = input.shiftType === 4
+      const mode = input.schedulingMode ?? 1
       const ordered = [...segments].sort((a, b) =>
         a.startDayOffset * 1440 + minutesOf(a.startTime) - (b.startDayOffset * 1440 + minutesOf(b.startTime)))
+      const flex = input.flexible ?? defaultFlexible
       const body: ShiftInput = {
         ...input,
         description: input.description ?? "",
         shiftType: input.shiftType ?? 1,
+        schedulingMode: mode,
+        gracePeriod: { ...defaultGrace, ...input.gracePeriod },
         startTime: split && ordered.length ? asTime(ordered[0].startTime) : asTime(input.startTime),
         endTime: split && ordered.length ? asTime(ordered[ordered.length - 1].endTime) : asTime(input.endTime),
         endDayOffset: split && ordered.length ? ordered[ordered.length - 1].endDayOffset : input.endDayOffset,
         segments: split ? segments.map(item => ({ ...item, startTime: asTime(item.startTime), endTime: asTime(item.endTime) })) : undefined,
+        flexible: mode === 1 ? undefined : {
+          requiredNetMinutes: flex.requiredNetMinutes,
+          earliestTimeIn: asTime(flex.earliestTimeIn),
+          latestTimeIn: asTime(flex.latestTimeIn),
+          latestTimeOut: asTime(flex.latestTimeOut),
+          breakRule: flex.breakRule,
+          coreStart: flex.coreStart ? asTime(flex.coreStart) : null,
+          coreEnd: flex.coreEnd ? asTime(flex.coreEnd) : null,
+        },
       }
       await schedulingApi.saveShift(company, body, shift?.id)
       saved()
@@ -105,6 +178,9 @@ export function ShiftEditor({ company, shift, close, saved }: {
             </Select></label>
             <label>Status<Select value={input.isActive ? "active" : "inactive"} onChange={event => update("isActive", event.target.value === "active")}>
               <option value="active">Active</option><option value="inactive">Inactive</option>
+            </Select></label>
+            <label>Scheduling mode<Select value={schedulingMode} onChange={event => changeMode(Number(event.target.value))}>
+              {schedulingModes.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
             </Select></label>
             <label className="sm:col-span-2">Description<Input maxLength={500} value={input.description ?? ""}
               onChange={event => update("description", event.target.value)} /></label>
@@ -138,6 +214,51 @@ export function ShiftEditor({ company, shift, close, saved }: {
           </div>)}
           <Button type="button" variant="outline" onClick={() => update("segments", [...segments, { startDayOffset: 0, startTime: "13:00", endDayOffset: 0, endTime: "17:00" }])}>Add segment</Button>
         </section>}
+        {schedulingMode !== 1 && <section className="space-y-3" aria-label="Flexible schedule">
+          <h3 className="text-sm font-semibold text-foreground">Flexible schedule</h3>
+          <p className="text-xs text-muted-foreground">Flexible settings are stored and validated for preview only; attendance capture and payroll are not applied here.</p>
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <label>Required net minutes<Input type="number" min={1} max={1440} required value={flexible.requiredNetMinutes}
+              onChange={event => updateFlexible({ requiredNetMinutes: Number(event.target.value) })} /></label>
+            <label>Earliest time-in<Input type="time" required value={flexible.earliestTimeIn.slice(0, 5)}
+              onChange={event => updateFlexible({ earliestTimeIn: event.target.value })} /></label>
+            <label>Latest time-in<Input type="time" required value={flexible.latestTimeIn.slice(0, 5)}
+              onChange={event => updateFlexible({ latestTimeIn: event.target.value })} /></label>
+            <label>Latest time-out<Input type="time" required value={flexible.latestTimeOut.slice(0, 5)}
+              onChange={event => updateFlexible({ latestTimeOut: event.target.value })} /></label>
+            <label>Core start (optional)<Input type="time" value={flexible.coreStart?.slice(0, 5) ?? ""}
+              onChange={event => updateFlexible({ coreStart: event.target.value || null })} /></label>
+            <label>Core end (optional)<Input type="time" value={flexible.coreEnd?.slice(0, 5) ?? ""}
+              onChange={event => updateFlexible({ coreEnd: event.target.value || null })} /></label>
+            <label>Break rule<Select value={flexible.breakRule} onChange={event => updateFlexible({ breakRule: Number(event.target.value) })}>
+              {breakRules.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
+            </Select></label>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Availability window {formatDuration(Math.max(0, minutesOf(flexible.latestTimeOut) - minutesOf(flexible.earliestTimeIn)))} ·
+            Required {formatDuration(flexible.requiredNetMinutes)}
+            {schedulingMode === 2 ? " · Core hours apply when set" : " · Employee completes required duration"}
+          </p>
+        </section>}
+        <section className="space-y-3" aria-label="Grace period and capture">
+          <h3 className="text-sm font-semibold text-foreground">Grace period and capture</h3>
+          <div className="flex flex-wrap items-center gap-4">
+            <label className="flex items-center gap-2"><Checkbox checked={grace.enabled}
+              onChange={event => updateGrace({ enabled: event.target.checked, minutes: event.target.checked && grace.minutes === 0 ? 5 : grace.minutes })} />
+              Enable grace period</label>
+            <label className="flex items-center gap-2"><Checkbox checked={grace.startFromGrace}
+              onChange={event => updateGrace({ startFromGrace: event.target.checked })} />
+              Start grace from scheduled start</label>
+          </div>
+          <div className="grid gap-3 sm:grid-cols-3">
+            {grace.enabled && <label>Grace minutes<Input type="number" min={1} max={240} required value={grace.minutes}
+              onChange={event => updateGrace({ minutes: Number(event.target.value) })} /></label>}
+            <label>Pre-shift capture minutes<Input type="number" min={0} max={720} required value={grace.preCaptureMinutes}
+              onChange={event => updateGrace({ preCaptureMinutes: Number(event.target.value) })} /></label>
+            <label>Post-shift capture minutes<Input type="number" min={0} max={720} required value={grace.postCaptureMinutes}
+              onChange={event => updateGrace({ postCaptureMinutes: Number(event.target.value) })} /></label>
+          </div>
+        </section>
         <section className="rounded-lg border border-border bg-muted/40 px-4 py-3" aria-label="Duration preview">
           <h3 className="text-sm font-semibold text-foreground">Duration preview</h3>
           <p className="mt-1 text-sm text-muted-foreground">
@@ -190,6 +311,14 @@ function ShiftPreview({ company, shift, close }: { company: string; shift: Shift
       <p>{shift.code} · {typeLabel(shift.shiftType)} · Version {shift.version} · {shift.startTime.slice(0, 5)} to {shift.endTime.slice(0, 5)}
         {shift.endDayOffset === 1 ? " next day" : ""}</p>
       {shift.description && <p className="text-sm text-muted-foreground">{shift.description}</p>}
+      <p className="text-sm">Scheduling mode: {modeLabel(shift.schedulingMode)}</p>
+      {shift.gracePeriod?.enabled && <p className="text-sm">
+        Grace {shift.gracePeriod.minutes} minutes{shift.gracePeriod.startFromGrace ? " from scheduled start" : ""} · Capture {shift.gracePeriod.preCaptureMinutes} minutes before and {shift.gracePeriod.postCaptureMinutes} minutes after
+      </p>}
+      {shift.flexible && <p className="text-sm">
+        Flexible window {shift.flexible.earliestTimeIn.slice(0, 5)} to {shift.flexible.latestTimeOut.slice(0, 5)} · Time-in by {shift.flexible.latestTimeIn.slice(0, 5)} · {formatDuration(shift.flexible.requiredNetMinutes)} required · {breakRuleLabel(shift.flexible.breakRule)}
+        {shift.flexible.coreStart && shift.flexible.coreEnd ? ` · Core ${shift.flexible.coreStart.slice(0, 5)} to ${shift.flexible.coreEnd.slice(0, 5)}` : ""}
+      </p>}
       <p className="text-sm">Gross {formatDuration(shift.grossMinutes)} · Break {formatDuration(shift.breakMinutes)} · Net {shift.expectedMinutes} expected minutes</p>
       {segments.length > 0 && <div>
         <p className="text-sm font-medium">Working segments</p>
@@ -210,6 +339,15 @@ function ShiftPreview({ company, shift, close }: { company: string; shift: Shift
       {error && <Alert variant="destructive">{error}</Alert>}
       {result && <div><p>{result.timeZoneId} · {result.expectedMinutes} expected minutes</p>
         <p>{result.interval.start} to {result.interval.end}</p>
+        {result.schedulingMode && result.schedulingMode !== 1 && <p>Mode: {modeLabel(result.schedulingMode)}</p>}
+        {result.flexible && <p>
+          Flexible window {clock(result.flexible.earliestTimeIn)} to {clock(result.flexible.latestTimeOut)} · Time-in by {clock(result.flexible.latestTimeIn)} · {formatDuration(result.flexible.requiredNetMinutes)} required · {breakRuleLabel(result.flexible.breakRule)}
+          {result.flexible.coreStart && result.flexible.coreEnd ? ` · Core ${clock(result.flexible.coreStart)} to ${clock(result.flexible.coreEnd)}` : ""}
+        </p>}
+        {result.gracePeriod?.enabled && <p>
+          Grace {result.gracePeriod.minutes} minutes · Capture {clock(result.gracePeriod.captureStart)} to {clock(result.gracePeriod.captureEnd)}
+          {result.gracePeriod.graceUntil ? ` · Grace until ${clock(result.gracePeriod.graceUntil)}` : ""}
+        </p>}
         {result.breaks?.length ? result.breaks.map(item => <p key={item.interval.start}>
           {item.isSegmentGap ? "Split gap" : item.isPaid ? "Paid break" : "Unpaid break"} {item.interval.start} to {item.interval.end}
         </p>) : result.unpaidBreaks.map(item => <p key={item.start}>Unpaid break {item.start} to {item.end}</p>)}</div>}
@@ -231,7 +369,7 @@ function CompanyShifts({ company, write }: { company: string; write: boolean }) 
         : <DirectoryRows label="Shifts" rows={list.data} columns={[
           { key: "name", label: "Shift", primary: true, cell: row => row.name },
           { key: "code", label: "Code", cell: row => row.code },
-          { key: "type", label: "Type", cell: row => typeLabel(row.shiftType) },
+          { key: "type", label: "Type", cell: row => typeLabel(row.shiftType) + (row.schedulingMode && row.schedulingMode !== 1 ? ` · ${modeLabel(row.schedulingMode)}` : "") },
           { key: "time", label: "Local time", cell: row => row.startTime.slice(0, 5) + " to " + row.endTime.slice(0, 5) + (row.endDayOffset ? " next day" : "") },
           { key: "minutes", label: "Expected minutes", cell: row => row.expectedMinutes },
           { key: "status", label: "Status", cell: row => row.isActive ? "Active" : "Inactive" },
