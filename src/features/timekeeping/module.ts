@@ -1,10 +1,18 @@
 import { lazy } from "react"
-import { ClipboardCheck, Fingerprint } from "lucide-react"
+import { CalendarDays, ClipboardCheck, Fingerprint } from "lucide-react"
 import type { FeatureModule } from "@/types/module"
 
 export default {
   name: "Timekeeping",
   routes: [{
+    path: "/timekeeping/overview",
+    permission: "timekeeping.applications.read",
+    label: "Attendance Overview",
+    title: "Attendance Overview",
+    detail: "Review pending applications and approved attendance exceptions.",
+    icon: CalendarDays,
+    page: lazy(async () => ({ default: (await import("./AttendanceApplicationsPage")).AttendanceOverviewPage })),
+  }, {
     path: "/timekeeping/attendance",
     permission: "timekeeping.attendance.read",
     label: "Raw Attendance Logs",

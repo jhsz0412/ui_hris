@@ -9,6 +9,10 @@ export type AttendanceApplicant = { id: string; number: string; name: string; de
 export type AttendanceOptions = {
   ownEmployeeId?: string | null; localToday: string; employees: AttendanceApplicant[]; enabled: number[]
   categories?: Record<string, string[]>
+  departments: { id: string; name: string }[]
+}
+export type AttendanceOverview = {
+  pendingCount: number; approvedCount: number; days: { workDate: string; approvedCount: number }[]
 }
 export type AttendanceRow = {
   id: string; number: string; employeeId: string; departmentId?: string | null; applicationDate: string;
@@ -48,6 +52,10 @@ export const attendanceApplications = {
   cto: (company: string, signal: AbortSignal) => apiRequest<CtoAccount[]>(`${root}/cto`, read(company, signal)),
   options: (company: string, mine: boolean, signal: AbortSignal) =>
     apiRequest<AttendanceOptions>(`${root}/options?${viewQuery(mine)}`, read(company, signal)),
+  overview: (company: string, filters: Record<string, string>, signal: AbortSignal) => {
+    const query = new URLSearchParams(Object.entries(filters).filter(([, value]) => value))
+    return apiRequest<AttendanceOverview>(`${root}/overview?${query}`, read(company, signal))
+  },
   list: (company: string, mine: boolean, filters: Record<string, string>, signal: AbortSignal) => {
     const query = viewQuery(mine)
     for (const [key, value] of Object.entries(filters)) if (value) query.set(key, value)
@@ -88,4 +96,10 @@ export function readRemoteInput(form: FormData) {
     breakStart: time("breakStart"), breakEnd: time("breakEnd"),
     breakStartDayOffset: Number(value("breakStartDayOffset")), breakEndDayOffset: Number(value("breakEndDayOffset")),
   }
+}
+
+export function readRestDayInput(form: FormData) {
+  const { fromTime, toTime, endDayOffset, activities } = readOffsiteInput(form)
+  return { fromTime, toTime, endDayOffset, activities,
+    breakMinutes: Number(form.get("breakMinutes")), requiresOvertime: form.has("requiresOvertime") }
 }

@@ -19,11 +19,12 @@ import { SearchableMultiSelect, SearchableSelect } from "@/components/ui/searcha
 import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
-import { attendanceApplications, attendanceTypes, readOffsiteInput, readRemoteInput, type AttendanceInput, type AttendanceOptions, type AttendanceView, type CorrectionLine } from "./attendance-applications-api"
+import { attendanceApplications, attendanceTypes, readOffsiteInput, readRemoteInput, readRestDayInput, type AttendanceInput, type AttendanceOptions, type AttendanceView, type CorrectionLine } from "./attendance-applications-api"
 import { CtoAttendancePanel } from "./CtoAttendancePanel"
 import { DtrFields, DtrSnapshot, WorkEvidence } from "./DtrFields"
 import { AttendanceTimeFields, AttendanceTimeSnapshot } from "./AttendanceTimeFields"
-import { AuthorizedWorkSummary, OffsiteFields, RemoteWorkFields } from "./AttendanceWorkFields"
+import { AuthorizedWorkSummary, OffsiteFields, RemoteWorkFields, RestDayFields } from "./AttendanceWorkFields"
+import { AttendanceExceptionCalendar } from "./AttendanceExceptionCalendar"
 
 const label = (type: number) => attendanceTypes.find(item => item.value === type)?.label ?? "Attendance application"
 const statuses = ["Draft", "Submitted", "UnderApproval", "Returned", "Approved", "Rejected", "Withdrawn", "Cancelled"]
@@ -51,7 +52,7 @@ function Editor({ company, mine, options, existing, close, saved }: {
     queryFn: ({ signal }) => attendanceApplications.evidence(company, employee, signal),
   })
   const selectableFiles = fileOptions.data ?? existing?.evidence ?? []
-  const singleDate = type === 3 || type === 4 || type === 7
+  const singleDate = type === 3 || type === 4 || type === 7 || type === 8
   const work = useQuery({
     queryKey: [...queryKey(company), "work", employee, from], retry: false, enabled: singleDate && !!employee && !!from,
     queryFn: ({ signal }) => attendanceApplications.context(company, employee, from, signal),
@@ -71,7 +72,8 @@ function Editor({ company, mine, options, existing, close, saved }: {
         details: type === 3 ? { corrections: lines }
           : type === 4 ? { excusedMinutes: Number(form.get("excusedMinutes")), category: String(form.get("category")) }
           : type === 7 ? { requestedTimeOut: String(form.get("requestedTimeOut")) }
-          : type === 5 ? readOffsiteInput(form) : type === 6 ? readRemoteInput(form) : undefined,
+          : type === 5 ? readOffsiteInput(form) : type === 6 ? readRemoteInput(form)
+          : type === 8 ? readRestDayInput(form) : undefined,
       }
       if ((event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "preview")
         setPreview(await attendanceApplications.preview(company, input))
@@ -109,14 +111,15 @@ function Editor({ company, mine, options, existing, close, saved }: {
             </FormField>}
           </div>
           {work.error && <Alert variant="destructive">{work.error.message}</Alert>}
-          {work.data && <WorkEvidence context={work.data} />}
+          {work.data && type !== 8 && <WorkEvidence context={work.data} />}
           {type === 3 && <DtrFields context={work.data} lines={lines} onChange={value => { setLines(value); setPreview(undefined) }} />}
           {(type === 4 || type === 7) && <AttendanceTimeFields type={type} work={work.data} details={existing?.details} />}
           {type === 5 && <OffsiteFields categories={options.categories?.[5] ?? []} details={existing?.details} />}
           {type === 6 && <RemoteWorkFields categories={options.categories?.[6] ?? []} details={existing?.details} />}
+          {type === 8 && <RestDayFields details={existing?.details} scheduleStatus={work.data?.schedule.status} />}
           {preview && type === 3 && <DtrSnapshot snapshot={preview} />}
           {preview && (type === 4 || type === 7) && <AttendanceTimeSnapshot snapshot={preview} />}
-          {preview && (type === 5 || type === 6) && <AuthorizedWorkSummary snapshot={preview} />}
+          {preview && (type === 5 || type === 6 || type === 8) && <AuthorizedWorkSummary snapshot={preview} />}
           <FormField label="Reason">
             <Textarea name="reason" required maxLength={1000} defaultValue={existing?.reason} className="min-h-24" />
           </FormField>
@@ -145,6 +148,8 @@ function Details({ company, mine, id, write, review, options, edit, close }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const [cancellationReason, setCancellationReason] = useState("")
+  const canUseMyOvertime = usePermission("overtime.self.own")
+  const canReadOvertime = usePermission("overtime.requests.read")
   const query = useQuery<AttendanceView>({
     queryKey: [...queryKey(company), mine, "detail", id], retry: false,
     refetchInterval: state => pending(state.state.data?.item.status ?? "") ? 8000 : false,
@@ -172,7 +177,13 @@ function Details({ company, mine, id, write, review, options, edit, close }: {
         {data.item.type === 3 && data.submittedSnapshot && <DtrSnapshot snapshot={data.submittedSnapshot} />}
         {(data.item.type === 4 || data.item.type === 7) && data.submittedSnapshot &&
           <AttendanceTimeSnapshot snapshot={data.submittedSnapshot} />}
-        {(data.item.type === 5 || data.item.type === 6) && data.submittedSnapshot && <AuthorizedWorkSummary snapshot={data.submittedSnapshot} />}
+        {(data.item.type === 5 || data.item.type === 6 || data.item.type === 8) && data.submittedSnapshot &&
+          <AuthorizedWorkSummary snapshot={data.submittedSnapshot} />}
+        {data.item.type === 8 && data.item.status === "Approved" && data.submittedSnapshot?.requiresOvertime === true && <Alert>
+          This authorization requires a separate overtime request.
+          {((mine && canUseMyOvertime) || (!mine && canReadOvertime)) &&
+            <Link className="ml-1 text-primary underline" to={mine ? "/overtime/mine" : "/overtime/requests"}>Open Overtime</Link>}
+        </Alert>}
         {!!data.evidence.length && <ul aria-label="Supporting files" className="text-sm">{data.evidence.map(file =>
           <li key={file.versionId}>{file.name}</li>)}</ul>}
         {!!data.approval?.levels?.length && <ul aria-label="Approval progress">{data.approval.levels.map(level =>
@@ -204,12 +215,15 @@ function Details({ company, mine, id, write, review, options, edit, close }: {
   </Dialog>
 }
 
-function Workspace({ company, mine, write, review }: { company: string; mine: boolean; write: boolean; review: boolean }) {
+function Workspace({ company, mine, write, review, overview }: {
+  company: string; mine: boolean; write: boolean; review: boolean; overview: boolean
+}) {
   const client = useQueryClient()
-  const [filter, setFilter] = useState({ type: "", status: "", employeeId: "", from: "", to: "", offset: "0" })
+  const [filter, setFilter] = useState({ type: "", status: "", employeeId: "", departmentId: "", from: "", to: "", offset: "0" })
   const [opened, setOpened] = useState<string>()
   const [editing, setEditing] = useState<true | AttendanceView>()
   const [showCto, setShowCto] = useState(false)
+  const [showCalendar, setShowCalendar] = useState(overview)
   const canReadCto = usePermission("leave.balances.read")
   const options = useQuery({
     queryKey: [...queryKey(company), mine, "options"], retry: false,
@@ -226,6 +240,9 @@ function Workspace({ company, mine, write, review }: { company: string; mine: bo
   }
 
   return <>
+    {!mine && showCalendar && options.data && <AttendanceExceptionCalendar company={company} today={options.data.localToday}
+      type={filter.type} departmentId={filter.departmentId} employeeId={filter.employeeId}
+      onDay={date => setFilter(prior => ({ ...prior, status: "Approved", from: date, to: date, offset: "0" }))} />}
     {mine && canReadCto && <DirectorySurface title="CTO balance" toolbar={<Button variant="outline" onClick={() => setShowCto(!showCto)}>
       {showCto ? "Hide CTO activity" : "View CTO activity"}
     </Button>}>
@@ -242,9 +259,14 @@ function Workspace({ company, mine, write, review }: { company: string; mine: bo
       </Select>
       {!mine && <SearchableSelect aria-label="Employee filter" placeholder="All employees" value={filter.employeeId}
         onValueChange={value => update("employeeId", value)}
-        options={(options.data?.employees ?? []).map(item => ({ value: item.id, label: item.name }))} />}
+        options={(options.data?.employees ?? []).filter(item => !filter.departmentId || item.departmentId === filter.departmentId)
+          .map(item => ({ value: item.id, label: item.name }))} />}
+      {!mine && <SearchableSelect aria-label="Department filter" placeholder="All departments" value={filter.departmentId}
+        onValueChange={departmentId => setFilter(prior => ({ ...prior, departmentId, employeeId: "", offset: "0" }))}
+        options={(options.data?.departments ?? []).map(item => ({ value: item.id, label: item.name }))} />}
       <Input aria-label="From work date" type="date" value={filter.from} onChange={event => update("from", event.target.value)} />
       <Input aria-label="Through work date" type="date" value={filter.to} onChange={event => update("to", event.target.value)} />
+      {!mine && <Button variant="outline" onClick={() => setShowCalendar(!showCalendar)}>{showCalendar ? "Hide calendar" : "Show calendar"}</Button>}
       {write && options.data && <Button onClick={() => setEditing(true)}>New application</Button>}
     </div>} footer={(filter.offset !== "0" || list.data?.length === 50) && <Pager canPrevious={filter.offset !== "0"} canNext={list.data?.length === 50}
       onPrevious={() => update("offset", String(Number(filter.offset) - 50))} onNext={() => update("offset", String(Number(filter.offset) + 50))} />}>
@@ -268,7 +290,7 @@ function Workspace({ company, mine, write, review }: { company: string; mine: bo
   </>
 }
 
-function AttendanceWorkspace({ mine }: { mine: boolean }) {
+function AttendanceWorkspace({ mine, overview = false }: { mine: boolean; overview?: boolean }) {
   const companies = useCompanyIds()
   const company = companies.length === 1 ? companies[0] : undefined
   const write = useWriteCompanyId()
@@ -276,12 +298,13 @@ function AttendanceWorkspace({ mine }: { mine: boolean }) {
   const canWrite = usePermission("timekeeping.applications.manage")
   const canReview = usePermission("timekeeping.applications.review")
   return <div className="space-y-6">
-    <PageHeader title={mine ? "My Attendance Applications" : "Attendance Applications"} />
+    <PageHeader title={mine ? "My Attendance Applications" : overview ? "Attendance Overview" : "Attendance Applications"} />
     {company ? <Workspace key={`${company}/${generation}`} company={company} mine={mine}
-      write={company === write && canWrite} review={company === write && canReview} />
+      write={company === write && canWrite} review={company === write && canReview} overview={overview} />
       : <Alert>Select one company to view attendance applications.</Alert>}
   </div>
 }
 
 export default function AttendanceApplicationsPage() { return <AttendanceWorkspace mine={false} /> }
+export function AttendanceOverviewPage() { return <AttendanceWorkspace mine={false} overview /> }
 export function MyAttendanceApplicationsPage() { return <AttendanceWorkspace mine /> }

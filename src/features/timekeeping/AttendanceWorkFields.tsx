@@ -3,6 +3,7 @@ import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
 import { Textarea } from "@/components/ui/textarea"
+import { Checkbox } from "@/components/ui/checkbox"
 
 export function WorkPortionField({ portion, onChange }: { portion: number; onChange: (value: number) => void }) {
   return <FormField label="Portion"><Select name="portion" value={portion} onChange={event => onChange(Number(event.target.value))}>
@@ -11,14 +12,14 @@ export function WorkPortionField({ portion, onChange }: { portion: number; onCha
   </Select></FormField>
 }
 
-export function WorkClockFields({ details, fromLabel = "From time", toLabel = "To time" }: {
-  details?: Record<string, unknown>; fromLabel?: string; toLabel?: string
+export function WorkClockFields({ details, fromLabel = "From time", toLabel = "To time", startsOnWorkDate = false }: {
+  details?: Record<string, unknown>; fromLabel?: string; toLabel?: string; startsOnWorkDate?: boolean
 }) {
   return <div className="grid gap-2 sm:grid-cols-2">
     <FormField label={fromLabel}><Input required name="fromTime" type="time" defaultValue={String(details?.fromTime ?? "").slice(0, 5)} /></FormField>
-    <FormField label="Start day"><Select name="startDayOffset" defaultValue={Number(details?.startDayOffset ?? 0)}>
+    {!startsOnWorkDate && <FormField label="Start day"><Select name="startDayOffset" defaultValue={Number(details?.startDayOffset ?? 0)}>
       <option value={0}>Work date</option><option value={1}>Next day</option>
-    </Select></FormField>
+    </Select></FormField>}
     <FormField label={toLabel}><Input required name="toTime" type="time" defaultValue={String(details?.toTime ?? "").slice(0, 5)} /></FormField>
     <FormField label="End day"><Select name="endDayOffset" defaultValue={Number(details?.endDayOffset ?? 0)}>
       <option value={0}>Work date</option><option value={1}>Next day</option>
@@ -97,5 +98,21 @@ export function AuthorizedWorkSummary({ snapshot }: { snapshot: Record<string, u
       {day.plannedSpan && <span> · {time(day.plannedSpan.start)}–{time(day.plannedSpan.end)}</span>}
       {day.plannedBreak && <span> · Break {time(day.plannedBreak.start)}–{time(day.plannedBreak.end)}</span>}
     </li>)}</ul>}
+  </section>
+}
+
+export function RestDayFields({ details, scheduleStatus }: { details?: Record<string, unknown>; scheduleStatus?: number }) {
+  const classification = ["No published schedule", "Working day", "Rest day", "Holiday"][scheduleStatus ?? 0]
+  return <section className="space-y-3" aria-label="Rest Day Work details">
+    {scheduleStatus !== undefined && <p className="text-sm">Schedule classification · {classification}</p>}
+    <WorkClockFields details={details} startsOnWorkDate />
+    <FormField label="Break minutes"><Input required type="number" name="breakMinutes" min={0} max={1439}
+      defaultValue={Number(details?.breakMinutes ?? 0)} /></FormField>
+    <FormField label="Expected activities"><Textarea required name="activities" maxLength={1000}
+      defaultValue={String(details?.activities ?? "")} /></FormField>
+    <label className="flex items-center gap-2 text-sm">
+      <Checkbox name="requiresOvertime" defaultChecked={details?.requiresOvertime === true} />
+      Requires separate overtime authorization
+    </label>
   </section>
 }
