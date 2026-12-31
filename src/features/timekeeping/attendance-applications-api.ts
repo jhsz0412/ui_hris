@@ -8,6 +8,7 @@ export const attendanceTypes = [
 export type AttendanceApplicant = { id: string; number: string; name: string; departmentId?: string | null }
 export type AttendanceOptions = {
   ownEmployeeId?: string | null; localToday: string; employees: AttendanceApplicant[]; enabled: number[]
+  categories?: Record<string, string[]>
 }
 export type AttendanceRow = {
   id: string; number: string; employeeId: string; departmentId?: string | null; applicationDate: string;
@@ -66,4 +67,15 @@ export const attendanceApplications = {
     apiRequest<AttendanceView>(`${root}/${id}/submit`, { companyId, method: "POST", body: { version } }),
   cancel: (companyId: string, id: string, version: number, target: 3 | 6 | 7, reason?: string) =>
     apiRequest<void>(`${root}/${id}/cancel`, { companyId, method: "POST", body: { version, target, reason } }),
+}
+
+export function readOffsiteInput(form: FormData) {
+  const value = (key: string) => String(form.get(key) ?? "")
+  const time = (key: string) => value(key) ? `${value(key).slice(0, 5)}:00` : null
+  return {
+    portion: Number(value("portion")), category: value("category"), location: value("location"),
+    organization: value("organization"), purpose: value("purpose"), activities: value("activities"),
+    contact: value("contact"), phone: value("phone"), fromTime: time("fromTime"), toTime: time("toTime"),
+    startDayOffset: Number(value("startDayOffset")), endDayOffset: Number(value("endDayOffset")),
+  }
 }

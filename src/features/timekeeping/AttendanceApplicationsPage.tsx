@@ -19,10 +19,11 @@ import { SearchableMultiSelect, SearchableSelect } from "@/components/ui/searcha
 import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
-import { attendanceApplications, attendanceTypes, type AttendanceInput, type AttendanceOptions, type AttendanceView, type CorrectionLine } from "./attendance-applications-api"
+import { attendanceApplications, attendanceTypes, readOffsiteInput, type AttendanceInput, type AttendanceOptions, type AttendanceView, type CorrectionLine } from "./attendance-applications-api"
 import { CtoAttendancePanel } from "./CtoAttendancePanel"
 import { DtrFields, DtrSnapshot, WorkEvidence } from "./DtrFields"
 import { AttendanceTimeFields, AttendanceTimeSnapshot } from "./AttendanceTimeFields"
+import { AuthorizedWorkSummary, OffsiteFields } from "./AttendanceWorkFields"
 
 const label = (type: number) => attendanceTypes.find(item => item.value === type)?.label ?? "Attendance application"
 const statuses = ["Draft", "Submitted", "UnderApproval", "Returned", "Approved", "Rejected", "Withdrawn", "Cancelled"]
@@ -69,7 +70,8 @@ function Editor({ company, mine, options, existing, close, saved }: {
           .map(({ documentId, versionId }) => ({ documentId, versionId })),
         details: type === 3 ? { corrections: lines }
           : type === 4 ? { excusedMinutes: Number(form.get("excusedMinutes")), category: String(form.get("category")) }
-          : type === 7 ? { requestedTimeOut: String(form.get("requestedTimeOut")) } : undefined,
+          : type === 7 ? { requestedTimeOut: String(form.get("requestedTimeOut")) }
+          : type === 5 ? readOffsiteInput(form) : undefined,
       }
       if ((event.nativeEvent as SubmitEvent).submitter?.getAttribute("value") === "preview")
         setPreview(await attendanceApplications.preview(company, input))
@@ -110,8 +112,10 @@ function Editor({ company, mine, options, existing, close, saved }: {
           {work.data && <WorkEvidence context={work.data} />}
           {type === 3 && <DtrFields context={work.data} lines={lines} onChange={value => { setLines(value); setPreview(undefined) }} />}
           {(type === 4 || type === 7) && <AttendanceTimeFields type={type} work={work.data} details={existing?.details} />}
+          {type === 5 && <OffsiteFields categories={options.categories?.[5] ?? []} details={existing?.details} />}
           {preview && type === 3 && <DtrSnapshot snapshot={preview} />}
           {preview && (type === 4 || type === 7) && <AttendanceTimeSnapshot snapshot={preview} />}
+          {preview && type === 5 && <AuthorizedWorkSummary snapshot={preview} />}
           <FormField label="Reason">
             <Textarea name="reason" required maxLength={1000} defaultValue={existing?.reason} className="min-h-24" />
           </FormField>
@@ -167,6 +171,7 @@ function Details({ company, mine, id, write, review, options, edit, close }: {
         {data.item.type === 3 && data.submittedSnapshot && <DtrSnapshot snapshot={data.submittedSnapshot} />}
         {(data.item.type === 4 || data.item.type === 7) && data.submittedSnapshot &&
           <AttendanceTimeSnapshot snapshot={data.submittedSnapshot} />}
+        {data.item.type === 5 && data.submittedSnapshot && <AuthorizedWorkSummary snapshot={data.submittedSnapshot} />}
         {!!data.evidence.length && <ul aria-label="Supporting files" className="text-sm">{data.evidence.map(file =>
           <li key={file.versionId}>{file.name}</li>)}</ul>}
         {!!data.approval?.levels?.length && <ul aria-label="Approval progress">{data.approval.levels.map(level =>
