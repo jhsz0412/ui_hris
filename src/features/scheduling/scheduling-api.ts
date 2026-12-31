@@ -176,21 +176,29 @@ export const schedulesApi = {
       new URLSearchParams({ workDate }), schedulingRead(company, signal)),
 }
 
+export type ChangeLine = { workDate: string; originalRevisionId: string; shiftRevisionId: string | null; remarks?: string | null }
+export type ChangeEvidence = { documentId: string; versionId: string; name: string }
 export type ChangeInput = { employeeId: string | null; workDate: string; originalRevisionId: string;
   shiftRevisionId: string | null; isRest: boolean; reason: string; rowVersion?: string; authorizeHolidayWork: boolean;
-  acknowledgeReconciliation?: boolean }
+  acknowledgeReconciliation?: boolean; lines?: ChangeLine[]; evidence?: Omit<ChangeEvidence, "name">[] }
 export type ScheduleChange = { id: string; employeeId: string; workDate: string; originalRevisionId: string;
   proposedShiftRevisionId: string | null; reason: string; approvalStatus: string; applicationStatus: string;
-  conflict?: string | null; rowVersion: string; canCancel: boolean }
+  conflict?: string | null; rowVersion: string; canCancel: boolean; lines?: ChangeLine[]; evidence?: ChangeEvidence[] }
 export type ChangeOptions = { employeeId?: string | null; localToday: string; employees: ScheduleEmployee[]; shifts: Shift[] }
-type ChangeDetails = { application: ScheduleChange; history: { id: string; event: string; occurredAtUtc: string; details?: string }[] }
+type ChangeDetails = { application: ScheduleChange; history: { id: string; event: string; occurredAtUtc: string; details?: string }[];
+  evidence?: ChangeEvidence[] }
 export type ChangePreview = { original: ScheduleDay; proposed: ScheduleDay;
-  reconciliation?: ReconciliationItem[] | null; requiresReconciliation?: boolean }
+  reconciliation?: ReconciliationItem[] | null; requiresReconciliation?: boolean;
+  lines?: { original: ScheduleDay; proposed: ScheduleDay; remarks?: string }[] }
 const changeRoot = "/api/scheduling/changes"
 export const changesApi = {
   list: (company: string, signal?: AbortSignal) => apiRequest<ScheduleChange[]>(changeRoot, schedulingRead(company, signal)),
   options: (company: string, signal?: AbortSignal) => apiRequest<ChangeOptions>(changeRoot + "/options", schedulingRead(company, signal)),
   detail: (company: string, id: string, signal?: AbortSignal) => apiRequest<ChangeDetails>(changeRoot + "/" + id, schedulingRead(company, signal)),
+  current: (company: string, employeeId: string, from: string, to: string) =>
+    apiRequest<ScheduleDay[]>(changeRoot + "/current?" + new URLSearchParams({ employeeId, from, to }), schedulingRead(company)),
+  evidence: (company: string, employeeId: string, signal?: AbortSignal) =>
+    apiRequest<ChangeEvidence[]>(changeRoot + "/evidence?" + new URLSearchParams({ employeeId }), schedulingRead(company, signal)),
   preview: (companyId: string, body: ChangeInput, hr: boolean) =>
     apiRequest<ChangePreview>(changeRoot + (hr ? "/override/preview" : "/preview"), { companyId, method: "POST", body }),
   save: (companyId: string, body: ChangeInput, id?: string, hr?: boolean) =>

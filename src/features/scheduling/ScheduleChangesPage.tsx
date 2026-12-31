@@ -15,6 +15,7 @@ import { Input } from "@/components/ui/input"
 import { PageHeader } from "@/components/ui/page-header"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { ReconciliationRows, ScheduleShiftDetails, ScheduleShiftSummary } from "./ScheduleDayRows"
+import { BatchScheduleChangeForm } from "./BatchScheduleChangeForm"
 import { changesApi, type ChangeInput, type ChangeOptions, type ChangePreview, type ScheduleChange } from "./scheduling-api"
 import { useSchedulingCompany } from "./use-scheduling-company"
 
@@ -144,6 +145,12 @@ function ChangeDetail({ company, id, edit, close, manage, cancel, override }: {
       : row && <div className="space-y-4">
         <p>{row.workDate} · {stateLabel(row.approvalStatus)} · {stateLabel(row.applicationStatus)}</p>
         <p>{row.reason}</p>
+        {!!row.lines?.length && <ul aria-label="Requested work dates" className="text-sm">
+          {row.lines.map(line => <li key={line.workDate}>{line.workDate}{line.remarks && ` · ${line.remarks}`}</li>)}
+        </ul>}
+        {!!data.data?.evidence?.length && <ul aria-label="Supporting files" className="text-sm">
+          {data.data.evidence.map(file => <li key={file.versionId}>{file.name}</li>)}
+        </ul>}
         {row.conflict && <Alert variant="destructive">{row.conflict}</Alert>}
         <section aria-label="History"><h3 className="text-base font-medium">History</h3>
           <ol>{data.data?.history.map(event => <li key={event.id} className="text-sm">
@@ -161,7 +168,7 @@ function ChangeDetail({ company, id, edit, close, manage, cancel, override }: {
             <Button type="submit" disabled={busy}>Confirm</Button></DialogActions>
         </form> : <div className="flex flex-wrap justify-end gap-2">
           {manage && row.approvalStatus === "Draft" && <>
-            <Button variant="outline" onClick={() => edit(row)}>Edit draft</Button>
+            <Button variant="outline" onClick={() => edit({ ...row, evidence: data.data?.evidence })}>Edit draft</Button>
             <Button onClick={() => setAction("submit")}>Submit for approval</Button>
           </>}
           {cancel && row.canCancel && <Button variant="outline" onClick={() => setAction("cancel")}>Cancel request</Button>}
@@ -197,9 +204,12 @@ function CompanyChanges({ company, manage, cancel, override }: { company: string
     </DirectorySurface>
     {opened && !editor && <ChangeDetail company={company} id={opened} close={() => setOpened(undefined)}
       manage={manage} cancel={cancel} override={override} edit={draft => setEditor({ hr: false, draft })} />}
-    {editor && options.data && <ChangeForm company={company} options={options.data} {...editor} close={() => setEditor(undefined)}
+    {editor && options.data && (() => {
+      const Form = editor.hr ? ChangeForm : BatchScheduleChangeForm
+      return <Form company={company} options={options.data} {...editor} close={() => setEditor(undefined)}
       saved={id => { setOpened(id); setEditor(undefined); void client.invalidateQueries({ queryKey: queryKey(company) });
-        void client.invalidateQueries({ queryKey: ["scheduling", company, "mine"] }) }} />}
+        void client.invalidateQueries({ queryKey: ["scheduling", company, "mine"] }) }} />
+    })()}
   </>
 }
 
@@ -209,7 +219,7 @@ export default function ScheduleChangesPage() {
   const cancel = usePermission("scheduling.changes.cancel")
   const override = usePermission("scheduling.overrides.manage")
   return <div className="space-y-6">
-    <PageHeader title="Change Schedule" description="Request a replacement shift or rest day for a future work date." />
+    <PageHeader title="Change Schedule" description="Request replacement shifts or rest days for future work dates." />
     {company ? <CompanyChanges key={generation} company={company} manage={manage && writeCompany === company}
       cancel={cancel && writeCompany === company} override={override && writeCompany === company} />
       : <Alert>Select a company to view schedule changes.</Alert>}
