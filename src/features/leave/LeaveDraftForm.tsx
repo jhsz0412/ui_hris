@@ -8,20 +8,23 @@ import Dialog from "@/components/ui/dialog"
 import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
 import { Select } from "@/components/ui/select"
+import type { CtoAccount } from "@/features/timekeeping/attendance-applications-api"
 import { LeaveCoveredTimes } from "./LeaveCoveredTimes"
 import { applicationsApi, dayPortionLabel, type ApplicationDetails, type ApplicationOptions,
   type DayPortion, type DraftInput, type Preview } from "./leave-application-api"
 
-export default function LeaveDraftForm({ company, options, existing, copyFrom, onClose, onSaved }: {
+export default function LeaveDraftForm({ company, options, existing, copyFrom, cto, ctoAccounts, onClose, onSaved }: {
   company: string; options: ApplicationOptions; existing?: ApplicationDetails; onClose: () => void
   copyFrom?: ApplicationDetails; onSaved: (draft: ApplicationDetails) => void
+  cto?: { typeId: string; periodId: string }; ctoAccounts?: CtoAccount[]
 }) {
   const id = useId()
   const app = existing?.application
   const template = app ?? copyFrom?.application
   const source = existing ?? copyFrom
+  const ctoOnly = !!(cto || source?.ctoOnly)
   const [employee, setEmployee] = useState(template?.employeeId ?? options.employeeId ?? "")
-  const [type, setType] = useState(template?.leaveTypeId ?? "")
+  const [type, setType] = useState(template?.leaveTypeId ?? cto?.typeId ?? "")
   const [start, setStart] = useState(template?.startDate ?? options.localToday)
   const [end, setEnd] = useState(template?.endDate ?? options.localToday)
   const [reason, setReason] = useState(source?.reason ?? "")
@@ -31,6 +34,9 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, o
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const policy = options.leaveTypes.find(item => item.id === type)
+  const ctoBalance = ctoOnly ? ctoAccounts?.find(item => item.leaveTypeId === type &&
+    (item.periodId === (preview?.periodId ?? cto?.periodId ?? existing?.periodId) || (item.from <= start && end <= item.to))) : undefined
+  const ctoHours = (days: number) => ctoBalance?.minutesPerDay ? Math.round(days * ctoBalance.minutesPerDay * 100 / 60) / 100 : null
   const allowedPortions: DayPortion[] = []
   if (policy?.allowFullDay !== false) allowedPortions.push(1)
   if (policy?.allowHalfDay !== false) allowedPortions.push(3, 4)
@@ -58,6 +64,7 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, o
       days: selected?.map(({ date, portion, startsAtLocal, endsAtLocal }) => portion === 5
         ? { date, portion, startsAtLocal, endsAtLocal } : { date, portion }) ?? null,
       rowVersion: existing?.rowVersion, applicationId: app?.id,
+      ...(ctoOnly ? { ctoOnly } : {}),
       ...(!save && !selected && policy?.allowFullDay === false ? { selectionGuide: true } : {}),
     }
     setError("")
@@ -76,20 +83,23 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, o
     finally { setBusy(false) }
   }
 
-  return <Dialog title={copyFrom ? "Copy to new draft" : existing ? "Edit leave draft" : "New leave draft"} size="lg" onClose={() => { if (!busy) onClose() }}>
+  return <Dialog title={copyFrom ? "Copy to new draft" : existing ? "Edit leave draft" : ctoOnly ? "New CTO draft" : "New leave draft"} size="lg" onClose={() => { if (!busy) onClose() }}>
     <form className="space-y-4" onSubmit={submit}>
       {error && <Alert variant="destructive">{error}</Alert>}
       <fieldset disabled={busy} className="space-y-4">
-        {!template && options.employees.length > 0 && <FormField label="Applicant" htmlFor={id + "employee"} required>
+        {!template && !ctoOnly && options.employees.length > 0 && <FormField label="Applicant" htmlFor={id + "employee"} required>
           <SearchableSelect id={id + "employee"} value={employee} required
             onValueChange={nextValue => { setEmployee(nextValue); resetDays() }} placeholder="Select applicant"
             options={options.employees.map(item => ({ value: item.id, label: `${item.name} · ${item.employeeNumber}` }))} />
         </FormField>}
         <FormField label="Leave type" htmlFor={id + "type"} required>
-          <SearchableSelect id={id + "type"} required value={type} onValueChange={nextValue => { setType(nextValue); resetDays() }}
+          <SearchableSelect id={id + "type"} required disabled={ctoOnly} value={type} onValueChange={nextValue => { setType(nextValue); resetDays() }}
             placeholder="Select leave type"
             options={options.leaveTypes.map(item => ({ value: item.id, label: item.name }))} />
         </FormField>
+        {ctoBalance?.availableHours != null && <p className="text-sm">
+          {ctoBalance.totalHours} total CTO hours · {ctoBalance.reservedHours} reserved · {ctoBalance.availableHours} available
+        </p>}
         <div className="grid gap-3 sm:grid-cols-2">
           <FormField label="Start date" htmlFor={id + "start"} required>
             <Input id={id + "start"} required type="date" value={start} min={options.localToday}
@@ -110,6 +120,10 @@ export default function LeaveDraftForm({ company, options, existing, copyFrom, o
           {preview && !preview.selectionGuide && <div className="space-y-1 text-sm">
             <p className="font-medium">{preview.totalDays} {preview.totalDays === 1 ? "day" : "days"} in {preview.periodName}</p>
             {preview.availableDays != null && <p>{preview.availableDays} days available for these dates</p>}
+            {ctoOnly && ctoHours(preview.totalDays) != null && <p>
+              {ctoHours(preview.totalDays)} CTO hours requested
+              {preview.availableDays != null && ` · ${ctoHours(Math.max(0, preview.availableDays - preview.totalDays))} hours remaining after application`}
+            </p>}
             {preview.availableDays != null && preview.availableDays < preview.totalDays &&
               <Alert variant="destructive">The available balance is insufficient to submit these dates.</Alert>}
           </div>}

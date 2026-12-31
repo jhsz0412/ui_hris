@@ -12,6 +12,7 @@ import { Select } from "@/components/ui/select"
 import { usePermission } from "@/features/auth/hooks/use-account"
 import { useCompanyGeneration, useCompanyIds, useWriteCompanyId } from "@/services/company-context"
 import { attendanceApplications, attendanceTypes, type AttendanceOptions, type AttendanceView } from "./attendance-applications-api"
+import { CtoAttendancePanel } from "./CtoAttendancePanel"
 
 const label = (type: number) => attendanceTypes.find(item => item.value === type)?.label ?? "Attendance application"
 const statuses = ["Draft", "Submitted", "UnderApproval", "Returned", "Approved", "Rejected", "Withdrawn", "Cancelled"]
@@ -29,6 +30,7 @@ function Editor({ company, mine, options, existing, close, saved }: {
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState("")
   const canCto = usePermission("leave.applications.read")
+  const canReadCto = usePermission("leave.balances.read")
   const canChange = usePermission("scheduling.changes.read")
   const fileOptions = useQuery({
     queryKey: [...queryKey(company), "evidence", employee], retry: false, enabled: !!employee && type >= 3,
@@ -60,7 +62,8 @@ function Editor({ company, mine, options, existing, close, saved }: {
         <label>Application type<Select value={type} disabled={!!existing} onChange={event => setType(Number(event.target.value))}>
           {attendanceTypes.map(item => <option value={item.value} key={item.value}>{item.label}</option>)}
         </Select></label>
-        {type === 1 && (canCto ? <Link className="text-primary underline" to="/leave/applications">Open CTO filing in My Leave</Link>
+        {type === 1 && (mine && canReadCto ? <CtoAttendancePanel company={company} />
+          : canCto ? <Link className="text-primary underline" to="/leave/applications">Open CTO filing in My Leave</Link>
           : <Alert>CTO filing requires access to My Leave.</Alert>)}
         {type === 2 && (canChange ? <Link className="text-primary underline" to="/scheduling/changes">Open Change Schedule</Link>
           : <Alert>Change Schedule filing requires Scheduling access.</Alert>)}
@@ -146,6 +149,8 @@ function Workspace({ company, mine, write, review }: { company: string; mine: bo
   const [filter, setFilter] = useState({ type: "", status: "", employeeId: "", from: "", to: "", offset: "0" })
   const [opened, setOpened] = useState<string>()
   const [editing, setEditing] = useState<true | AttendanceView>()
+  const [showCto, setShowCto] = useState(false)
+  const canReadCto = usePermission("leave.balances.read")
   const options = useQuery({
     queryKey: [...queryKey(company), mine, "options"], retry: false,
     queryFn: ({ signal }) => attendanceApplications.options(company, mine, signal),
@@ -161,6 +166,11 @@ function Workspace({ company, mine, write, review }: { company: string; mine: bo
   }
 
   return <>
+    {mine && canReadCto && <DirectorySurface title="CTO balance" toolbar={<Button variant="outline" onClick={() => setShowCto(!showCto)}>
+      {showCto ? "Hide CTO activity" : "View CTO activity"}
+    </Button>}>
+      {showCto && <div className="p-4"><CtoAttendancePanel company={company} /></div>}
+    </DirectorySurface>}
     <DirectorySurface title="Applications" toolbar={<div className="flex flex-wrap items-center gap-2">
       <Select aria-label="Application type filter" value={filter.type} onChange={event => update("type", event.target.value)}>
         <option value="">All application types</option>

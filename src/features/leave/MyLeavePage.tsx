@@ -4,6 +4,7 @@ import { LoadingState } from "@/components/ui/loading-state"
 import { Pager } from "@/components/ui/pager"
 import { useRef, useState } from "react"
 import { useQuery, useQueryClient } from "@tanstack/react-query"
+import { useSearchParams } from "react-router-dom"
 import { CalendarDays } from "lucide-react"
 import { DirectoryRows, DirectorySurface } from "@/components/directory/DirectorySurface"
 import { Alert } from "@/components/ui/alert"
@@ -12,6 +13,7 @@ import Dialog from "@/components/ui/dialog"
 import { EmptyState } from "@/components/ui/empty-state"
 import { PageHeader } from "@/components/ui/page-header"
 import { usePermission } from "@/features/auth/hooks/use-account"
+import { attendanceApplications } from "@/features/timekeeping/attendance-applications-api"
 import { applicationsApi, dayPortionLabel, saveLeaveAttachment, type Application, type ApplicationDetails, type Attachment } from "./leave-application-api"
 import { LeaveApplicationHistory, LeaveApprovalLevels } from "./LeaveApplicationHistory"
 import { LeaveCoveredTimes } from "./LeaveCoveredTimes"
@@ -145,19 +147,29 @@ function CompanyLeave({ company, generation, canWrite, canCancel, canReadBalance
   company: string; generation: number; canWrite: boolean; canCancel: boolean; canReadBalances: boolean
 }) {
   const client = useQueryClient()
+  const [parameters] = useSearchParams()
   const [offset, setOffset] = useState(0)
   const [opened, setOpened] = useState<string>()
-  const [editing, setEditing] = useState<{ existing?: ApplicationDetails; copyFrom?: ApplicationDetails }>()
+  const [editing, setEditing] = useState<{ existing?: ApplicationDetails; copyFrom?: ApplicationDetails; cto?: { typeId: string; periodId: string } }>()
+  const ctoAccounts = useQuery({ queryKey: ["attendance-cto", company], retry: false,
+    enabled: !!(editing?.cto || editing?.existing?.ctoOnly || editing?.copyFrom?.ctoOnly),
+    queryFn: ({ signal }) => attendanceApplications.cto(company, signal) })
   const list = useQuery<Application[]>({ queryKey: [...rootKey(company), "list", offset], retry: false,
     refetchInterval: query => query.state.data?.some(row => awaitingApproval(row.status)) ? 10000 : false,
     queryFn: ({ signal }) => applicationsApi.list(company, offset, signal) })
   const options = useQuery({ queryKey: [...rootKey(company), "options"], retry: false,
     queryFn: ({ signal }) => applicationsApi.options(company, signal) })
   const canCreate = canWrite && !!(options.data?.employeeId || options.data?.employees.length)
+  const ctoType = parameters.get("cto")
+  const ctoPeriod = parameters.get("period")
   return <>
     {options.error && <Alert variant="destructive">{options.error.message}</Alert>}
     {canWrite && options.data && !canCreate && <Alert>Your account needs an active company employment to create a draft.</Alert>}
-    <DirectorySurface title="Leave applications" toolbar={canCreate && <Button onClick={() => setEditing({})}>New draft</Button>}
+    <DirectorySurface title="Leave applications" toolbar={canCreate && <div className="flex gap-2">
+      {ctoType && ctoPeriod && options.data?.employeeId && options.data.leaveTypes.some(type => type.id === ctoType) &&
+        <Button onClick={() => setEditing({ cto: { typeId: ctoType, periodId: ctoPeriod } })}>New CTO draft</Button>}
+      <Button variant={ctoType ? "outline" : "default"} onClick={() => setEditing({})}>New draft</Button>
+    </div>}
       footer={(offset > 0 || list.data?.length === pageSize) && <Pager canPrevious={!!offset} canNext={list.data?.length === pageSize}
         onPrevious={() => setOffset(offset - pageSize)} onNext={() => setOffset(offset + pageSize)} />}>
       {list.isPending ? <LoadingState rows={3}>Loading leave applications…</LoadingState>
@@ -189,7 +201,7 @@ function CompanyLeave({ company, generation, canWrite, canCancel, canReadBalance
     </DirectorySurface>}
     {opened && !editing && <Details company={company} id={opened} canWrite={canWrite && !!options.data} canCancel={canCancel}
       close={() => setOpened(undefined)} onEdit={existing => setEditing({ existing })} onCopy={copyFrom => setEditing({ copyFrom })} />}
-    {editing && options.data && <LeaveDraftForm company={company} options={options.data} {...editing}
+    {editing && options.data && <LeaveDraftForm company={company} options={options.data} {...editing} ctoAccounts={ctoAccounts.data}
       onClose={() => setEditing(undefined)} onSaved={draft => {
         client.setQueryData(detailKey(company, draft.application.id), draft)
         void client.invalidateQueries({ queryKey: [...rootKey(company), "list"] })

@@ -20,7 +20,7 @@ export type ApplicationOptions = {
 }
 export type DraftInput = {
   employeeId: string | null; leaveTypeId: string; startDate: string; endDate: string
-  days: Selection[] | null; reason: string; rowVersion?: string; applicationId?: string; selectionGuide?: boolean
+  days: Selection[] | null; reason: string; rowVersion?: string; applicationId?: string; selectionGuide?: boolean; ctoOnly?: boolean
 }
 export type Application = {
   id: string; employeeId: string; leaveTypeId: string; leaveTypeName: string
@@ -31,7 +31,7 @@ export type HistoryItem = { sequence: number; kind: string; status: string; occu
 export type ApplicationDetails = {
   application: Application; periodId: string; reason: string; hasExplicitDays: boolean
   days: Day[]; rowVersion: string; attachments: Attachment[]; submissionError?: string | null
-  originalApplicationId?: string | null; history?: HistoryItem[]; isApplicant?: boolean
+  originalApplicationId?: string | null; history?: HistoryItem[]; isApplicant?: boolean; ctoOnly?: boolean
 }
 export type ApprovalProgress = {
   requestId: string; status: string; deliveryStatus: string

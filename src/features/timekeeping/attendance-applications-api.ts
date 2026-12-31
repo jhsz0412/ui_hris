@@ -24,12 +24,19 @@ export type AttendanceView = {
   history: { version: number; action: string; occurredAtUtc: string }[]
   approval?: { levels?: { number: number; name: string; status: string; approvedTasks: number; totalTasks: number }[] }
 }
+export type CtoAccount = {
+  leaveTypeId: string; leaveTypeName: string; periodId: string; from: string; to: string; minutesPerDay?: number | null
+  availableDays: number; totalHours?: number | null; reservedHours?: number | null; availableHours?: number | null; canFile: boolean
+  transactions: { id: string; postedAtUtc: string; overtimeReference?: string | null; type: string; creditedHours?: number | null
+    usedHours?: number | null; remainingHours?: number | null; expiresOn?: string | null; status: string }[]
+}
 
 const root = "/api/timekeeping/applications"
 const read = (companyId: string, signal?: AbortSignal) => ({ companyId, companyIds: [companyId], signal })
 const viewQuery = (mine: boolean) => new URLSearchParams({ mine: String(mine) })
 
 export const attendanceApplications = {
+  cto: (company: string, signal: AbortSignal) => apiRequest<CtoAccount[]>(`${root}/cto`, read(company, signal)),
   options: (company: string, mine: boolean, signal: AbortSignal) =>
     apiRequest<AttendanceOptions>(`${root}/options?${viewQuery(mine)}`, read(company, signal)),
   list: (company: string, mine: boolean, filters: Record<string, string>, signal: AbortSignal) => {
