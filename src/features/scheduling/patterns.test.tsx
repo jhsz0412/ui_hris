@@ -33,6 +33,7 @@ afterEach(() => { vi.restoreAllMocks() })
 
 it("submits a pattern with description, line metadata and a time override", async () => {
   vi.spyOn(patternsApi, "shifts").mockResolvedValue([dayShift])
+  vi.spyOn(patternsApi, "locations").mockResolvedValue([{ id: "loc-1", name: "Lobby" }])
   const save = vi.spyOn(patternsApi, "save").mockRejectedValue(new Error("Example error"))
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={client}>
@@ -46,7 +47,7 @@ it("submits a pattern with description, line metadata and a time override", asyn
   const dayTwo = screen.getByRole("group", { name: "Day 2" })
   await pickSearchOption(within(dayOne).getByRole("combobox", { name: "Shift or rest" }), /DAY · Day shift/)
   fireEvent.change(within(dayOne).getByLabelText("Line name"), { target: { value: "Front desk line" } })
-  fireEvent.change(within(dayOne).getByLabelText("Location"), { target: { value: "Lobby" } })
+  await pickSearchOption(within(dayOne).getByRole("combobox", { name: "Work location" }), /Lobby/)
   fireEvent.click(within(dayOne).getByLabelText("Override shift time"))
   fireEvent.change(within(dayOne).getByLabelText("Start time"), { target: { value: "10:00" } })
   fireEvent.change(within(dayOne).getByLabelText("End time"), { target: { value: "14:00" } })
@@ -57,7 +58,7 @@ it("submits a pattern with description, line metadata and a time override", asyn
   await waitFor(() => expect(save).toHaveBeenCalledWith("company-a", expect.objectContaining({
     code: "FRONT", name: "Front desk", description: "Weekend coverage", cycleLength: 2,
     days: [
-      { dayNumber: 1, isRest: false, shiftRevisionId: "rev-1", lineName: "Front desk line", location: "Lobby",
+      { dayNumber: 1, isRest: false, shiftRevisionId: "rev-1", lineName: "Front desk line", location: null, workLocationId: "loc-1",
         startTimeOverride: "10:00:00", endTimeOverride: "14:00:00", endDayOffsetOverride: 0 },
       { dayNumber: 2, isRest: true, shiftRevisionId: null, lineName: "Off", location: null,
         startTimeOverride: null, endTimeOverride: null, endDayOffsetOverride: null },
@@ -67,6 +68,7 @@ it("submits a pattern with description, line metadata and a time override", asyn
 
 it("disables time overrides for split shifts", async () => {
   vi.spyOn(patternsApi, "shifts").mockResolvedValue([splitShift])
+  vi.spyOn(patternsApi, "locations").mockResolvedValue([])
   const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   render(<QueryClientProvider client={client}>
     <PatternEditor company="company-a" close={vi.fn()} saved={vi.fn()} />

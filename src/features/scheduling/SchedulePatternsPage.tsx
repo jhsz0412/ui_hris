@@ -17,13 +17,14 @@ type LineState = {
   choice: string
   lineName: string
   location: string
+  workLocationId: string
   overrideEnabled: boolean
   startTime: string
   endTime: string
   endDayOffset: number
 }
 const emptyLine: LineState = {
-  choice: "", lineName: "", location: "", overrideEnabled: false, startTime: "09:00", endTime: "17:00", endDayOffset: 0,
+  choice: "", lineName: "", location: "", workLocationId: "", overrideEnabled: false, startTime: "09:00", endTime: "17:00", endDayOffset: 0,
 }
 const asTime = (value: string) => value.length === 5 ? value + ":00" : value
 const optionLabel = (value: string) => value.slice(0, 5)
@@ -33,6 +34,7 @@ function lineFromDay(day: PatternDay): LineState {
     choice: day.isRest ? "rest" : day.shiftRevisionId ?? "",
     lineName: day.lineName ?? "",
     location: day.location ?? "",
+    workLocationId: day.workLocationId ?? "",
     overrideEnabled: !day.isRest && (day.startTimeOverride != null || day.endTimeOverride != null),
     startTime: day.startTimeOverride ? optionLabel(day.startTimeOverride) : "09:00",
     endTime: day.endTimeOverride ? optionLabel(day.endTimeOverride) : "17:00",
@@ -62,6 +64,8 @@ export function PatternEditor({ company, pattern, close, saved }: { company: str
   const [error, setError] = useState("")
   const choices = useQuery({ queryKey: ["scheduling", company, "pattern-shifts"], retry: false,
     queryFn: ({ signal }) => patternsApi.shifts(company, signal) })
+  const locations = useQuery({ queryKey: ["scheduling", company, "pattern-locations"], retry: false,
+    queryFn: ({ signal }) => patternsApi.locations(company, signal) })
 
   function updateLine(day: number, patch: Partial<LineState>) {
     setLines(current => ({ ...current, [day]: { ...(current[day] ?? emptyLine), ...patch } }))
@@ -89,6 +93,7 @@ export function PatternEditor({ company, pattern, close, saved }: { company: str
           return {
             dayNumber, isRest, shiftRevisionId: !line.choice || isRest ? null : line.choice,
             lineName: line.lineName.trim() || null, location: line.location.trim() || null,
+            ...(line.workLocationId ? { workLocationId: line.workLocationId } : {}),
             startTimeOverride: hasOverride ? asTime(line.startTime) : null,
             endTimeOverride: hasOverride ? asTime(line.endTime) : null,
             endDayOffsetOverride: hasOverride ? line.endDayOffset : null,
@@ -103,6 +108,7 @@ export function PatternEditor({ company, pattern, close, saved }: { company: str
     <form onSubmit={save} className="space-y-4">
       {error && <Alert variant="destructive">{error}</Alert>}
       {choices.error && <Alert variant="destructive">{choices.error.message}</Alert>}
+      {locations.error && <Alert variant="destructive">Could not load company work locations. {locations.error.message}</Alert>}
       <fieldset className="space-y-4" disabled={busy}>
         <section className="space-y-3" aria-label="Pattern details">
           <h3 className="text-sm font-semibold text-foreground">Pattern details</h3>
@@ -142,9 +148,22 @@ export function PatternEditor({ company, pattern, close, saved }: { company: str
                 <div className="grid gap-2 sm:grid-cols-2">
                   <label>Line name<Input maxLength={100} value={line.lineName} placeholder="Optional line name"
                     onChange={event => updateLine(day, { lineName: event.target.value })} /></label>
-                  <label>Location<Input maxLength={200} value={line.location} placeholder="Optional location"
-                    onChange={event => updateLine(day, { location: event.target.value })} /></label>
+                  <label>Work location<SearchableSelect value={line.workLocationId} aria-label="Work location"
+                    placeholder="Select a work location"
+                    onValueChange={value => updateLine(day, { workLocationId: value, location: "" })}
+                    options={[
+                      ...(line.workLocationId && !locations.data?.some(item => item.id === line.workLocationId)
+                        ? [{ value: line.workLocationId, label: line.location || "Previous work location" }] : []),
+                      ...(locations.data?.map(item => ({ value: item.id, label: item.name })) ?? []),
+                    ]} /></label>
+                  {!line.workLocationId && <label>Location<Input maxLength={200} value={line.location} placeholder="Optional location label"
+                    onChange={event => updateLine(day, { location: event.target.value })} /></label>}
                 </div>
+                {shift && !line.overrideEnabled && <p className="text-sm">
+                  {shift.flexible ? `Flexible: time in ${optionLabel(shift.flexible.earliestTimeIn)} to ${optionLabel(shift.flexible.latestTimeIn)}`
+                    : `Work from ${optionLabel(shift.startTime)} to ${optionLabel(shift.endTime)}${shift.endDayOffset === 1 ? " next day" : ""}`}
+                  {" · "}{shift.expectedMinutes} expected minutes
+                </p>}
                 {!isRest && <div className="space-y-2">
                   <label className="flex items-center gap-2 text-sm">
                     <Checkbox checked={line.overrideEnabled} disabled={!overrideAllowed}
@@ -197,14 +216,18 @@ export function PatternPreview({ company, pattern, close }: { company: string; p
         <Button type="submit" disabled={busy}>Preview pattern</Button>
       </form>
       {error && <Alert variant="destructive">{error}</Alert>}
-      {rows.length > 0 && <DirectoryRows rows={rows.map(row => ({ ...row, id: row.workDate }))} label="Pattern preview" columns={[
+      {rows.length > 0 && <>
+        <p className="text-sm">{rows.reduce((minutes, row) => minutes + (row.shift?.expectedMinutes ?? 0), 0)} total expected minutes</p>
+        <DirectoryRows rows={rows.map(row => ({ ...row, id: row.workDate }))} label="Pattern preview" columns={[
         { key: "date", label: "Work date", primary: true, cell: row => row.workDate },
         { key: "day", label: "Cycle day", cell: row => row.cycleDay },
         { key: "shift", label: "Shift", cell: row => row.isRest ? (row.lineName || "Rest day") : row.shiftName },
         { key: "location", label: "Location", cell: row => row.location ?? "" },
         { key: "minutes", label: "Expected minutes", cell: row => row.shift?.expectedMinutes ?? 0 },
-        { key: "time", label: "Local interval", cell: row => row.shift ? row.shift.interval.start + " to " + row.shift.interval.end + (row.isTimeOverridden ? " (override)" : "") : "" },
-      ]} />}
+        { key: "time", label: "Local interval", cell: row => row.shift?.flexible
+          ? `Flexible window ${row.shift.flexible.earliestTimeIn} to ${row.shift.flexible.latestTimeOut}`
+          : row.shift ? row.shift.interval.start + " to " + row.shift.interval.end + (row.isTimeOverridden ? " (override)" : "") : "" },
+      ]} /></>}
     </div>
   </Dialog>
 }

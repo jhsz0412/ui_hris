@@ -139,6 +139,13 @@ export function ShiftEditor({ company, shift, close, saved }: {
   function update<K extends keyof ShiftInput>(key: K, value: ShiftInput[K]) {
     setInput(current => ({ ...current, [key]: value }))
   }
+  function updateWorkingTime(field: "startTime" | "endTime", value: string) {
+    setInput(current => {
+      const next = { ...current, [field]: value }
+      const overnight = next.startTime && next.endTime && minutesOf(next.endTime) < minutesOf(next.startTime)
+      return { ...next, endDayOffset: overnight ? 1 : 0 }
+    })
+  }
   function updateGrace(patch: Partial<GracePeriodInput>) {
     update("gracePeriod", { ...grace, ...patch })
   }
@@ -202,6 +209,7 @@ export function ShiftEditor({ company, shift, close, saved }: {
         endDayOffset: split && ordered.length ? ordered[ordered.length - 1].endDayOffset : input.endDayOffset,
         segments: split ? segments.map(item => ({ ...item, startTime: asTime(item.startTime), endTime: asTime(item.endTime) })) : undefined,
         flexible: mode === 1 ? undefined : {
+          ...flex,
           requiredNetMinutes: flex.requiredNetMinutes,
           earliestTimeIn: asTime(flex.earliestTimeIn),
           latestTimeIn: asTime(flex.latestTimeIn),
@@ -211,7 +219,7 @@ export function ShiftEditor({ company, shift, close, saved }: {
           coreEnd: flex.coreEnd ? asTime(flex.coreEnd) : null,
         },
         overtime: { ...defaultOvertime, ...overtime },
-        nightDifferential: nightDifferential.filter(item => item.enabled).map(item => ({
+        nightDifferential: nightDifferential.map(item => ({
           ...item, startTime: asTime(item.startTime), endTime: asTime(item.endTime),
         })),
       }
@@ -245,8 +253,8 @@ export function ShiftEditor({ company, shift, close, saved }: {
         {input.shiftType !== 4 ? <section className="space-y-3" aria-label="Working hours">
           <h3 className="text-sm font-semibold text-foreground">Working hours</h3>
           <div className="grid gap-3 sm:grid-cols-3">
-            <label>Start time<Input type="time" required value={input.startTime.slice(0, 5)} onChange={event => update("startTime", event.target.value)} /></label>
-            <label>End time<Input type="time" required value={input.endTime.slice(0, 5)} onChange={event => update("endTime", event.target.value)} /></label>
+            <label>Start time<Input type="time" required value={input.startTime.slice(0, 5)} onChange={event => updateWorkingTime("startTime", event.target.value)} /></label>
+            <label>End time<Input type="time" required value={input.endTime.slice(0, 5)} onChange={event => updateWorkingTime("endTime", event.target.value)} /></label>
             <label>End day<Select value={input.endDayOffset} onChange={event => update("endDayOffset", Number(event.target.value))}>
               <option value={0}>Same day</option><option value={1}>Next day</option>
             </Select></label>
@@ -280,18 +288,35 @@ export function ShiftEditor({ company, shift, close, saved }: {
               onChange={event => updateFlexible({ earliestTimeIn: event.target.value })} /></label>
             <label>Latest time-in<Input type="time" required value={flexible.latestTimeIn.slice(0, 5)}
               onChange={event => updateFlexible({ latestTimeIn: event.target.value })} /></label>
+            <label>Latest time-in day<Select value={flexible.latestTimeInDayOffset ?? 0}
+              onChange={event => updateFlexible({ latestTimeInDayOffset: Number(event.target.value) })}>
+              <option value={0}>Work date</option><option value={1}>Next day</option>
+            </Select></label>
             <label>Latest time-out<Input type="time" required value={flexible.latestTimeOut.slice(0, 5)}
               onChange={event => updateFlexible({ latestTimeOut: event.target.value })} /></label>
+            <label>Latest time-out day<Select value={flexible.latestTimeOutDayOffset ?? 0}
+              onChange={event => updateFlexible({ latestTimeOutDayOffset: Number(event.target.value) })}>
+              <option value={0}>Work date</option><option value={1}>Next day</option>
+            </Select></label>
             <label>Core start (optional)<Input type="time" value={flexible.coreStart?.slice(0, 5) ?? ""}
               onChange={event => updateFlexible({ coreStart: event.target.value || null })} /></label>
+            {flexible.coreStart && <label>Core start day<Select value={flexible.coreStartDayOffset ?? 0}
+              onChange={event => updateFlexible({ coreStartDayOffset: Number(event.target.value) })}>
+              <option value={0}>Work date</option><option value={1}>Next day</option>
+            </Select></label>}
             <label>Core end (optional)<Input type="time" value={flexible.coreEnd?.slice(0, 5) ?? ""}
               onChange={event => updateFlexible({ coreEnd: event.target.value || null })} /></label>
+            {flexible.coreEnd && <label>Core end day<Select value={flexible.coreEndDayOffset ?? 0}
+              onChange={event => updateFlexible({ coreEndDayOffset: Number(event.target.value) })}>
+              <option value={0}>Work date</option><option value={1}>Next day</option>
+            </Select></label>}
             <label>Break rule<Select value={flexible.breakRule} onChange={event => updateFlexible({ breakRule: Number(event.target.value) })}>
               {breakRules.map(item => <option key={item.value} value={item.value}>{item.label}</option>)}
             </Select></label>
           </div>
           <p className="text-xs text-muted-foreground">
-            Availability window {formatDuration(Math.max(0, minutesOf(flexible.latestTimeOut) - minutesOf(flexible.earliestTimeIn)))} ·
+            Availability window {formatDuration(Math.max(0, minutesOf(flexible.latestTimeOut) +
+              (flexible.latestTimeOutDayOffset ?? 0) * 1440 - minutesOf(flexible.earliestTimeIn)))} ·
             Required {formatDuration(flexible.requiredNetMinutes)}
             {schedulingMode === 2 ? " · Core hours apply when set" : " · Employee completes required duration"}
           </p>
@@ -302,9 +327,9 @@ export function ShiftEditor({ company, shift, close, saved }: {
             <label className="flex items-center gap-2"><Checkbox checked={grace.enabled}
               onChange={event => updateGrace({ enabled: event.target.checked, minutes: event.target.checked && grace.minutes === 0 ? 5 : grace.minutes })} />
               Enable grace period</label>
-            <label className="flex items-center gap-2"><Checkbox checked={grace.startFromGrace}
+            <label className="flex items-center gap-2"><Checkbox checked={grace.startFromGrace} disabled={!grace.enabled}
               onChange={event => updateGrace({ startFromGrace: event.target.checked })} />
-              Start grace from scheduled start</label>
+              Start counting lateness after the grace period</label>
           </div>
           <div className="grid gap-3 sm:grid-cols-3">
             {grace.enabled && <label>Grace minutes<Input type="number" min={1} max={240} required value={grace.minutes}
@@ -442,11 +467,16 @@ function ShiftPreview({ company, shift, close }: { company: string; shift: Shift
       {shift.description && <p className="text-sm text-muted-foreground">{shift.description}</p>}
       <p className="text-sm">Scheduling mode: {modeLabel(shift.schedulingMode)}</p>
       {shift.gracePeriod?.enabled && <p className="text-sm">
-        Grace {shift.gracePeriod.minutes} minutes{shift.gracePeriod.startFromGrace ? " from scheduled start" : ""} · Capture {shift.gracePeriod.preCaptureMinutes} minutes before and {shift.gracePeriod.postCaptureMinutes} minutes after
+        Grace {shift.gracePeriod.minutes} minutes · Lateness beyond grace starts at {shift.gracePeriod.startFromGrace ? "the grace-period end" : "the scheduled start"} · Capture {shift.gracePeriod.preCaptureMinutes} minutes before and {shift.gracePeriod.postCaptureMinutes} minutes after
       </p>}
       {shift.flexible && <p className="text-sm">
-        Flexible window {shift.flexible.earliestTimeIn.slice(0, 5)} to {shift.flexible.latestTimeOut.slice(0, 5)} · Time-in by {shift.flexible.latestTimeIn.slice(0, 5)} · {formatDuration(shift.flexible.requiredNetMinutes)} required · {breakRuleLabel(shift.flexible.breakRule)}
-        {shift.flexible.coreStart && shift.flexible.coreEnd ? ` · Core ${shift.flexible.coreStart.slice(0, 5)} to ${shift.flexible.coreEnd.slice(0, 5)}` : ""}
+        Flexible window {shift.flexible.earliestTimeIn.slice(0, 5)} to {shift.flexible.latestTimeOut.slice(0, 5)}
+        {shift.flexible.latestTimeOutDayOffset === 1 ? " next day" : ""} · Time-in by {shift.flexible.latestTimeIn.slice(0, 5)}
+        {shift.flexible.latestTimeInDayOffset === 1 ? " next day" : ""} · {formatDuration(shift.flexible.requiredNetMinutes)} required · {breakRuleLabel(shift.flexible.breakRule)}
+        {shift.flexible.coreStart && shift.flexible.coreEnd && <>
+          {" · Core "}{shift.flexible.coreStart.slice(0, 5)}{shift.flexible.coreStartDayOffset === 1 ? " next day" : ""}
+          {" to "}{shift.flexible.coreEnd.slice(0, 5)}{shift.flexible.coreEndDayOffset === 1 ? " next day" : ""}
+        </>}
       </p>}
       {hasOvertimeValues(shift.overtime) && <p className="text-sm">
         Overtime overrides: {overtimeSummary(shift.overtime!)}

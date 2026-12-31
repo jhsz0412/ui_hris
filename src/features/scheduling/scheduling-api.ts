@@ -8,6 +8,8 @@ export type GracePeriodInput = {
 export type FlexibleSettingsInput = {
   requiredNetMinutes: number; earliestTimeIn: string; latestTimeIn: string; latestTimeOut: string
   breakRule: number; coreStart?: string | null; coreEnd?: string | null
+  latestTimeInDayOffset?: number; latestTimeOutDayOffset?: number
+  coreStartDayOffset?: number; coreEndDayOffset?: number
 }
 export type OvertimeSettingsInput = {
   maximumApplicationMinutes: number | null; maximumUnpaidBreakMinutes: number | null
@@ -66,6 +68,7 @@ export const schedulingApi = {
 export type PatternDay = {
   dayNumber: number; shiftRevisionId: string | null; isRest: boolean
   lineName?: string | null; location?: string | null
+  workLocationId?: string | null
   startTimeOverride?: string | null; endTimeOverride?: string | null; endDayOffsetOverride?: number | null
 }
 export type PatternInput = {
@@ -82,6 +85,8 @@ const patternsRoot = "/api/scheduling/patterns"
 export const patternsApi = {
   list: (company: string, signal?: AbortSignal) => apiRequest<Pattern[]>(patternsRoot, schedulingRead(company, signal)),
   shifts: (company: string, signal?: AbortSignal) => apiRequest<Shift[]>(patternsRoot + "/shifts", schedulingRead(company, signal)),
+  locations: (company: string, signal?: AbortSignal) =>
+    apiRequest<{ id: string; name: string }[]>(patternsRoot + "/work-locations", schedulingRead(company, signal)),
   save: (companyId: string, body: PatternInput, id?: string) =>
     apiRequest<Pattern>(id ? patternsRoot + "/" + id : patternsRoot, { companyId, method: id ? "PUT" : "POST", body }),
   preview: (company: string, id: string, anchor: string, from: string, to: string) =>

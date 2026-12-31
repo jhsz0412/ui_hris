@@ -290,6 +290,10 @@ Working Calendar is managed by Scheduling. Existing Leave calendar links open th
 
 Assignment previews, publication, Change Schedule and My Schedule show shift types, overnight work, intervals, breaks and flexible hours where available. Schedule Administration exposes publication history by employment and work date. Publication and direct HR overrides prompt authorized users to review and acknowledge affected Leave or Overtime records before the change can proceed.
 
+Shift editing detects next-day end times and supports explicit overnight offsets for flexible arrival, departure and core hours. Template lines can reference existing company work locations and preview inherited shift times and total expected minutes.
+
+Phase 7 verification passed lint, the production build and all 204 tests across 38 files. The full test suite ran with `npm test -- --maxWorkers=2`.
+
 Change Schedule supports future shift or rest replacements through My Approval Inbox. HR can apply authorized direct overrides and resolve conflicts from the application history.
 
 My Leave shows the actual dates, offsets and covered working times for full shifts and either half. Drafts that use the legacy workweek show day quantities. Published schedule gaps block calculation.
