@@ -278,6 +278,8 @@ My Leave supports pending cancellation and copying rejected or cancelled applica
 
 The Leave screens read one selected company at a time. Changing the selection clears open application and balance details. The [Leave management guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/LEAVE_MANAGEMENT.md) lists the backend permissions, lifecycle and database setup commands.
 
+Leave V2 builds on the existing Leave Types, Leave Balances, My Leave and Leave Administration workspaces. Scheduling's Working Calendar remains the company holiday and workweek editor.
+
 ## Scheduling
 
 Shift Definitions shows company shifts, paid and unpaid breaks, expected minutes and dated previews. Creating or editing shifts requires `scheduling.shifts.manage` in the write company.
