@@ -22,6 +22,8 @@ The existing Employee 201 profile is the central workspace for Organization-owne
 
 ## Raw Attendance Logs
 
+Attendance Applications will reuse the Timekeeping workspace and the existing CTO and Change Schedule owner workflows. Raw Attendance Logs remains the source of biometric evidence.
+
 Choose a single company and open **Workspace → Workshift & Schedules → Raw Attendance Logs** or `/timekeeping/attendance`. The page requires `timekeeping.attendance.read` and is read-only: it has no create, edit or delete controls. The API rejects requests unless exactly one company is selected, so the page shows a selection notice instead of data for combined company selections.
 
 The directory shows the matched employee or **Unmatched punch**, employee number, Biometric ID, original local punch timestamp with its source time zone, punch state (for example Check In (0) or Check Out (1)), device terminal and area, and source system. Imported rows are paged server-side and can be filtered by employee, inclusive **From** and **To** dates on the original local punch date, and cleared with **Clear filters**. Punch timestamps are displayed as received without browser time-zone conversion. Rows with `source_system = Simulation` show a **Simulated** badge and the page displays a notice that simulated rows are development demonstration data, not live device captures. Unmatched punches remain visible to company-wide readers but are hidden from scoped readers unless their employee falls inside the reader's scope. See the backend [biometric attendance guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/BIOMETRIC_ATTENDANCE.md).
