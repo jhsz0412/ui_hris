@@ -35,6 +35,7 @@ The DTR form supports multiple correction lines, shows the assigned shift and or
 Attendance Applications shows an evidence-based tardiness estimate and previews requested undertime against the published shift.
 
 The Official Business form previews offsite hours from published work intervals and includes the destination, visit purpose and activity details.
+The Biometrics Data workspace reuses the raw attendance route, company selector and Timekeeping read permission.
 The Remote Work form previews planned days and hours and captures location, breaks, deliverables and optional contact availability.
 Attendance Overview and Attendance Applications share department, employment and application filters with an approved exception calendar. Rest Day Work previews net hours on a published rest day and links to Overtime when needed.
 Employee 201 provides a permission-gated Attendance tab, and Offboarding shows an outstanding attendance count with a link to the filtered workspace.
