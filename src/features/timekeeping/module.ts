@@ -15,8 +15,8 @@ export default {
   }, {
     path: "/timekeeping/attendance",
     permission: "timekeeping.attendance.read",
-    label: "Raw Attendance Logs",
-    title: "Raw Attendance Logs",
+    label: "Biometrics Data",
+    title: "Biometrics Data",
     detail: "Review read-only raw biometric attendance transactions.",
     icon: Fingerprint,
     page: lazy(() => import("./RawAttendanceLogsPage")),

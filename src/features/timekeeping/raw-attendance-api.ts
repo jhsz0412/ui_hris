@@ -2,6 +2,7 @@ import { apiRequest } from "@/services/api-client"
 
 export type RawAttendanceLog = {
   companyId: string
+  companyName: string
   sourceSystem: string
   sourceInstance: string
   sourceTransactionId: string
@@ -9,6 +10,7 @@ export type RawAttendanceLog = {
   employeeId: string | null
   employeeNumber: string | null
   employeeName: string | null
+  departmentName: string | null
   biometricId: string
   punchTime: string
   punchTimeUtc: string
@@ -29,11 +31,15 @@ export type RawAttendanceEmployeeOption = {
   employeeNumber: string
   name: string
   biometricsId: string | null
+  departmentId: string | null
 }
 
 export type RawAttendanceOptions = {
   employees: RawAttendanceEmployeeOption[]
   timeZoneId: string
+  companyName: string
+  departments: { id: string; name: string }[]
+  devices: { id: string; name: string }[]
 }
 
 export type RawAttendancePage = {
@@ -41,12 +47,19 @@ export type RawAttendancePage = {
   total: number
   page: number
   pageSize: number
+  summary: { timeIn: number; timeOut: number; unmatched: number }
 }
 
 export type RawAttendanceQuery = {
   employeeId?: string
   fromDate?: string
   toDate?: string
+  departmentId?: string
+  punchKind?: string
+  mapping?: string
+  dataSource?: string
+  device?: string
+  sort?: string
   page: number
   pageSize: number
 }
@@ -61,9 +74,9 @@ export function toRawAttendanceSearch(query: RawAttendanceQuery): string {
     page: String(query.page),
     pageSize: String(query.pageSize),
   })
-  if (query.employeeId) params.set("employeeId", query.employeeId)
-  if (query.fromDate) params.set("fromDate", query.fromDate)
-  if (query.toDate) params.set("toDate", query.toDate)
+  for (const [key, value] of Object.entries(query)) {
+    if (typeof value === "string" && value) params.set(key, value)
+  }
   return params.toString()
 }
 

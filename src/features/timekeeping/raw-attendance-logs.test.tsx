@@ -18,13 +18,14 @@ const ALEX_ID = "00000000-0000-0000-0000-000000000010"
 const BEA_ID = "00000000-0000-0000-0000-000000000011"
 
 const employees: RawAttendanceEmployeeOption[] = [
-  { id: ALEX_ID, employeeNumber: "EMP-001", name: "Alex M. Santos Jr.", biometricsId: "000123" },
-  { id: BEA_ID, employeeNumber: "EMP-002", name: "Bea Cruz", biometricsId: "000456" },
+  { id: ALEX_ID, employeeNumber: "EMP-001", name: "Alex M. Santos Jr.", biometricsId: "000123", departmentId: "hr" },
+  { id: BEA_ID, employeeNumber: "EMP-002", name: "Bea Cruz", biometricsId: "000456", departmentId: "operations" },
 ]
 
 function makeRow(overrides: Partial<RawAttendanceLog>): RawAttendanceLog {
   return {
     companyId: COMPANY_ID,
+    companyName: "Default Company",
     sourceSystem: "Simulation",
     sourceInstance: "local-simulation",
     sourceTransactionId: "SIM-20261228-0001",
@@ -32,6 +33,7 @@ function makeRow(overrides: Partial<RawAttendanceLog>): RawAttendanceLog {
     employeeId: ALEX_ID,
     employeeNumber: "EMP-001",
     employeeName: "Alex M. Santos Jr.",
+    departmentName: "Human Resources",
     biometricId: "000123",
     punchTime: "2026-12-28T07:55:00",
     punchTimeUtc: "2026-12-27T23:55:00Z",
@@ -60,7 +62,7 @@ const seededRows: RawAttendanceLog[] = [
   }),
   makeRow({
     sourceSystem: "ZKBioTime", sourceInstance: "hq-server", sourceTransactionId: "ZK-0001",
-    sourceRecordId: null, employeeId: null, employeeNumber: null, employeeName: null,
+    sourceRecordId: null, employeeId: null, employeeNumber: null, employeeName: null, departmentName: null,
     biometricId: "999999", punchTime: "2026-12-29T08:00:00",
     punchTimeUtc: "2026-12-29T00:00:00Z", punchState: "0", terminalSn: "ZK-01",
     terminalAlias: "Main Gate", areaAlias: "Lobby", uploadTime: null,
@@ -83,7 +85,9 @@ function installBackend() {
     if (path === "/api/navigation/tree" && method === "GET") return json([])
 
     if (path === "/api/timekeeping/attendance/options" && method === "GET")
-      return json({ employees, timeZoneId: "Asia/Manila" })
+      return json({ employees, timeZoneId: "Asia/Manila", companyName: "Default Company",
+        departments: [{ id: "hr", name: "Human Resources" }, { id: "operations", name: "Operations" }],
+        devices: [{ id: "SIM-TERMINAL-01", name: "Simulation Terminal" }, { id: "ZK-01", name: "Main Gate" }] })
 
     if (path === "/api/timekeeping/attendance" && method === "GET") {
       const page = Math.max(1, Number(url.searchParams.get("page") ?? "1") || 1)
@@ -98,7 +102,8 @@ function installBackend() {
       const total = rows.length
       return json({
         items: rows.slice((page - 1) * pageSize, page * pageSize),
-        total, page, pageSize,
+        total, page, pageSize, summary: { timeIn: rows.filter(row => row.punchState === "0").length,
+          timeOut: rows.filter(row => row.punchState === "1").length, unmatched: rows.filter(row => !row.employeeId).length },
       })
     }
 
@@ -128,45 +133,46 @@ afterEach(() => {
   store.dispatch(signedOut(""))
 })
 
-it("shows read-only raw attendance logs with simulated labels and company-scoped filters", async () => {
+it("shows individual biometric punches with sample labels and company-scoped filters", async () => {
   store.dispatch(signedIn(session()))
   const { api } = installBackend()
   start()
 
-  expect(await screen.findByRole("heading", { name: "Raw Attendance Logs", level: 1 })).toBeTruthy()
+  expect(await screen.findByRole("heading", { name: "Biometrics Data", level: 1 })).toBeTruthy()
   expect(await screen.findByText("Alex M. Santos Jr.")).toBeTruthy()
-  expect(screen.getByText("3 transactions · Read-only raw punches")).toBeTruthy()
-  expect(screen.getByText(
-    "Simulated rows are development demonstration data and are not captured from a live biometric device.",
-  )).toBeTruthy()
-  expect(screen.getByText(/Punch timestamps are shown in the source time zone \(Asia\/Manila\)/)).toBeTruthy()
+  const totals = within(screen.getByLabelText("Filtered biometric log totals"))
+  expect(totals.getByText("3", { exact: true })).toBeTruthy()
+  expect(totals.getByText("Unmatched records")).toBeTruthy()
+  expect(screen.getByText("Sample rows contain simulated biometric punches.")).toBeTruthy()
 
   const alexRowElement = screen.getByText("Alex M. Santos Jr.").closest("li")
   if (!alexRowElement) throw new Error("Alex raw attendance row was not rendered.")
   const alexRow = within(alexRowElement)
   expect(alexRow.getByText("EMP-001")).toBeTruthy()
   expect(alexRow.getByText("000123")).toBeTruthy()
-  expect(alexRow.getByText("2026-12-28 07:55:00")).toBeTruthy()
-  expect(alexRow.getByText("Check In (0)")).toBeTruthy()
+  expect(alexRow.getByText("2026-12-28")).toBeTruthy()
+  expect(alexRow.getByText("07:55:00")).toBeTruthy()
+  expect(alexRow.getByText("Time In")).toBeTruthy()
   expect(alexRow.getByText("Simulation Terminal")).toBeTruthy()
-  expect(alexRow.getByText("SIM-TERMINAL-01 · Simulation Office")).toBeTruthy()
+  expect(alexRow.getByText("SIM-TERMINAL-01")).toBeTruthy()
   expect(alexRow.getByText("Simulation")).toBeTruthy()
-  expect(alexRow.getByText("Simulated")).toBeTruthy()
+  expect(alexRow.getByText("Sample")).toBeTruthy()
+  expect(alexRow.getByText("Human Resources")).toBeTruthy()
+  expect(alexRow.getByText("Default Company")).toBeTruthy()
 
   const beaRowElement = screen.getByText("Bea Cruz").closest("li")
   if (!beaRowElement) throw new Error("Bea raw attendance row was not rendered.")
   const beaRow = within(beaRowElement)
-  expect(beaRow.getByText("Check Out (1)")).toBeTruthy()
-  expect(beaRow.getByText("2026-12-28 17:05:00")).toBeTruthy()
+  expect(beaRow.getByText("Time Out")).toBeTruthy()
+  expect(beaRow.getByText("17:05:00")).toBeTruthy()
 
-  const unmatchedRowElement = screen.getByText("Unmatched punch").closest("li")
+  const unmatchedRowElement = screen.getByText("Unmatched", { selector: "span" }).closest("li")
   if (!unmatchedRowElement) throw new Error("Unmatched raw attendance row was not rendered.")
   const unmatchedRow = within(unmatchedRowElement)
   expect(unmatchedRow.getByText("999999")).toBeTruthy()
   expect(unmatchedRow.getByText("ZKBioTime")).toBeTruthy()
   expect(unmatchedRow.getByText("Main Gate")).toBeTruthy()
-  expect(unmatchedRow.queryByText("Simulated")).toBeNull()
-  expect(screen.getAllByText("Simulated")).toHaveLength(2)
+  expect(unmatchedRow.getByText("Real")).toBeTruthy()
 
   const listCalls = callsTo(api, "/api/timekeeping/attendance")
   expect(listCalls.length).toBeGreaterThan(0)
@@ -191,17 +197,28 @@ it("shows read-only raw attendance logs with simulated labels and company-scoped
   })
   await waitFor(() => expect(screen.queryByText("Bea Cruz")).toBeNull())
   expect(screen.getByText("Alex M. Santos Jr.")).toBeTruthy()
-  expect(screen.getByText("1 transaction · Read-only raw punches")).toBeTruthy()
+  expect(within(screen.getByLabelText("Filtered biometric log totals")).getAllByText("1")).toHaveLength(2)
 
   fireEvent.click(screen.getByRole("button", { name: "Clear filters" }))
   expect(await screen.findByText("Bea Cruz")).toBeTruthy()
-  expect(screen.getByText("3 transactions · Read-only raw punches")).toBeTruthy()
+  expect(within(screen.getByLabelText("Filtered biometric log totals")).getByText("3")).toBeTruthy()
   await waitFor(() => {
     const calls = callsTo(api, "/api/timekeeping/attendance")
     const params = new URL(String(calls.at(-1)![0])).searchParams
     expect(params.has("employeeId")).toBe(false)
     expect(params.has("fromDate")).toBe(false)
     expect(params.has("toDate")).toBe(false)
+  })
+  await pickSearchOption(screen.getByLabelText("Filter by department"), /Human Resources/)
+  await pickSearchOption(screen.getByLabelText("Filter by device"), /Simulation Terminal/)
+  fireEvent.change(screen.getByLabelText("Data source"), { target: { value: "Sample" } })
+  fireEvent.change(screen.getByLabelText("Employee mapping"), { target: { value: "Matched" } })
+  fireEvent.change(screen.getByLabelText("Punch state"), { target: { value: "TimeIn" } })
+  fireEvent.change(screen.getByLabelText("Sort"), { target: { value: "Oldest" } })
+  await waitFor(() => {
+    const params = new URL(String(callsTo(api, "/api/timekeeping/attendance").at(-1)![0])).searchParams
+    expect(Object.fromEntries(params)).toMatchObject({ departmentId: "hr", device: "SIM-TERMINAL-01",
+      dataSource: "Sample", mapping: "Matched", punchKind: "TimeIn", sort: "Oldest", page: "1" })
   })
 
   expect(api.mock.calls.every(([, init]) =>

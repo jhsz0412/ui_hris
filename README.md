@@ -1,6 +1,6 @@
 # HRIS staff portal
 
-The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, company administration and switching, database-driven menu management, Approvals workflow management and route preview, employee Biometrics IDs, read-only Raw Attendance Logs, and Personnel Management reference data and employment contracts.
+The HRIS frontend is a React 19 and TypeScript 6 single-page application built with Vite 8. It provides sign-in with authenticator support, account recovery, a permission-aware dashboard, password changes, sign-out, company administration and switching, database-driven menu management, Approvals workflow management and route preview, employee Biometrics IDs, read-only Biometrics Data, and Personnel Management reference data and employment contracts.
 
 ## Recruitment Management
 
@@ -20,9 +20,9 @@ Employees can optionally store a company-scoped Biometrics ID of up to 50 charac
 
 The existing Employee 201 profile is the central workspace for Organization-owned personal records and Employee Files, plus permission-gated read projections of Personnel Management contracts/movements and Employee Relations history. Employee Files uses the existing document types, private storage and version history; documents are archived rather than permanently deleted. Source records remain editable in their owning module. The backend [Employee 201 and Employee Files guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/EMPLOYEE_201_FILES.md) records the ownership audit and known gaps.
 
-## Raw Attendance Logs
+## Biometrics Data
 
-Attendance Applications will reuse the Timekeeping workspace and the existing CTO and Change Schedule owner workflows. Raw Attendance Logs remains the source of biometric evidence.
+Attendance Applications will reuse the Timekeeping workspace and the existing CTO and Change Schedule owner workflows. Biometrics Data remains the source of biometric evidence.
 
 Attendance Applications and My Attendance Applications share the type selector, company-scoped application list and draft editor. Use the selector to open CTO and Change Schedule in their owning workspaces.
 
@@ -40,7 +40,7 @@ The Remote Work form previews planned days and hours and captures location, brea
 Attendance Overview and Attendance Applications share department, employment and application filters with an approved exception calendar. Rest Day Work previews net hours on a published rest day and links to Overtime when needed.
 Employee 201 provides a permission-gated Attendance tab, and Offboarding shows an outstanding attendance count with a link to the filtered workspace.
 
-Choose a single company and open **Workspace → Workshift & Schedules → Raw Attendance Logs** or `/timekeeping/attendance`. The page requires `timekeeping.attendance.read` and is read-only: it has no create, edit or delete controls. The API rejects requests unless exactly one company is selected, so the page shows a selection notice instead of data for combined company selections.
+Open **Timekeeping → Biometrics Data** or `/timekeeping/attendance` and select one authorized company. The read-only workspace uses `timekeeping.attendance.read`. Employee, department, date, punch state, device, mapping and source filters apply to server-side sorting, pagination and summary totals.
 
 The directory shows the matched employee or **Unmatched punch**, employee number, Biometric ID, original local punch timestamp with its source time zone, punch state (for example Check In (0) or Check Out (1)), device terminal and area, and source system. Imported rows are paged server-side and can be filtered by employee, inclusive **From** and **To** dates on the original local punch date, and cleared with **Clear filters**. Punch timestamps are displayed as received without browser time-zone conversion. Rows with `source_system = Simulation` show a **Simulated** badge and the page displays a notice that simulated rows are development demonstration data, not live device captures. Unmatched punches remain visible to company-wide readers but are hidden from scoped readers unless their employee falls inside the reader's scope. See the backend [biometric attendance guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/BIOMETRIC_ATTENDANCE.md).
 
@@ -243,7 +243,7 @@ Directory and list pages across Identity, Organization, Navigation, Scheduling, 
 
 The table lists the primary read request and page permission for each working route. Identity pages expose write actions only when the account also has the matching management permissions; the API always rechecks every permission. The sidebar and breadcrumbs are driven by Navigation, not this table.
 
-Paginated lists (Users, Service accounts and Identity audit) request `page` and `pageSize` (25) and expect `{ items, total }`. Raw Attendance Logs is paginated server-side with `page` and `pageSize` (50 by default, options 20/50/100, API maximum 100) and `{ items, total, page, pageSize }`. Array-based lists (Roles, Permissions, all Organization pages) are filtered on the client. Directory pages place their title, live summary, compact search/filter toolbar and optional pagination footer in `DirectorySurface`; rows use aligned/labelled `DirectoryRows` columns, quiet `DirectoryState` badges and an eye view button plus `More actions for <row>` overflow menu from `DirectoryActions` (legacy `DirectoryList` is unused). Employment types and statuses expose `employment.manage` write controls, allowed status transitions, and shared `useEmploymentReferences` helpers for employee forms. The employee directory displays employment type and status names returned by the API, and employee search matches employee number, name or Biometrics ID.
+Paginated lists (Users, Service accounts and Identity audit) request `page` and `pageSize` (25) and expect `{ items, total }`. Biometrics Data is paginated server-side with `page` and `pageSize` (50 by default, options 20/50/100, API maximum 100) and `{ items, total, page, pageSize }`. Array-based lists (Roles, Permissions, all Organization pages) are filtered on the client. Directory pages place their title, live summary, compact search/filter toolbar and optional pagination footer in `DirectorySurface`; rows use aligned/labelled `DirectoryRows` columns, quiet `DirectoryState` badges and an eye view button plus `More actions for <row>` overflow menu from `DirectoryActions` (legacy `DirectoryList` is unused). Employment types and statuses expose `employment.manage` write controls, allowed status transitions, and shared `useEmploymentReferences` helpers for employee forms. The employee directory displays employment type and status names returned by the API, and employee search matches employee number, name or Biometrics ID.
 
 | Module | Route | Primary backend GET | Permission |
 | --- | --- | --- | --- |

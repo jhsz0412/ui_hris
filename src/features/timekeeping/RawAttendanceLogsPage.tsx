@@ -1,6 +1,3 @@
-import { FormField } from "@/components/ui/form-field"
-import { LoadingState } from "@/components/ui/loading-state"
-import { SearchableSelect } from "@/components/ui/searchable-select"
 import { useState } from "react"
 import { useQuery } from "@tanstack/react-query"
 import { Fingerprint } from "lucide-react"
@@ -9,167 +6,162 @@ import { Alert } from "@/components/ui/alert"
 import { Badge } from "@/components/ui/badge"
 import { Button } from "@/components/ui/button"
 import { EmptyState } from "@/components/ui/empty-state"
+import { ErrorState } from "@/components/ui/error-state"
+import { FormField } from "@/components/ui/form-field"
 import { Input } from "@/components/ui/input"
+import { LoadingState } from "@/components/ui/loading-state"
 import { PageHeader } from "@/components/ui/page-header"
 import { Pagination } from "@/components/ui/pagination"
+import { SearchableSelect } from "@/components/ui/searchable-select"
 import { Select } from "@/components/ui/select"
-import { useSchedulingCompany } from "@/features/scheduling/use-scheduling-company"
-import {
-  rawAttendanceApi,
-  type RawAttendanceLog,
-  type RawAttendanceQuery,
-} from "./raw-attendance-api"
+import { useCompanies } from "@/features/organization/companies/company-api"
+import { companyContext, useCompanyGeneration, useCompanyIds } from "@/services/company-context"
+import { rawAttendanceApi, type RawAttendanceLog, type RawAttendanceQuery } from "./raw-attendance-api"
 
-const PAGE_SIZE_OPTIONS = [20, 50, 100]
+const initialQuery = { page: 1, pageSize: 50 }
+const pageSizes = [20, 50, 100]
+const selectors = [
+  { key: "punchKind", label: "Punch state", all: "All states", options: [["TimeIn", "Time In"], ["TimeOut", "Time Out"]] },
+  { key: "mapping", label: "Employee mapping", all: "All mappings", options: [["Matched", "Matched"], ["Unmatched", "Unmatched"]] },
+  { key: "dataSource", label: "Data source", all: "All sources", options: [["Sample", "Sample"], ["Real", "Real"]] },
+  { key: "sort", label: "Sort", all: "Newest first", options: [["Oldest", "Oldest first"], ["BiometricsId", "Biometrics ID"]] },
+] as const
 
-const PUNCH_STATES: Record<string, string> = {
-  "0": "Check In",
-  "1": "Check Out",
-  "2": "Break Out",
-  "3": "Break In",
-  "4": "Overtime In",
-  "5": "Overtime Out",
+function punchLabel(value: string) {
+  const state = value.trim().toUpperCase()
+  if (["0", "IN", "CHECK IN", "CHECK-IN", "TIME IN"].includes(state)) return "Time In"
+  if (["1", "OUT", "CHECK OUT", "CHECK-OUT", "TIME OUT"].includes(state)) return "Time Out"
+  return value
 }
 
-function formatPunchState(value: string): string {
-  const label = PUNCH_STATES[value.trim()]
-  return label ? `${label} (${value})` : value
+function rowId(row: RawAttendanceLog) {
+  return JSON.stringify([row.companyId, row.sourceSystem, row.sourceInstance, row.sourceTransactionId])
 }
 
-function formatPunchTimestamp(value: string): string {
-  const match = /^(\d{4}-\d{2}-\d{2})[T ](\d{2}:\d{2}(?::\d{2})?)/.exec(value)
-  return match ? `${match[1]} ${match[2]}` : value
-}
-
-function rawRowId(row: RawAttendanceLog): string {
-  return `${row.companyId}:${row.sourceSystem}:${row.sourceInstance}:${row.sourceTransactionId}`
-}
-
-function displayEmployee(row: RawAttendanceLog): string {
-  if (row.employeeId && (row.employeeName || row.employeeNumber)) {
-    return row.employeeName || row.employeeNumber || "Employee"
-  }
-  return "Unmatched punch"
-}
-
-function RawAttendanceForCompany({ company }: { company: string }) {
-  const [page, setPage] = useState(1)
-  const [pageSize, setPageSize] = useState(50)
-  const [employeeId, setEmployeeId] = useState("")
-  const [fromDate, setFromDate] = useState("")
-  const [toDate, setToDate] = useState("")
-
-  const query: RawAttendanceQuery = { page, pageSize, employeeId, fromDate, toDate }
+function BiometricsForCompany({ company }: { company: string }) {
+  const [query, setQuery] = useState<RawAttendanceQuery>(initialQuery)
   const options = useQuery({
     queryKey: ["timekeeping", company, "raw-attendance", "options"],
     retry: false,
     queryFn: ({ signal }) => rawAttendanceApi.options(company, signal),
   })
+  const invalidDates = Boolean(query.fromDate && query.toDate && query.fromDate > query.toDate)
   const list = useQuery({
     queryKey: ["timekeeping", company, "raw-attendance", query],
     retry: false,
+    enabled: !invalidDates,
     queryFn: ({ signal }) => rawAttendanceApi.list(company, query, signal),
   })
-  const rows = (list.data?.items ?? []).map(row => ({ ...row, id: rawRowId(row) }))
+  const rows = (list.data?.items ?? []).map(row => ({ ...row, id: rowId(row) }))
   const total = list.data?.total ?? 0
-  const hasFilters = Boolean(employeeId || fromDate || toDate)
-  const hasSimulated = rows.some(row => row.isSimulated)
-  const timeZoneId = options.data?.timeZoneId ?? "Asia/Manila"
+  const hasFilters = Object.entries(query).some(([key, value]) => typeof value === "string" && key !== "sort" && value)
+  const summary = list.data?.summary
+  const update = (changes: Partial<RawAttendanceQuery>) => setQuery(current => ({ ...current, page: 1, ...changes }))
 
   return <div className="space-y-4">
-    {hasSimulated && <Alert variant="info" role="status">
-      Simulated rows are development demonstration data and are not captured from a live biometric device.
+    {rows.some(row => row.isSimulated) && <Alert variant="info" role="status">
+      Sample rows contain simulated biometric punches.
     </Alert>}
-
-    <DirectorySurface
-      title="Raw Attendance Logs"
-      summary={`${total} ${total === 1 ? "transaction" : "transactions"} · Read-only raw punches`}
+    {options.error && <ErrorState message={options.error.message} onRetry={() => void options.refetch()} />}
+    {summary && <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Filtered biometric log totals">
+      {[["Total logs", total], ["Time In", summary.timeIn], ["Time Out", summary.timeOut], ["Unmatched records", summary.unmatched]]
+        .map(([label, count]) => <div key={label} className="rounded-lg border border-border bg-card p-3">
+          <dt className="text-sm text-muted-foreground">{label}</dt><dd className="text-xl font-semibold">{count}</dd>
+        </div>)}
+    </dl>}
+    <DirectorySurface title="Raw biometric punches"
       toolbar={<>
-        <SearchableSelect aria-label="Filter by employee" className="w-full sm:w-64" value={employeeId}
-          onValueChange={nextValue => { setEmployeeId(nextValue); setPage(1) }} placeholder="All employees"
-          options={(options.data?.employees ?? []).map(employee => ({ value: employee.id, label: `${employee.name} (${employee.employeeNumber}) ${employee.biometricsId ? ` · ${employee.biometricsId}` : ""}` }))} />
+        <FormField label="Employee">
+          <SearchableSelect aria-label="Filter by employee" className="w-full sm:w-56" value={query.employeeId ?? ""}
+            onValueChange={employeeId => update({ employeeId })} placeholder="All employees"
+            options={(options.data?.employees ?? []).filter(employee => !query.departmentId || employee.departmentId === query.departmentId)
+              .map(employee => ({ value: employee.id, label: [employee.name, employee.employeeNumber, employee.biometricsId].filter(Boolean).join(" · ") }))} />
+        </FormField>
+        <FormField label="Department">
+          <SearchableSelect aria-label="Filter by department" value={query.departmentId ?? ""} placeholder="All departments"
+            onValueChange={departmentId => update({ departmentId, employeeId: "" })}
+            options={(options.data?.departments ?? []).map(item => ({ value: item.id, label: item.name }))} />
+        </FormField>
         <FormField label="From">
-          <Input aria-label="From date" type="date" className="h-9 w-40" value={fromDate}
-            onChange={event => { setFromDate(event.target.value); setPage(1) }}/>
+          <Input aria-label="From date" type="date" value={query.fromDate ?? ""}
+            onChange={event => update({ fromDate: event.target.value })}/>
         </FormField>
         <FormField label="To">
-          <Input aria-label="To date" type="date" className="h-9 w-40" value={toDate}
-            onChange={event => { setToDate(event.target.value); setPage(1) }}/>
+          <Input aria-label="To date" type="date" value={query.toDate ?? ""}
+            onChange={event => update({ toDate: event.target.value })}/>
         </FormField>
-        {hasFilters && <Button variant="ghost" className="h-9" onClick={() => {
-          setEmployeeId(""); setFromDate(""); setToDate(""); setPage(1)
-        }}>Clear filters</Button>}
+        <FormField label="Device">
+          <SearchableSelect aria-label="Filter by device" value={query.device ?? ""} placeholder="All devices"
+            onValueChange={device => update({ device })}
+            options={(options.data?.devices ?? []).map(item => ({ value: item.id, label: item.name === item.id ? item.name : item.name + " · " + item.id }))} />
+        </FormField>
+        {selectors.map(({ key, label, all, options }) => <FormField key={key} label={label}>
+          <Select aria-label={label} value={query[key] ?? ""} onChange={event => update({ [key]: event.target.value })}>
+            <option value="">{all}</option>
+            {options.map(([value, text]) => <option key={value} value={value}>{text}</option>)}
+          </Select>
+        </FormField>)}
+        {hasFilters && <Button variant="ghost" onClick={() => setQuery({ ...initialQuery, pageSize: query.pageSize, sort: query.sort })}>
+          Clear filters
+        </Button>}
       </>}
       footer={<div className="flex flex-wrap items-center justify-between gap-3">
-        <Select aria-label="Rows per page" className="w-32" value={String(pageSize)}
-          onChange={event => { setPageSize(Number(event.target.value)); setPage(1) }}>
-          {PAGE_SIZE_OPTIONS.map(size => <option key={size} value={size}>{size} per page</option>)}
+        <Select aria-label="Rows per page" className="w-32" value={String(query.pageSize)}
+          onChange={event => update({ pageSize: Number(event.target.value) })}>
+          {pageSizes.map(size => <option key={size} value={size}>{size} per page</option>)}
         </Select>
-        {total > 0 && <Pagination page={page} pageSize={pageSize} total={total} onChange={setPage}/>}
+        {total > 0 && <Pagination page={query.page} pageSize={query.pageSize} total={total} onChange={page => update({ page })}/>}
       </div>}
     >
-      <p className="border-b border-border bg-muted/20 px-5 py-3 text-xs text-muted-foreground sm:px-6">
-        Read-only raw transactions. Punch timestamps are shown in the source time zone ({timeZoneId}).
-      </p>
-      {list.isPending ? <LoadingState rows={3} className="p-5 sm:p-6">Loading raw attendance…</LoadingState>
-        : list.isError && !list.data ? <div className="space-y-3 p-5 sm:p-6">
-          <Alert variant="destructive">{list.error.message}</Alert>
-          <Button type="button" variant="outline" onClick={() => list.refetch()}
-            disabled={list.isFetching}>Retry</Button>
-        </div>
-        : <>
-          {list.isError && !list.isFetching && (
-            <div className="p-5 pb-0 sm:px-6"><Alert variant="destructive" role="alert">{list.error.message}</Alert></div>
-          )}
-          {rows.length ? <DirectoryRows rows={rows} label="Raw attendance logs" columns={[
-            { key: "employee", label: "Employee", primary: true, cell: row => <div className="min-w-0">
-              <p className="font-semibold text-foreground">{displayEmployee(row)}</p>
-              <p className="mt-0.5 font-mono text-xs text-muted-foreground">
-                {row.employeeNumber ?? (row.employeeId ? "No employee number" : "No matching employee record")}
-              </p>
-            </div> },
-            { key: "biometric", label: "Biometric ID", width: "8rem", cell: row => (
-              <span className="font-mono text-xs">{row.biometricId}</span>
-            ) },
-            { key: "punchTime", label: "Punch timestamp", width: "13rem", cell: row => <>
-              <p className="font-mono text-xs">{formatPunchTimestamp(row.punchTime)}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">{row.sourceTimeZoneId}</p>
+      {invalidDates ? <div className="p-4"><Alert variant="destructive">From date must be on or before To date.</Alert></div>
+        : list.error ? <ErrorState className="p-4" message={list.error.message} onRetry={() => void list.refetch()} />
+        : list.isPending ? <LoadingState rows={3} className="p-4">Loading biometric punches…</LoadingState>
+        : rows.length ? <div className="overflow-x-auto"><div className="xl:min-w-[116rem]">
+          <DirectoryRows rows={rows} label="Biometric punches" columns={[
+            { key: "employee", label: "Employee name", primary: true, width: "10rem", cell: row => row.employeeName ?? "—" },
+            { key: "number", label: "Employee number", cell: row => row.employeeNumber ?? "—" },
+            { key: "biometric", label: "Biometrics ID", cell: row => <span className="font-mono text-xs">{row.biometricId}</span> },
+            { key: "company", label: "Company", cell: row => row.companyName || options.data?.companyName || "—" },
+            { key: "department", label: "Department", cell: row => row.departmentName ?? "—" },
+            { key: "date", label: "Punch date", width: "7rem", cell: row => <time dateTime={row.punchTime}>{row.punchTime.slice(0, 10)}</time> },
+            { key: "time", label: "Punch time", width: "7rem", cell: row => <>
+              <time dateTime={row.punchTime}>{row.punchTime.slice(11, 19)}</time>
+              <p className="text-xs text-muted-foreground">{row.sourceTimeZoneId}</p>
             </> },
-            { key: "punchState", label: "Punch state", width: "11rem", cell: row => (
-              <Badge variant={row.punchState === "0" ? "success" : "outline"}>
-                {formatPunchState(row.punchState)}
-              </Badge>
-            ) },
-            { key: "device", label: "Device", width: "12rem", cell: row => <>
-              <p>{row.terminalAlias || row.terminalSn || "—"}</p>
-              <p className="mt-0.5 text-xs text-muted-foreground">
-                {[row.terminalSn, row.areaAlias].filter(Boolean).join(" · ") || "No device details"}
-              </p>
+            { key: "state", label: "Punch state", width: "6rem", cell: row => <Badge variant="outline">{punchLabel(row.punchState)}</Badge> },
+            { key: "verification", label: "Verification type", width: "6rem", cell: row => row.verifyType ?? "—" },
+            { key: "device", label: "Device name", cell: row => row.terminalAlias ?? "—" },
+            { key: "serial", label: "Device serial number", cell: row => row.terminalSn ?? "—" },
+            { key: "source", label: "Data source", cell: row => <>
+              <Badge variant={row.isSimulated ? "warning" : "outline"}>{row.isSimulated ? "Sample" : "Real"}</Badge>
+              <p className="text-xs text-muted-foreground">{row.sourceSystem}</p>
             </> },
-            { key: "source", label: "Source", width: "10rem", cell: row => <div className="flex flex-wrap items-center gap-1.5">
-              <span>{row.sourceSystem}</span>
-              {row.isSimulated && <Badge variant="warning">Simulated</Badge>}
-              <span className="sr-only">{row.sourceSystem} source {row.sourceInstance}</span>
-            </div> },
-          ]}/> : <div className="p-5 sm:p-6"><EmptyState icon={<Fingerprint size={20} aria-hidden="true"/>}
-            title={hasFilters ? "No matching transactions." : "No raw attendance transactions yet."}
-            description={hasFilters
-              ? "Try adjusting the employee or date filters."
-              : "Raw punches will appear here after a biometric source imports them."}/></div>}
-        </>}
+            { key: "mapping", label: "Employee mapping status", width: "7rem", cell: row =>
+              <Badge variant={row.employeeId ? "success" : "outline"}>{row.employeeId ? "Matched" : "Unmatched"}</Badge> },
+          ]}/>
+        </div></div> : <div className="p-4"><EmptyState icon={<Fingerprint size={20} aria-hidden="true"/>}
+          title={hasFilters ? "No punches match these filters." : "No biometric punches yet."}/></div>}
     </DirectorySurface>
   </div>
 }
 
 export default function RawAttendanceLogsPage() {
-  const { company, generation } = useSchedulingCompany()
-  return <div className="space-y-6">
-    <PageHeader
-      title="Raw Attendance Logs"
-      description="Review immutable raw biometric punches as received from the attendance source."
-    />
-    {company
-      ? <RawAttendanceForCompany key={`${company}:${generation}`} company={company}/>
-      : <Alert>Select a single company to view its raw attendance logs.</Alert>}
+  const companyIds = useCompanyIds()
+  const generation = useCompanyGeneration()
+  const company = companyIds.length === 1 ? companyIds[0] : null
+  const companies = useCompanies()
+  return <div className="space-y-4">
+    <PageHeader title="Biometrics Data" description="Review individual biometric punches in their original source time zone." />
+    <div className="max-w-xs">
+      <FormField label="Company">
+        <Select aria-label="Biometrics company" value={company ?? ""} disabled={!companies.data?.length}
+          onChange={event => companyContext.select(event.target.value || null)}>
+          <option value="">Select one company</option>
+          {(companies.data ?? []).map(option => <option key={option.id} value={option.id}>{option.displayName}</option>)}
+        </Select>
+      </FormField>
+    </div>
+    {company ? <BiometricsForCompany key={company + ":" + generation} company={company}/>
+      : <Alert>Select one company to view biometric punches.</Alert>}
   </div>
 }
