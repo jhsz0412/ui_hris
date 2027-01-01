@@ -22,7 +22,13 @@ The existing Employee 201 profile is the central workspace for Organization-owne
 
 ## Biometrics Data
 
-Attendance Applications will reuse the Timekeeping workspace and the existing CTO and Change Schedule owner workflows. Biometrics Data remains the source of biometric evidence.
+Open **Timekeeping → Biometrics Data** or `/timekeeping/attendance` and select an authorized company. The read-only workspace uses `timekeeping.attendance.read`. Employee, department, date, punch state, device, mapping and source filters apply to server-side sorting, pagination and summary totals.
+
+The workspace displays each punch in its original source time zone and labels simulated data as **Sample**. Unmatched punches are visible to company-wide readers. The setup and mapping rules are in the backend [biometric attendance guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/BIOMETRIC_ATTENDANCE.md).
+
+Frontend verification passed lint, the production build and all 212 tests. Biometrics Data coverage checks the existing read-only route, displayed punch details, filtered totals and server query parameters.
+
+## Attendance Applications
 
 Attendance Applications and My Attendance Applications share the type selector, company-scoped application list and draft editor. Use the selector to open CTO and Change Schedule in their owning workspaces.
 
@@ -35,14 +41,9 @@ The DTR form supports multiple correction lines, shows the assigned shift and or
 Attendance Applications shows an evidence-based tardiness estimate and previews requested undertime against the published shift.
 
 The Official Business form previews offsite hours from published work intervals and includes the destination, visit purpose and activity details.
-The Biometrics Data workspace reuses the raw attendance route, company selector and Timekeeping read permission.
 The Remote Work form previews planned days and hours and captures location, breaks, deliverables and optional contact availability.
 Attendance Overview and Attendance Applications share department, employment and application filters with an approved exception calendar. Rest Day Work previews net hours on a published rest day and links to Overtime when needed.
 Employee 201 provides a permission-gated Attendance tab, and Offboarding shows an outstanding attendance count with a link to the filtered workspace.
-
-Open **Timekeeping → Biometrics Data** or `/timekeeping/attendance` and select one authorized company. The read-only workspace uses `timekeeping.attendance.read`. Employee, department, date, punch state, device, mapping and source filters apply to server-side sorting, pagination and summary totals.
-
-The directory shows the matched employee or **Unmatched punch**, employee number, Biometric ID, original local punch timestamp with its source time zone, punch state (for example Check In (0) or Check Out (1)), device terminal and area, and source system. Imported rows are paged server-side and can be filtered by employee, inclusive **From** and **To** dates on the original local punch date, and cleared with **Clear filters**. Punch timestamps are displayed as received without browser time-zone conversion. Rows with `source_system = Simulation` show a **Simulated** badge and the page displays a notice that simulated rows are development demonstration data, not live device captures. Unmatched punches remain visible to company-wide readers but are hidden from scoped readers unless their employee falls inside the reader's scope. See the backend [biometric attendance guide](https://github.com/jhsz0412/api_hris/blob/dev/docs/BIOMETRIC_ATTENDANCE.md).
 
 ## Personnel Management
 
